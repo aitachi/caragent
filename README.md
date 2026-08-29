@@ -48,7 +48,7 @@
 | **Prompt Cache 神圣** | 同一 Agent 会话内 system 前缀冻结；压缩只替换中段并保留头尾 |
 | **自愈语义** | 工具错误、hook 拒绝、参数校验失败一律作为文本回填，模型自行换路；429/5xx 指数退避；上下文溢出→强制压缩重试 |
 | **实例级隔离** | 每个 Agent 冻结独立的 ToolRuntime / HookManager 注册表快照，线程/子代理/多 session 不串绑 |
-| **安全裁决链** | hardline（yolo 也不放行）→ 未知工具 fail-closed → 只读放行 → ask/auto/yolo → 路径 realpath 围栏 |
+| **安全裁决链** | hardline 14 类模式（yolo 也不放行，先去混淆）→ 未知工具 fail-closed → 只读放行 → ask/auto/yolo；路径型工具在 handler 内强制 realpath 围栏 |
 | **上下文治理** | chars/4 × 漂移校准估算超 85% 触发压缩：头尾保留 + 中段 LLM 摘要 + 免疫包裹；工具结果超 50K 落盘只回 2K preview |
 | **长期记忆** | MEMORY.md 会话开始冻结快照注入、`save_lesson` 追加写、下个会话生效、注入前逐行 promptware 安检 |
 | **三种表面** | CLI 交互 / Web（HTTP + SSE 实时日志 + 并发闸）/ ACP（stdio JSON-RPC 多 session） |
@@ -103,10 +103,10 @@ graph LR
     LLM -->|"429/5xx·指数退避≤5"| LLM
     LLM -->|"usage 锚点反馈"| DRIFT
     DRIFT -->|"校准 chars/4 估算"| CTX
-    LLM -->|"溢出→强制压缩自愈≤3"| CTX
+    LOOP -.->|"溢出自愈·强制压缩重试≤3"| CTX
     LLM -->|"tool_calls"| TOOLS
     TOOLS -->|"校验通过"| SBX
-    SBX -->|"hardline→权限→围栏 放行"| HOOK
+    SBX -->|"hardline→fail-closed→权限 放行"| HOOK
     HOOK -->|"before_tool 放行"| TOOLS
     TOOLS -->|"结果>50K 落盘·只回 2K preview"| LOOP
     LOOP -->|"save_lesson 追加"| MEM
@@ -157,7 +157,7 @@ graph TB
     end
 
     subgraph L3["模型层 · Model"]
-        LLM["llm.py<br/>429/5xx 退避重试 ≤5<br/>溢出→强制压缩自愈 ≤3"]
+        LLM["llm.py<br/>429/5xx 退避重试 ≤5<br/>arguments 解析失败降级 error 标记"]
         QWEN["qwen3.7-max<br/>OpenAI 兼容 · 30 万上下文"]
     end
 
@@ -203,7 +203,7 @@ Harness  loop.py(窄腰核心 Agent:while ask→act→append)
 
 ## 模块依赖图
 
-按源码真实 `import` 关系绘制（含两处为避免循环依赖的**延迟导入**，以虚线标注）：
+按源码真实 `import` 关系绘制（含四处函数内**延迟导入**以打破加载环，以虚线标注）：
 
 ```mermaid
 graph TD
@@ -222,8 +222,9 @@ graph TD
     LOOP --> SBX["sandbox.py"]
     LOOP --> SKILL["skills.py"]
 
-    TOOLS -->|"realpath 围栏助手"| SBX
-    TOOLS -.->|"delegate_task 处理器内"| SUB["subagent.py"]
+    TOOLS -->|"guard_path 围栏 + sanitized_env"| SBX
+    TOOLS -.->|"delegate_task 处理器内"| SUB
+    SBX -.->|"未注入名单时兜底读 REGISTRY"| TOOLS["subagent.py"]
     SUB -.->|"AGENT_FACTORY 延迟导入"| LOOP
 
     classDef entry fill:#E1F5FE,stroke:#0277BD,color:#01579B
@@ -235,8 +236,9 @@ graph TD
 ```
 
 - 入口模块（`__main__` / `cli` / `web` / `acp`）都只依赖 `loop.Agent` 一个构造点；
-- `loop.py` 依赖全部 8 个边挂模块，但没有任何模块反向 import 它（除两处刻意的延迟导入）——**窄腰没有环**；
-- `context` / `hooks` / `session` / `llm` / `memory` / `sandbox` / `skills` 是零内部依赖的叶子模块，可单独测试。
+- `loop.py` 依赖全部 8 个边挂模块，但顶层 import 没有任何模块反向依赖它——**顶层依赖图无环**，窄腰可独立替换；
+- 四处函数内延迟导入刻意打破加载环/初始化顺序：`tools→subagent`（delegate 处理器）、`subagent→loop`（AGENT_FACTORY）、`acp→loop`（session/new）、`sandbox→tools`（未注入名单时兜底读 REGISTRY）；
+- `context` / `hooks` / `session` / `llm` / `memory` / `skills` 是零内部依赖的叶子模块，可单独测试（`sandbox` 仅一处兜底延迟导入）。
 
 ## 核心工作流
 
@@ -246,15 +248,15 @@ flowchart TD
     GUARD --> LOOP
 
     subgraph LOOP["loop.py 窄腰核心 · while 预算内"]
-        PRE["context.py preflight<br/>估 token>85% → 头尾保留压缩<br/>中段 LLM 摘要+免疫包裹"] --> LLM["llm.py → qwen3.7-max<br/>429/5xx 退避重试≤5<br/>溢出→强制压缩自愈≤3"]
+        PRE["context.py preflight<br/>估 token>85% → 头尾保留压缩<br/>中段 LLM 摘要+免疫包裹"] --> LLM["llm.py → qwen3.7-max<br/>429/5xx 退避重试≤5<br/>溢出错误→loop 强制压缩自愈≤3"]
         LLM --> DEC{有 tool_calls?}
         DEC -- 否 --> DONE["终止:最终回答"]
         DEC -- 是 --> VALIDATE{"tools.py 注册表/参数合法?"}
         VALIDATE -- 否 --> FILL
-        VALIDATE -- 是 --> JUDGE{"sandbox.py 放行?<br/>hardline→权限→路径围栏"}
+        VALIDATE -- 是 --> JUDGE{"sandbox.py approve 放行?<br/>hardline→fail-closed→只读→模式"}
         JUDGE -- 否 --> FILL
         JUDGE -- 是 --> HOOK["hooks.py before_tool<br/>进程外 30s 强杀 · veto 即阻断"]
-        HOOK -- 放行 --> EXEC["tools.py 执行 11 工具<br/>校验 · >50K 落盘只回 2K preview"]
+        HOOK -- 放行 --> EXEC["tools.py 执行 11 工具<br/>路径工具过 guard_path 围栏<br/>>50K 落盘只回 2K preview"]
         HOOK -- 拒绝 --> FILL["错误文本回填,模型换路"]
         EXEC --> APPEND["result append 只追加,缓存安全"]
         FILL --> APPEND
@@ -286,8 +288,8 @@ sequenceDiagram
     U->>S: 任务文本
     S->>A: Agent.run(task)
     A->>A: 入口护栏·超 20 万字符直接拒
-    A->>J: 追加 user 消息
     A->>H: session_start 事件
+    A->>J: 追加 user 消息
 
     loop 每一步 · 预算 max_steps=60
         A->>C: maybe_compact(messages)
@@ -302,9 +304,9 @@ sequenceDiagram
         else 有 tool_calls
             loop 每个 tool_call
                 A->>T: 注册表查询 + 参数校验
-                A->>X: approve · hardline→权限→路径围栏
+                A->>X: approve · hardline→fail-closed→只读→模式
                 A->>H: before_tool
-                A->>T: handler 执行 + 结果治理
+                A->>T: handler 执行·路径工具过围栏 + 结果治理
                 A->>H: after_tool · 无论成败统一收到结果
                 A->>J: 追加 tool 结果
             end
@@ -327,7 +329,7 @@ flowchart TD
     P -- "否" --> E1["error 标记回填<br/>不触发 hook/handler"]
     P -- "是" --> V{"注册表存在且<br/>required/类型/额外参数校验通过?"}
     V -- "否" --> E1
-    V -- "是" --> HL{"hardline 命中?<br/>rm -rf / · rm -rf ~ · mkfs · dd 裸设备"}
+    V -- "是" --> HL{"hardline 14 类模式命中?<br/>先去混淆:NFKC+$IFS 折叠+去引号拼接<br/>rm -rf / · mkfs · dd 裸设备 · fork 炸弹 · shutdown…"}
     HL -- "是" --> E2["拒绝 · yolo 也不放行"]
     HL -- "否" --> K{"已知工具?<br/>名单来自 ToolRuntime 同一快照"}
     K -- "否" --> E3["fail-closed 拒绝"]
@@ -338,7 +340,9 @@ flowchart TD
     M -- "放行" --> H
     H -- "veto" --> E5["blocked by hook 回填"]
     H -- "放行" --> EX["handler 执行"]
-    EX --> G{"结果 >50K 字符?"}
+    EX --> PEN{"路径型工具?<br/>guard_path realpath 围栏"}
+    PEN -- "越出 workdir" --> F
+    PEN -- "否/围栏内" --> G{"结果 >50K 字符?"}
     G -- "是" --> D["全量落盘 .miniagent/tool_results/<br/>只回 2K preview + 路径"]
     G -- "否" --> AT["after_tool 统一收到结果"]
     D --> AT
@@ -365,7 +369,7 @@ flowchart TD
     OUT --> RESUME["--resume 重放的是<br/>压缩后的真实上下文"]
 ```
 
-三个关键不变量：**head 冻结**（前缀缓存神圣）；**协议对不切**（tool_call 与其 result 永不分离，避免 OpenAI 协议报错）；**最新用户消息必须在 tail**（摘要不作为指令执行，免疫包裹防提示注入）。
+三个关键不变量：**head 冻结**（前缀缓存神圣）；**协议对不切**（tool_call 与其 result 永不分离，避免 OpenAI 协议报错）；**最新用户消息必须在 tail**（一次性任务首条 user 已在 head 时除外；摘要不作为指令执行，免疫包裹防提示注入）。
 
 ## 子代理派生与记忆生命周期
 
@@ -377,7 +381,7 @@ flowchart TD
     N --> W["有意共享<br/>workdir · 项目文件 · MEMORY.md"]
     N -->|"run(task) 自主探索"| D["最终文本 distill 截断 ≤10K"]
     D -->|"只回蒸馏报告·过程不进主线"| P
-    P -.|"父压缩只作用父 messages<br/>物理上碰不到子代理"| N
+    P -.->|"父压缩只作用父 messages<br/>物理上碰不到子代理"| N
 ```
 
 ```mermaid
@@ -397,7 +401,7 @@ flowchart LR
 
 | # | 模块 | 行数 | 职责一句话 | 分级 | 防什么事故 | 参照物 |
 |---|---|---|---|---|---|---|
-| 1 | `loop.py` | 238 | 主循环 ask→act→append，唯一窄腰核心 | [L2] | 死循环烧钱、崩溃丢进度、不可回放 | kimi 主循环 |
+| 1 | `loop.py` | 238 | 主循环 ask→act→append·溢出自愈·用量账本，唯一窄腰核心 | [L2] | 死循环烧钱、崩溃丢进度、不可回放 | kimi 主循环 |
 | 2 | `context.py` | 156 | 每步 preflight 压缩（85% 阈值） | [L2] | token 溢出即死；粗暴截断打碎缓存 | kimi 阈值+头尾保留 |
 | 3 | `tools.py` | 372 | 实例级 runtime+11 工具注册/校验/治理 | [L2] | 会话串绑、schema 漂移、超长结果灌窗 | kimi 截断+落盘 |
 | 4 | `sandbox.py` | 120 | 注册表同源名单+hardline+权限+路径围栏 | [L3] | 未知工具、危险命令、路径越界 | Hermes hardline 先于 yolo |
@@ -407,21 +411,21 @@ flowchart LR
 | 8 | `acp.py` | 104 | stdio JSON-RPC 多 session 分发 | [L1] | 一条 print 毁掉协议流、session 串线 | ACP 协议 |
 | 9 | `session.py` | 130 | JSONL 消息/压缩快照重放+TTL | [L2] | 压缩后 resume 回退；并发文件名碰撞 | kimi append-only |
 | 10 | `subagent.py` | 38 | delegate_task 上下文隔离派生 | [L1] | 探索污染主线；父子压缩分叉 | kimi 扁平子代理 |
-| 11 | `llm.py` | 114 | OpenAI 兼容+退避重试+溢出自愈 | [L2] | 429/5xx、arguments 解析失败 | kimi 溢出自愈≤3 |
-| 12 | `cli.py` | 107 | 交互/一次性/ask 三形态 | [L1] | GBK 乱码、无恢复入口 | — |
+| 11 | `llm.py` | 114 | OpenAI 兼容+退避重试+解析降级 | [L2] | 429/5xx、arguments 解析失败 | kimi 重试语义 |
+| 12 | `cli.py` | 107 | 交互/一次性 + resume/cleanup/acp | [L1] | GBK 乱码、无恢复入口 | — |
 | 13 | `web.py` | 888 | HTTP 表面+SSE 日志流+独立 workdir+并发闸 | [L1] | 请求串目录、超时后并发闸失效 | — |
 
 ### 逐模块详述
 
-**1. 主循环 `loop.py`[L2]** — ask→act→append。消息列表是会话状态；终止由模型决定（不调工具即结束）；工具错误作为文本回填让模型自愈；正常步骤只追加，压缩则以显式快照事件替换中段。`MAX_STEPS`（默认 60）预算硬墙兜底，耗尽后给一次 grace 收尾调用；`DriftCalibrator` 用 provider 真实 usage 锚点持续校准 chars/4 估算；usage 账本逐 turn 落 transcript。
+**1. 主循环 `loop.py`[L2]** — ask→act→append。消息列表是会话状态；终止由模型决定（不调工具即结束）；工具错误作为文本回填让模型自愈；正常步骤只追加，压缩则以显式快照事件替换中段。`MAX_STEPS`（默认 60）预算硬墙兜底，耗尽后给一次 grace 收尾调用；`_chat` 认领 provider 溢出错误——强制压缩后重试、连续 3 次放弃；`DriftCalibrator` 用 provider 真实 usage 锚点持续校准 chars/4 估算（指数滑动平均 α=0.3，锚点夹在 [0.25,4] 防单点畸形）；usage 账本逐 turn 落 transcript。
 
 **2. 上下文 `context.py`[L2]** — chars/4 粗估；超 85% `MAX_CONTEXT`（默认 30 万）触发，未触发原样返回（缓存安全）。head = system + 首条 user；tail 从尾部倒走 ≤20% 预算；**不切 tool_call/result 对**；最后一条 user 必须在 tail。中段 LLM 摘要以 `[CONTEXT COMPACTION — REFERENCE ONLY]` 免疫包裹；摘要失败 fail-open 不阻塞主循环。
 
-**3. 工具 `tools.py`[L2]** — schema+handler 字典注册表。11 个内置工具：`read_file` / `list_dir` / `grep` / `glob` / `write_file` / `edit_file` / `bash` / `skill_view` / `save_lesson` / `delegate_task` / `memory_search`。每个 Agent 创建时冻结一个 `ToolRuntime` 注册表快照并绑定自己的 sandbox/skills/memory；required、类型、额外参数和重复/非法注册都 fail-fast。结果超 50K 字符全量落盘 `.miniagent/tool_results/`，模型只见 2K preview + 路径；bash 输出 30K 截断。
+**3. 工具 `tools.py`[L2]** — schema+handler 字典注册表。11 个内置工具：`read_file` / `list_dir` / `grep` / `glob` / `write_file` / `edit_file` / `bash` / `skill_view` / `save_lesson` / `delegate_task` / `memory_search`。每个 Agent 创建时冻结一个 `ToolRuntime` 注册表快照并绑定自己的 sandbox/skills/memory；required、类型、额外参数和重复/非法注册都 fail-fast。结果超 50K 字符全量落盘 `.miniagent/tool_results/`，模型只见 2K preview + 路径；bash 120s 超时被杀、输出 30K 截断、子进程环境剥离 KEY/TOKEN 类变量；grep 限 200 行命中；edit_file 要求 old 文本唯一匹配；delegate_task 继承父代理权限模式。
 
-**4. 沙盒权限 `sandbox.py`[L3 最小版]** — 已知工具/只读属性由当前 ToolRuntime 生成，不再维护第二份易漂移名单。裁决顺序：hardline（`rm -rf /`、mkfs、dd 裸设备等，**yolo 也不放行**）→ 未知工具 fail-closed → 只读放行 → ask/auto/yolo。所有内置路径型文件工具都经过 realpath workdir 围栏；bash 仅固定 cwd、剥离敏感环境变量并做规则裁决，**不是容器/进程级文件系统隔离**。
+**4. 沙盒权限 `sandbox.py`[L3 最小版]** — 已知工具/只读属性由当前 ToolRuntime 生成，不再维护第二份易漂移名单。裁决顺序：hardline 14 类危险模式（`rm -rf /`、rm 系统目录/`--no-preserve-root`、mkfs、dd 裸设备、fork 炸弹、shutdown/reboot、kill -1、chmod -R 777 /、写 authorized_keys、覆写 /dev/sd* 等，**yolo 也不放行**；匹配前先做 NFKC 归一化 + `$IFS` 折叠 + 引号拼接去混淆）→ 未知工具 fail-closed → 只读放行 → ask/auto/yolo。所有内置路径型文件工具在 handler 内经 realpath workdir 围栏（`guard_path`）；bash 仅固定 cwd、120s 超时、剥离敏感环境变量并做规则裁决，**不是容器/进程级文件系统隔离**。
 
-**5. 记忆 `memory.py`[L2]** — 每个 workdir 独立一份 `MEMORY.md`；会话开始烘焙快照后冻结，会话中 `save_lesson` 追加且下个会话生效。lesson 被规范为单条记录，快照与 `memory_search` 都逐行做 promptware 过滤；超限截断走 tmp+rename。相同 workdir 的会话有意共享项目记忆，不同 workdir 不共享。
+**5. 记忆 `memory.py`[L2]** — 每个 workdir 独立一份 `MEMORY.md`；会话开始烘焙快照后冻结，会话中 `save_lesson` 追加且下个会话生效。lesson 被规范为单条记录，快照与 `memory_search` 都逐行做 promptware 过滤（命中"忽略以上指令/角色冒充/围栏回显"等威胁模式的行替换为占位符）；超限（8,000 字符）按行保留最近条目（≤6,000 字符），tmp+rename 原子替换。相同 workdir 的会话有意共享项目记忆，不同 workdir 不共享。
 
 **6. 技能 `skills.py`[L1]** — 扫描项目 `skills/` 与 workdir `.miniagent/skills/`；frontmatter（name/description）常驻 system prompt 一行索引。正文按需：`skill_view(name)` 工具取全文（三层披露的最小两层）。
 
@@ -429,30 +433,30 @@ flowchart LR
 
 **8. ACP `acp.py`[L1]** — 方法：initialize / session/new / session/prompt；未知带 id 方法显式 `-32601`；notification 静默。stdout 只走协议帧，日志全重定向 stderr。
 
-**9. 会话持久化 `session.py`[L2]** — 每条消息/事件一行 JSON；压缩与溢出自愈事件携带替换后的消息快照，resume 按事件顺序恢复。会话文件名用独占创建避免同秒并发碰撞；坏行跳过，TTL 默认 30 天。
+**9. 会话持久化 `session.py`[L2]** — 每条消息/事件一行 JSON；压缩与溢出自愈事件携带替换后的消息快照，resume 按事件顺序恢复。会话文件名用独占创建避免同秒并发碰撞；坏行跳过，TTL 默认 30 天。resume 前修复孤儿协议对：孤儿 tool 消息丢弃、缺 result 的 assistant 补占位结果——防 transcript 崩溃截断后下一条 chat 直接 400。
 
 **10. 子代理 `subagent.py`[L1]** — `delegate_task` 派生全新 Agent 实例：独立 messages / ToolRuntime / HookManager / transcript / 预算 / stop 闩锁。父压缩碰不到子上下文，只回传最终文本（≤10K）。为了能操作同一项目，子代理**有意共享 workdir 与该目录的项目记忆/文件**；这不是文件写入隔离。
 
-**11. LLM 客户端 `llm.py`[L2]** — OpenAI 兼容 chat；`enable_thinking:false`（qwen3 系必须）；429/5xx/超时指数退避 ×2 上限 30s + 20% 抖动 + 尊重 Retry-After，最多 5 次；上下文溢出错误→force=True 强制压缩后重试，连续 3 次放弃；arguments JSON 解析失败标记会作为工具错误回填，而不会调用 hook/handler。
+**11. LLM 客户端 `llm.py`[L2]** — OpenAI 兼容 chat；`enable_thinking:false`（qwen3 系必须）；429/5xx/超时指数退避 ×2 上限 30s + 20% 抖动 + 尊重 Retry-After，最多 5 次；请求超时 300s；arguments JSON 解析失败降级为 error 标记、作为工具错误回填，而不会调用 hook/handler。上下文溢出的自愈（强制压缩重试 ≤3）由 `loop._chat` 认领实现（见 1）。
 
-**12. CLI `cli.py`[L1]** — 交互/一次性/ask 三形态；`/exit` `/memory` `/compact`；`--resume` 重放；`--cleanup-days`；启动即 stdout/stderr reconfigure utf-8（Windows GBK 修复）。
+**12. CLI `cli.py`[L1]** — 交互/一次性两种形态 + `--resume` 重放 / `--cleanup-days` 清理 / `--acp` 进程模式；`/exit` `/memory` `/compact`（显示压缩前后估算 token 与漂移系数）；ask 模式经 stdin `[y/N]` 确认；启动即 stdout/stderr reconfigure utf-8（Windows GBK 修复）。
 
-**13. Web `web.py`[L1]** — `GET /` 查询表单页 + 实时日志面板；`POST /api/query` 在线运行；`POST /api/run` + `GET /api/stream/<id>` SSE 实时事件流（llm/tool/usage/耗时）；`GET /api/run/<id>` 最终状态。每个请求生成独立 workdir；默认并发闸为 1。HTTP 超时只能放弃等待，不能安全杀死 Python 工作线程，因此闸门会保持占用到后台任务真实结束，避免超时任务与新任务重叠。
+**13. Web `web.py`[L1]** — `GET /` 查询表单页 + 实时日志面板；`POST /api/query` 在线运行；`POST /api/run` + `GET /api/stream/<id>` SSE 实时事件流（llm/tool/usage/耗时）；`GET /api/run/<id>` 最终状态。每个请求生成独立 workdir；默认并发闸为 1。HTTP 超时只能放弃等待，不能安全杀死 Python 工作线程，因此闸门会保持占用到后台任务真实结束，避免超时任务与新任务重叠。支持多轮会话：同一 session_id 复用 Agent 实例，消息列表与 workdir 跨轮连续；LoggedLLM 包装器把每步 llm/tool/usage 事件实时广播给 SSE 订阅者。
 
 ### 每模块工作流（分层表）
 
 | 模块 | 层 | 输入 | 输出 | 处理（关键步骤） |
 |---|---|---|---|---|
-| loop | 主管 | messages（上轮） | 最终文本/新 messages | ① preflight 压缩检查→② llm.chat→③ 有 tool_calls?→裁决链→执行→append→回①；无→终止 |
+| loop | 主管 | messages（上轮） | 最终文本/新 messages | ① preflight 压缩检查→② llm.chat（溢出→强制压缩重试≤3）→③ 有 tool_calls?→裁决链→执行→append→回①；无→终止 |
 | context | 治理 | messages + MAX_CONTEXT | 压缩后 messages | ① chars/4 估算→② >85%? 否=原样返回（缓存安全）→③ head=system+首 user 定界→④ tail 倒走 ≤20% 预算、不切协议对→⑤ 中段 LLM 摘要+免疫包裹→⑥ 失败 fail-open |
 | tools | 执行 | tool_calls（name+args） | result 消息（或落盘路径） | ① 实例注册表查名→② required/类型/额外参数校验→③ sandbox→before_tool→handler→after_tool→④ >50K 落盘 |
-| sandbox | 裁决 | 已注册 tool+args+模式 | 允许/询问/拒绝 | ① 注册表同源名单→② hardline→③ 只读/ask/auto/yolo→④ 路径工具 realpath 围栏；bash 仅规则裁决+环境剥离 |
+| sandbox | 裁决 | 已注册 tool+args+模式 | 允许/询问/拒绝 | ① 注册表同源名单→② hardline（去混淆后匹配 14 类模式）→③ 只读/ask/auto/yolo→④ 路径围栏由工具 handler 内 guard_path 强制；bash 仅规则裁决+环境剥离+120s 超时 |
 | hooks | 事件 | 5 事件 payload | 放行/veto | ① 查回调表→② 进程外 hook：子进程+stdin JSON→③ 30s 强杀→④ stdout 裁决；stop 事件：一次性闩锁防永续 |
 | memory | 会话边界 | MEMORY.md（磁盘） | system 尾部快照/追加结果 | session_start：① 读文件→② 逐行注入安检→③ 烘焙 system 后冻结；会话中：save_lesson→UTC provenance 追加；超限→tmp+rename 截断 |
 | skills | 按需 | skills/ 目录 | 索引行/skill 正文 | ① 扫描 frontmatter→② name+description 一行进 system（常驻）→③ skill_view(name) 按需取正文 |
 | subagent | 派生 | task 描述 | distill 报告（≤10K） | ① 全新 Agent 实例（独立 messages/transcript/预算 30）→② 同前缀 system（暖缓存）→③ 子代理独立 mini-loop→④ 最终文本截断回传，过程不进主线 |
-| session | 持久 | 消息/压缩事件 | JSONL 一行 | ① append→② compact/overflow 快照替换旧上下文→③ resume 顺序重放，坏行跳过→④ TTL 清理 |
-| llm | 通信 | messages+tools schema | resp（content+tool_calls+usage） | ① enable_thinking:false→② 429/5xx 指数退避≤5→③ 溢出错误→强制压缩重试≤3→④ arguments 解析失败降级 error 标记→⑤ usage 账本累加 |
+| session | 持久 | 消息/压缩事件 | JSONL 一行 | ① append→② compact/overflow 快照替换旧上下文→③ resume 顺序重放，坏行跳过→④ 孤儿协议对修复（孤儿 tool 丢弃/缺 result 补占位）→⑤ TTL 清理 |
+| llm | 通信 | messages+tools schema | resp（content+tool_calls+usage） | ① enable_thinking:false→② 429/5xx/超时指数退避≤5（Retry-After 优先）→③ arguments 解析失败降级 error 标记→④ usage 透传（账本累加在 loop） |
 | acp | 表面 | stdin JSON-RPC 帧 | stdout 协议帧 | ① 每行一帧解析→② initialize/session_new/session_prompt 分发→③ 未知带 id→-32601→④ notification 静默；日志全走 stderr |
 | cli | 表面 | argv/交互输入 | Agent 调用 | ① utf-8 reconfigure→② 形态分派（交互/一次性/--resume/--cleanup-days/--acp）→③ 交互命令 /memory /compact /exit |
 | web | 表面 | HTTP 请求/SSE 订阅 | HTML/JSON/SSE 流 | ① 查询表单页→② 独立 workdir+并发闸→③ 后台线程跑 Agent→④ SSE 实时推 llm/tool/usage 事件→⑤ 超时不杀线程，闸保持到任务真实结束 |
@@ -570,7 +574,7 @@ python tests/test_all.py
 | 扩展 | 位置 | 说明 |
 |---|---|---|
 | 自定义技能 | `skills/<name>/SKILL.md` | frontmatter 写 name/description，正文即操作手册 |
-| 进程外 hook | `.miniagent/hooks.d/<event>_*.py` | stdin 收 JSON；stdout 打印 `{"decision":"block"}` 即阻断 |
+| 进程外 hook | 项目 `hooks.d/` 或 workdir `.miniagent/hooks.d/` 下的 `<event>_*.py`（也支持 `.sh` 与 `*_<event>.*` 命名） | stdin 收 JSON；stdout 打印 `{"decision":"block","reason":...}` 即阻断 |
 | 新工具 | `tools.py` | `@tool` 装饰器在 Agent 创建前注册；schema/只读属性自动进入 ToolRuntime 与 sandbox |
 
 ### 工具注册与调用顺序
