@@ -1,13 +1,13 @@
-# CarAgent
+# CarAgent · 汽车维修问答 Harness 框架
 
 > [!TIP]
 > **[打开 CarAgent 在线测试页面](http://115.190.62.87/caragent/)**
 
-**最小完备 Coding Agent 的设计、实现与验证** —— 把一个只会生成 token 的模型（默认 `qwen3.7-max`，30 万上下文），变成一个能读文件、跑命令、记教训、守边界的工程实体。
+CarAgent 面向汽车维修问答。接待人员或维修技师可以把车型信息、车主描述、检测记录和适用的维修资料放入工作目录，让模型根据这些材料整理故障现象、指出缺失信息，并说明回答依据。Harness 负责读取文件、调用工具、保留多轮上下文和记录会话。
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Deps](https://img.shields.io/badge/deps-requests%20only-8A2BE2)
-![Tests](https://img.shields.io/badge/tests-57%2F57%20OK-brightgreen)
+![Tests](https://img.shields.io/badge/tests-64%2F65-yellow)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
 
 核心 12 模块约 1,700 行（另含 888 行 Web 表面层），Python 3.10+，唯一第三方依赖 `requests`，零编译，Docker 可跑。
@@ -23,6 +23,7 @@
 
 ## 目录
 
+- [维修接待示例](#一次维修接待如何使用)
 - [核心特性](#核心特性)
 - [设计宪法](#设计宪法)
 - [系统知识图谱](#系统知识图谱)
@@ -42,6 +43,14 @@
 - [扩展点](#扩展点)
 - [已知边界](#已知边界有意不修对应演化阶梯)
 - [项目结构](#项目结构)
+
+## 一次维修接待如何使用
+
+例如，车主反映“冷车启动时偶尔抖动”。接待人员可在工作目录中准备一份脱敏接待记录，写明车型、年款、里程、发生条件及已经做过的检查；如有适用的维修手册节选，一并放入目录。启动 CLI 后可直接提问：
+
+> 阅读接待记录，列出车主已经确认的现象、仍需追问的问题，以及技师已记录的检测结果。每项注明来源文件；缺少依据的项目标记为待确认。
+
+现有仓库提供通用 Agent 运行时和工具。维修手册、车型适配数据和车载诊断读数由使用方提供。下文的离线测试衡量工具、沙盒及会话机制；汽车维修回答的准确率仍待领域评测。
 
 ## 核心特性
 
@@ -468,7 +477,8 @@ flowchart LR
 
 | 验证 | 结果 |
 |---|---|
-| 本次离线模块回归（FakeLLM/Mock，覆盖 13 个模块） | **57/57 OK**（本机 + dev-server Docker） |
+| 历史离线模块回归（FakeLLM/Mock，覆盖 13 个模块） | **57/57 OK**（本机 + dev-server Docker） |
+| 当前离线回归（2026-12-02） | 65 项中 64 项通过；Web 表单测试仍断言旧入口 `/api/query`，当前表单提交到 `/api/run` |
 | 本次在线模型回归 | 未运行：dev-server 未配置 `MINIAGENT_API_KEY`；未借用其他项目密钥 |
 | 现场写项目 taskcli（待办 CLI） | 18 tests OK，agent 自愈空 JSON bug 并沉淀教训 |
 | Docker 内现场写项目 expense-cli | 15 tests OK，干净容器复跑一致 |
@@ -553,14 +563,14 @@ API key 只走环境变量，绝不进代码与镜像。
 python -m miniagent --workdir /path/to/project
 
 # 一次性任务
-python -m miniagent --workdir ./proj --permission auto --task "创建 utils.py 并写好 unittest"
+python -m miniagent --workdir ./case --permission ask --task "读取接待记录，按已知现象、已做检查、待追问事项整理，并注明来源文件。"
 
 # 恢复会话（重放 transcript 继续）
 python -m miniagent --workdir ./proj --resume .miniagent/sessions/<ts>.jsonl
 
 # Docker（API key 运行时 -e 注入，绝不写进镜像）
 docker run --rm -v /tmp/ws:/workspace -e MINIAGENT_API_KEY=$KEY miniagent:latest \
-  --task "写一个记账 CLI 并跑通 unittest"
+  --task "阅读工作目录中的工单，总结已记录的检测结果并标注资料缺口。"
 
 # ACP 宿主（stdout 只走协议帧，日志全在 stderr）
 python -m miniagent --acp
@@ -568,7 +578,7 @@ python -m miniagent --acp
 # Web 表面层（查询表单 + SSE 实时日志 + 并发闸 + 每请求独立 workdir）
 python -m miniagent.web
 
-# 测试（57 个离线测试，FakeLLM/Mock 不触网）
+# 测试（65 个离线测试，FakeLLM/Mock 不触网）
 python tests/test_all.py
 ```
 
@@ -629,7 +639,7 @@ miniagent/          # 13 个模块，每个 = 一个文件 = 一章的最小设�
 docs/               # 完整报告 PDF + 工程问答 PDF
 skills/             # 内置技能（commit / py-test）
 hooks.d/            # 示例进程外 hook
-tests/              # 57 个离线模块/隔离回归测试
+tests/              # 65 个离线模块/隔离回归测试
 report/             # 报告源文件（XeLaTeX + HTML）
 ```
 

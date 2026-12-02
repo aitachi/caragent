@@ -257,7 +257,7 @@ def run_task_logged(run: RunState, session_id: str | None = None) -> None:
 FORM = """<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>miniagent · 控制台</title>
+<title>CarAgent · 汽车维修问答控制台</title>
 <style>
 /* 主题变量：暗色默认，亮色参考 caragent surface 分层 */
 :root, html[data-theme="dark"]{
