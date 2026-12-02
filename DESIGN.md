@@ -1,4 +1,4 @@
-# miniagent — 最小完备 Coding Agent 设计
+# CarAgent 汽车维修问答 Harness · 底层运行时设计
 
 依据《Agent 模块化设计教程》（kimi-code × Hermes 双 codebase 对照）各章"最小设计"，
 实现一个**最小但模块齐全**的能自动写代码的 Agent。两条设计宪法贯穿始终：

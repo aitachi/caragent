@@ -26,7 +26,7 @@ def _make_ask_fn():
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="miniagent",
-        description="miniagent — 最小但模块齐全的 coding agent")
+        description="CarAgent — 汽车维修问答 Harness 框架")
     p.add_argument("--workdir", default=os.getcwd(), help="工作目录（默认当前目录）")
     p.add_argument("--task", help="一次性任务模式：跑完即退出")
     p.add_argument("--permission", choices=["ask", "auto", "yolo"],
