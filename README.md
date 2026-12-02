@@ -1,5 +1,8 @@
 # CarAgent
 
+> [!TIP]
+> **[打开 CarAgent 在线测试页面](http://115.190.62.87/caragent/)**
+
 **最小完备 Coding Agent 的设计、实现与验证** —— 把一个只会生成 token 的模型（默认 `qwen3.7-max`，30 万上下文），变成一个能读文件、跑命令、记教训、守边界的工程实体。
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
