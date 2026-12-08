@@ -14,6 +14,8 @@ CarAgent 面向汽车维修问答。接待人员或维修技师可以把车型�
 
 > **命名说明**：本仓库对外名称为 **CarAgent**；内部 Python 包名沿用早期代号 `miniagent`（代码目录 `miniagent/`、`MINIAGENT_*` 环境变量、`.miniagent/` 运行时目录均沿用该名），二者指同一项目。随附报告已按 CarAgent 品牌整理。
 
+> **[分布式会话部署与 100 / 200 / 500 人在线实测](loadtest/evidence_session_pg/REPORT.md)** · [FastAPI / Redis / Celery / PostgreSQL 安装与接口](production/README.md)
+>
 > 🧱 **[专有模块一 · Session & Concurrency Infrastructure（让 Agent 稳定运行）](#专有模块一--session--concurrency-infrastructure让-agent-稳定运行)** —— 多用户 · 多会话 · 并发 · 调度 · 持久化
 > 📈 **[专有模块二 · Learning & Evaluation System（让 Agent 越来越好）](#专有模块二--learning--evaluation-system让-agent-越来越好)** —— 数据采集 · 质量评估 · SFT · RL · 持续迭代
 >
@@ -89,6 +91,14 @@ CarAgent 面向汽车维修问答。接待人员或维修技师可以把车型�
 ---
 
 ## 专有模块一 · Session & Concurrency Infrastructure（让 Agent 稳定运行）
+
+已部署的分布式入口使用 FastAPI、Redis、Celery 和 PostgreSQL。下表为每档三轮同时在线突发试验。模型调用使用固定负载，端到端包含真实 HTTPS 和 SSE。后面的 SQLite 与进程内调度说明适用于原单机模式。[部署与恢复](production/README.md) · [测试方法、故障注入与原始数据](loadtest/evidence_session_pg/REPORT.md)
+
+| 同时在线 | 完成任务 | 受理 P95 / P99（秒） | 排队 P95 / P99（秒） | 执行 P95 / P99（秒） | 端到端 P95 / P99（秒） | 吞吐（单/秒） | 错误率 |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 100 | 300 | 0.401 / 0.425 | 2.509 / 2.633 | 0.275 / 0.288 | 3.192 / 3.374 | 29.98 | 0% |
+| 200 | 600 | 0.785 / 0.824 | 4.934 / 5.164 | 0.275 / 0.291 | 5.953 / 6.152 | 31.97 | 0% |
+| 500 | 1500 | 2.567 / 2.698 | 11.690 / 12.159 | 0.276 / 0.294 | 14.343 / 15.113 | 32.89 | 0% |
 
 > **多用户 · 多会话 · 并发 · 调度 · 持久化** —— 把单用户本地 Agent 变成多用户服务端系统所必需的一整套基础设施。本模块是全部并发语义的唯一权威入口；架构图与机制深剖见[下文专章](#多用户会话与并发session--concurrency)，本节给出设计总览与**全部测试证据**。
 

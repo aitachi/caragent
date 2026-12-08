@@ -1,0 +1,22 @@
+{
+  "session": "0213bc2e217c4dbba83ce9cbed745459",
+  "checks": [
+    "eight competing keys: one accepted and seven conflicts",
+    "anonymous rejected",
+    "viewer cannot inspect global queue",
+    "eight atomic idempotent submissions",
+    "queued during publisher outage",
+    "owner isolation on seven paths",
+    "queued cancellation",
+    "replay of cancelled request",
+    "publisher recovery and queued guidance",
+    "saved messages and guidance",
+    "checkpoint survives all API/worker restarts",
+    "running cancellation preserves prior checkpoint",
+    "lost child fenced; uncertain effects not replayed",
+    "new-key retry continues correct history",
+    "event cursor resume",
+    "completed SSE cursor"
+  ],
+  "final_turn": 2
+}

@@ -1,0 +1,326 @@
+"""Distributed HTTP entry point. Every read, mutation and stream is owner-scoped."""
+
+import asyncio
+import json
+import os
+import uuid
+from functools import lru_cache
+from pathlib import Path
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import HTMLResponse, StreamingResponse
+from redis.exceptions import RedisError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+from miniagent.identity import parse_users
+from miniagent.web_ui import FORM
+from . import state as db
+
+app = FastAPI(title="CarAgent Sessions")
+
+
+@lru_cache
+def users():
+    return parse_users(Path(os.environ["CARAGENT_USERS"]).read_text())
+
+
+def owner(req: Request):
+    token = req.headers.get("X-Token") or req.query_params.get("t", "")
+    name = req.headers.get("X-User") or req.query_params.get("u", "")
+    user = users().get(token)
+    if not user or user.name != name:
+        raise HTTPException(401, "invalid credentials")
+    return user.name
+
+
+class Job(BaseModel):
+    text: str = Field(min_length=1, max_length=32000)
+    session_id: str | None = Field(None, max_length=64)
+    request_id: str | None = Field(None, max_length=128)
+
+
+def owned(c, rid, user, lock=False):
+    r = db.fetch(
+        c,
+        "SELECT * FROM runs WHERE id=%s AND owner=%s" + (" FOR UPDATE" if lock else ""),
+        (rid, user),
+    )
+    if not r:
+        raise HTTPException(404, "run")
+    return r
+
+
+@app.get("/", response_class=HTMLResponse)
+def home():
+    return FORM
+
+
+@app.get("/health")
+def health():
+    with db.pool().connection() as c:
+        c.execute("SELECT 1")
+    return {"postgres": True, "redis": db.cache.ping()}
+
+
+@app.post("/api/new_session")
+def new(user=Depends(owner)):
+    with db.pool().connection() as c:
+        return {"ok": True, "session_id": db.session(c, user)["id"]}
+
+
+@app.get("/api/sessions")
+def sessions(user=Depends(owner)):
+    with db.pool().connection() as c:
+        return {
+            "sessions": c.execute(
+                "SELECT * FROM sessions WHERE owner=%s ORDER BY created DESC LIMIT 100",
+                (user,),
+            ).fetchall()
+        }
+
+
+@app.post("/api/run")
+def submit(job: Job, req: Request, user=Depends(owner)):
+    bucket = "caragent:rate:" + user
+    count = db.cache.eval(
+        "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],60) end; return n",
+        1,
+        bucket,
+    )
+    if count > int(os.getenv("CARAGENT_RPM", "120")):
+        raise HTTPException(429, "rate limit")
+    key = job.request_id or req.headers.get("Idempotency-Key") or uuid.uuid4().hex
+    try:
+        r = db.submit(user, job.text, job.session_id, key)
+    except KeyError:
+        raise HTTPException(404, "session")
+    except db.Conflict as exc:
+        raise HTTPException(409, str(exc))
+    return {
+        "ok": True,
+        "run_id": r["id"],
+        "session_id": r["session_id"],
+        "status": r["status"],
+    }
+
+
+@app.get("/api/run/{rid}")
+def status(rid: str, user=Depends(owner)):
+    key = f"caragent:result:{user}:{rid}"
+    try:
+        cached = db.cache.get(key)
+    except RedisError:
+        cached = None
+    if cached:
+        return json.loads(cached)
+    with db.pool().connection() as c:
+        r = owned(c, rid, user)
+    r["run_id"] = r["id"]
+    if r["status"] in db.TERMINAL:
+        try:
+            db.cache.setex(key, 30, json.dumps(jsonable_encoder(r)))
+        except RedisError:
+            pass
+    return r
+
+
+@app.post("/api/cancel/{rid}")
+def cancel(rid: str, user=Depends(owner)):
+    with db.pool().connection() as c:
+        r = owned(c, rid, user, True)
+        if r["status"] == "queued":
+            db.end(c, r, "cancelled")
+        elif r["status"] == "running":
+            c.execute("UPDATE runs SET status='cancelling' WHERE id=%s", (rid,))
+        return {"ok": True, "status": owned(c, rid, user)["status"]}
+
+
+def events(key, user, cursor, by_session):
+    with db.pool().connection() as c:
+        col = "r.session_id" if by_session else "r.id"
+        return c.execute(
+            f"SELECT e.seq,e.body FROM events e JOIN runs r ON r.id=e.run_id WHERE {col}=%s AND r.owner=%s AND e.seq>%s ORDER BY e.seq LIMIT 256",
+            (key, user, cursor),
+        ).fetchall()
+
+
+@app.get("/api/run/{rid}/events")
+def history(rid: str, user=Depends(owner), after: int = 0):
+    with db.pool().connection() as c:
+        owned(c, rid, user)
+    return {
+        "events": [
+            dict(x["body"], id=x["seq"]) for x in events(rid, user, after, False)
+        ]
+    }
+
+
+def stream(req, key, user, session):
+    with db.pool().connection() as c:
+        if session:
+            if not db.fetch(
+                c, "SELECT 1 FROM sessions WHERE owner=%s AND id=%s", (user, key)
+            ):
+                raise HTTPException(404, "session")
+        else:
+            owned(c, key, user)
+    try:
+        cursor = int(req.headers.get("Last-Event-ID", "0"))
+    except ValueError:
+        raise HTTPException(400, "cursor")
+    if cursor and not session:
+        with db.pool().connection() as c:
+            last = db.fetch(
+                c, "SELECT max(seq) AS last FROM events WHERE run_id=%s", (key,)
+            )
+            if owned(c, key, user)["status"] in db.TERMINAL and cursor >= (
+                last["last"] or 0
+            ):
+                from fastapi.responses import Response
+
+                return Response(status_code=204)
+
+    async def send():
+        nonlocal cursor
+        yield ": online\n\n"
+        while True:
+            rows = await asyncio.to_thread(events, key, user, cursor, session)
+            for row in rows:
+                cursor = row["seq"]
+                yield f"id: {cursor}\ndata: {json.dumps(row['body'], ensure_ascii=False)}\n\n"
+                if row["body"]["type"] == "end":
+                    return
+            if not rows:
+                yield ": heartbeat\n\n"
+                await asyncio.sleep(0.35)
+
+    return StreamingResponse(
+        send(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
+
+
+@app.get("/api/stream/{rid}")
+def run_stream(req: Request, rid: str, user=Depends(owner)):
+    return stream(req, rid, user, False)
+
+
+@app.get("/api/sessions/{sid}/stream")
+def session_stream(req: Request, sid: str, user=Depends(owner)):
+    return stream(req, sid, user, True)
+
+
+@app.get("/api/sessions/{sid}/checkpoint")
+def checkpoint(sid: str, user=Depends(owner)):
+    with db.pool().connection() as c:
+        row = db.fetch(
+            c,
+            "SELECT s.id,s.turn,coalesce(p.messages,'[]'::jsonb) AS messages FROM sessions s LEFT JOIN checkpoints p ON s.id=p.session_id WHERE s.id=%s AND s.owner=%s",
+            (sid, user),
+        )
+        if not row:
+            raise HTTPException(404, "session")
+        return row
+
+
+class Guidance(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+
+
+@app.post("/api/steer/{rid}")
+def steer(rid: str, note: Guidance, user=Depends(owner)):
+    with db.pool().connection() as c:
+        r = owned(c, rid, user, True)
+        if r["status"] not in {"queued", "running"} or r["steer_closed"]:
+            raise HTTPException(409, "steer_closed")
+        c.execute(
+            "UPDATE runs SET steering=array_append(steering,%s) WHERE id=%s",
+            (note.text, rid),
+        )
+        db.event(c, rid, "steered")
+        return {"ok": True}
+
+
+@app.exception_handler(RedisError)
+async def redis_unavailable(req, exc):
+    return JSONResponse(
+        {"detail": "broker unavailable; retry with the same request ID"},
+        status_code=503,
+        headers={"Retry-After": "2"},
+    )
+
+
+@app.post("/api/query")
+async def query(job: Job, req: Request, user=Depends(owner)):
+    run = await asyncio.to_thread(submit, job, req, user)
+    for _ in range(2400):
+        row = await asyncio.to_thread(status, run["run_id"], user)
+        if row["status"] in db.TERMINAL:
+            return {"ok": row["status"] == "done", **row}
+        await asyncio.sleep(0.25)
+    return JSONResponse(run, status_code=202)
+
+
+def admin(user=Depends(owner)):
+    if not any(u.name == user and "admin" in u.roles for u in users().values()):
+        raise HTTPException(403, "admin required")
+    return user
+
+
+@app.get("/api/queue")
+@app.get("/api/stats")
+def stats(user=Depends(admin)):
+    with db.pool().connection() as c:
+        counts = {
+            r["status"]: r["n"]
+            for r in c.execute("SELECT status,count(*) AS n FROM runs GROUP BY status")
+        }
+        return {
+            "ok": True,
+            "runs": counts,
+            "sessions": db.fetch(c, "SELECT count(*) AS n FROM sessions")["n"],
+        }
+
+
+@app.get("/api/audit")
+def audit(user=Depends(admin)):
+    with db.pool().connection() as c:
+        return {
+            "ok": True,
+            "events": c.execute(
+                "SELECT seq,run_id,body FROM events ORDER BY seq DESC LIMIT 200"
+            ).fetchall(),
+        }
+
+
+@app.get("/api/writes")
+def writes(status: str = "open", user=Depends(admin)):
+    with db.pool().connection() as c:
+        return {
+            "ok": True,
+            "writes": c.execute(
+                "SELECT * FROM writes WHERE status=%s ORDER BY id DESC LIMIT 100",
+                (status,),
+            ).fetchall(),
+        }
+
+
+class Resolution(BaseModel):
+    status: str
+
+
+@app.post("/api/writes/{wid}/resolve")
+def resolve_write(wid: int, body: Resolution, user=Depends(admin)):
+    if body.status not in {"confirmed", "rolled_back"}:
+        raise HTTPException(400, "invalid status")
+    with db.pool().connection() as c:
+        r = db.fetch(
+            c,
+            "UPDATE writes SET status=%s WHERE id=%s AND status='open' RETURNING run_id",
+            (body.status, wid),
+        )
+        if not r:
+            raise HTTPException(409, "missing or resolved")
+        db.event(c, r["run_id"], "write_resolved", actor=user, status=body.status)
+        return {"ok": True}
