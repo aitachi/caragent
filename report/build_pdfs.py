@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """由 report/ 子页面构建 CarAgent 品牌的打印版 PDF（HTML→Edge 无头打印）。
 
-背景：本机 MiKTeX 25.12 的 xdvipdfmx 损坏（xelatex 首页输出即崩），
-tex 源（caragent_report_full.tex）保留为规范源，待 TeX 环境修复后可再编译；
-本脚本走 HTML 通道产出同等内容的 PDF。与 build_full.py（HTML 合并）互为补充；输出 report/caragent_*.pdf。
+备选通道：HTML→Edge 无头打印。主通道为 XeLaTeX（tex 源 caragent_*.tex），
+编译须用完整干净环境（缺 LOCALAPPDATA/SystemRoot 等会在首页输出时 FATAL Windows error），
+配方见 miniagent 仓 report/build_pdfs.py 头注；xelatex 跑两遍出目录。
+本脚本在无法用 LaTeX 时产出内容等价的 PDF；输出 report/caragent_*.pdf。
 """
 import os
 import re
