@@ -96,30 +96,27 @@ class TaskScheduler:
 
     def submit(self, run_id: str, user: str, session_id: str,
                work) -> Admission:
-        # F1：取本 run 的创建时间——准入只认「比我早创建」的活跃 Run。
-        # 并发双提交时双方互见对方 queued 行，但各自只认更早者：
-        # 最早创建者必然通过，消灭「互相拒绝」竞态（早创建者胜）。
-        row = self.store.get_run(run_id) or {}
-        my_created = float(row.get("created") or 0.0)
+        # SQLite insertion order also distinguishes runs created in the same clock tick.
         with self._lock:
             if session_id and self.store.active_run_of_session(
-                    session_id, exclude_run=run_id, before_created=my_created):
+                    session_id, exclude_run=run_id, before_run_id=run_id):
                 return Admission(False, reason=REJECT_PER_SESSION,
                                  detail=f"会话 {session_id} 已有活跃任务"
                                         "（同会话 Root Run 串行）")
             active = self.store.active_runs_of_user(user, exclude_run=run_id,
-                                                    before_created=my_created)
+                                                    before_run_id=run_id)
             if len(active) >= self.limits.per_user_runs:
                 return Admission(False, reason=REJECT_PER_USER,
                                  detail=f"用户 {user} 活跃任务已达上限 "
                                         f"{self.limits.per_user_runs}")
-        try:
+            if self._queue.full():
+                return Admission(False, reason=REJECT_QUEUE_FULL,
+                                 detail=f"等待队列已满（{self.limits.queue_maxlen}）")
+            ahead = self._queue.qsize()
+            self.store.record_event(run_id, "run.queued", user=user,
+                                    session_id=session_id, queued_ahead=ahead)
             self._queue.put_nowait(_Job(run_id, user, session_id, work))
-        except queue.Full:
-            return Admission(False, reason=REJECT_QUEUE_FULL,
-                             detail=f"等待队列已满（{self.limits.queue_maxlen}）")
-        return Admission(True, status="queued",
-                         queued_ahead=max(0, self._queue.qsize() - 1))
+            return Admission(True, status="queued", queued_ahead=ahead)
 
     # ---- Worker ----
 
@@ -155,8 +152,6 @@ class TaskScheduler:
 
     def wait_idle(self, timeout: float = 10.0) -> bool:
         """测试辅助：等队列排空（生产路径不使用）。"""
-        try:
-            self._queue.join()
-            return True
-        except Exception:
-            return False
+        with self._queue.all_tasks_done:
+            return self._queue.all_tasks_done.wait_for(
+                lambda: self._queue.unfinished_tasks == 0, timeout=max(timeout, 0))

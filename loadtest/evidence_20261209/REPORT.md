@@ -4,7 +4,7 @@
 
 | 组件 | 位置 | 配置 |
 |---|---|---|
-| 服务端 | 腾讯云 tence01（43.138.254.6，4 vCPU / 7 GB / Ubuntu 22.04） | caragent@71cfbd5（含 F1-F8 修复），`python3 -m miniagent.web` @ 127.0.0.1:19120 |
+| 服务端 | 腾讯云 tence01（43.138.254.6，4 vCPU / 7 GB / Ubuntu 22.04） | caragent@71cfbd5（部署时 SHA，当前历史的同一文件树为 0def42d）（含 F1-F8 修复），`python3 -m miniagent.web` @ 127.0.0.1:19120 |
 | 入口 | nginx 443（Host: lt.caragent.local 反代 19120，proxy_buffering off） | 安全组仅放行 22/80/443，19120 不对外 |
 | 压测机 | wen02（192.168.54.62）50 用户 u001-u050；wen03（192.168.54.77）50 用户 u051-u100 | 纯标准库客户端 `loadtest_client.py`，屏障同步双机同时开跑 |
 | 压测模式 | `MINIAGENT_LOADTEST=1`（LoadTestLLM：确定性 2 步任务、~600ms 模拟模型延迟/步、可取消、可断言指导计数；不触网不耗 token） | workers=8，per_user=2，queue_maxlen=64，用户表 u001-u100+admin |
@@ -25,11 +25,11 @@
 | 指标 | 值 |
 |---|---|
 | 终态分布（客户端主任务） | done 68 / cancelled 7 / queue_full 503 25 |
-| 服务端 runs_by_status | done 78（=68 主任务 + 10 被受理二发）/ cancelled 7 / rejected 29（14 per_session+queue_full 二发 + 25 主任务 queue_full） |
+| 服务端 runs_by_status | done 78（=68 主任务 + 10 被受理二发）/ cancelled 7 / rejected 29（4 个二发 queue_full + 25 个主任务 queue_full） |
 | 提交延迟 | p50 461ms / p95 1389ms / p99 1480ms |
 | 排队等待（服务端事件口径，n=85） | p50 5.27s / p95 9.32s / p99 9.55s / max 9.60s |
 | 端到端延迟（客户端，n=75） | p50 6.54s / p95 11.53s / p99 11.85s / max 12.45s |
-| 完成吞吐 | 75 任务 / 12.6s ≈ 5.95 task/s（8 worker × 2 步 × ~0.6s/步 + 开销，符合理论值） |
+| 完成吞吐 | 78 个成功任务（含 10 个二发） / 13.561 秒 = 5.75 task/s。窗口取服务器首个请求创建到最后一个任务结束 |
 | steer 投递 26 / 模型确认看到 23 | 差 3 = 已取消任务（turn 终止，符合语义） |
 | 幂等重放 12/12 duplicate:true 且同 run_id | 0 次重复执行 |
 | 取消 7/7 全部收敛到 cancelled | 0 例取消后仍执行 |
@@ -37,15 +37,15 @@
 
 > 说明：S2「二连击」在压测主体中未触发 409——新会话的首次提交响应 `session_id` 为空（CarAgent 的会话绑定在任务侧完成后回填），客户端二发以「新会话」身份被受理（10 例 200、4 例 503）。带会话 ID 的真实 409 路径由探针 P 单独实证 PASS。这是客户端脚本假设问题，非服务端缺陷；后续版本可让新会话提交响应即时返回 sid。
 
-## 4. 不变量核验（verify_evidence.py，ALL-PASS）
+## 4. 不变量复核与覆盖范围
 
 | # | 不变量 | 结果 |
 |---|---|---|
 | INV1 | request_id 全局唯一（幂等无重复执行） | PASS |
-| INV2 | 同一会话无重叠执行区间（Root Run 串行） | PASS |
+| INV2 | 执行区间按审计终态绑定会话 | 85 个区间属于 85 个会话。同一会话多次执行的覆盖数为 0；冲突拒绝单见探针 |
 | INV3 | 事件时间单调 queued ≤ started ≤ finished | PASS |
-| INV4 | 会话用户唯一归属（多用户隔离零越权） | PASS |
-| INV5 | 账实一致（服务端 done = 客户端 done + 受理二发） | PASS 78 = 68 + 10 |
+| INV4 | run、审计终态和会话所有者一致 | 85/85 |
+| INV5 | 逐 request_id 核对用户与终态 | 114/114；done 为 68 个主任务与 10 个二发 |
 
 ## 5. 审计修复（本次压测前置的 F1-F8）
 
@@ -78,6 +78,6 @@
 | server_audit.jsonl | 审计账本原文件（203 行） |
 | server_stats.json / server.log | 调度器快照 / 服务端日志 |
 | probe_per_session.log | per_session 409 实时探针 PASS 记录 |
-| verify_output.txt | 不变量核验 ALL-PASS 输出 |
+| verify_output.txt | 逐项复核及覆盖范围 |
 
 复验：`python loadtest/verify_evidence.py loadtest/evidence_20261209`

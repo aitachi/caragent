@@ -996,6 +996,18 @@ class TestSteerChannel(TmpDirCase):
         self.assertEqual(s.pending, 0)
         self.assertEqual(s.drain(), [])
 
+    def test_steer_during_final_model_call(self):
+        steer = Steer()
+        llm = FakeLLM([text_resp("初稿"), text_resp("采用补充信息")])
+        original = llm.chat
+        def chat(*args, **kwargs):
+            if not llm.calls:
+                self.assertTrue(steer.send("补充信息"))
+            return original(*args, **kwargs)
+        llm.chat = chat
+        self.assertEqual(Agent(self.workdir, llm=llm).run("开始", steer=steer), "采用补充信息")
+        self.assertFalse(steer.send("本轮已结束"))
+
     def test_loop_injects_steer_at_checkpoint(self):
         llm = FakeLLM([tc_resp([make_tc("t1", "memory_search",
                                          {"keyword": "x"})]),

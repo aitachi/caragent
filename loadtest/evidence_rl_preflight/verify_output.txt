@@ -1,0 +1,27 @@
+=== 客户端合并（100 用户在线突发）===
+finals: {'done': 90, 'cancelled': 10}
+wall_s: max=22.471
+submit_ms: p50=787.7 p95=1002.2 p99=1023.2
+client_e2e_s: p50=9.749 p95=17.855 p99=18.177 max=18.452
+invariants: {'steer_sent': 34, 'steer_seen_by_model': 30, 'steer_pass': 2, 'dup_ok': 16, 'dup_total': 16, 'second_409_ok': 0, 'second_total': 20, 'cancel_ok': 10, 'cancel_total': 10}
+
+=== 服务端 DB：runs=120 sessions=120 events=394 ===
+session intervals: 120 sessions with multiple runs: 0
+server runs_by_status: {'done': 110, 'cancelled': 10}
+server_success_per_s: 4.975 (window=22.110s)
+server_queue_wait_s: n=120 p50=9.449 p95=18.312 p99=19.656 max=19.902
+
+=== 不变量核验 ===
+PASS INV1_request_id_unique
+PASS INV2_no_same_session_overlap
+PASS INV3_events_monotonic
+PASS INV4_session_single_owner
+PASS INV5_client_server_done_match
+PASS scheduled_replay_and_second
+PASS client_terminals
+PASS client_replay
+PASS client_cancel
+PASS client_steer
+PASS client_second
+COVERAGE: same-session repeat execution absent from burst snapshot
+VERDICT: OBSERVED-CHECKS-PASS

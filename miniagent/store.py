@@ -200,17 +200,20 @@ class Store:
     def create_run(self, run_id: str, session_id: str, request_id: str,
                    user: str, workdir: str, text: str) -> tuple[str, dict]:
         """幂等创建：同一 (request_id, user) 已有运行 → 返回 ("duplicate", 旧运行)。"""
-        if request_id:
-            rows = self._query(
-                "SELECT * FROM runs WHERE request_id=? AND user=? ORDER BY created DESC",
-                (request_id, user))
-            if rows:
-                return "duplicate", rows[0]
-        self._exec(
-            "INSERT INTO runs(id,session_id,request_id,user,workdir,text,status,"
-            "created) VALUES(?,?,?,?,?,?, 'pending', ?)",
-            (run_id, session_id, request_id, user, workdir, text, time.time()))
-        return "created", self.get_run(run_id)  # type: ignore[return-value]
+        with self._lock, self._conn:
+            inserted = self._conn.execute(
+                "INSERT INTO runs(id,session_id,request_id,user,workdir,text,status,created) "
+                "SELECT ?,?,?,?,?,?,'pending',? WHERE ?='' OR NOT EXISTS "
+                "(SELECT 1 FROM runs WHERE request_id=? AND user=?)",
+                (run_id, session_id, request_id, user, workdir, text, time.time(),
+                 request_id, request_id, user))
+            if inserted.rowcount:
+                row = self._conn.execute("SELECT * FROM runs WHERE id=?", (run_id,)).fetchone()
+                return "created", dict(row)
+            row = self._conn.execute(
+                "SELECT * FROM runs WHERE request_id=? AND user=? ORDER BY created DESC LIMIT 1",
+                (request_id, user)).fetchone()
+            return "duplicate", dict(row)
 
     def get_run(self, run_id: str) -> dict | None:
         rows = self._query("SELECT * FROM runs WHERE id=?", (run_id,))
@@ -221,6 +224,9 @@ class Store:
             "SELECT * FROM runs WHERE request_id=? AND user=? ORDER BY created DESC",
             (request_id, user))
         return rows[0] if rows else None
+
+    def bind_run_session(self, run_id: str, sid: str) -> None:
+        self._exec("UPDATE runs SET session_id=? WHERE id=?", (sid, run_id))
 
     def update_run_status(self, run_id: str, status: str) -> None:
         self._exec("UPDATE runs SET status=? WHERE id=?", (status, run_id))
@@ -240,7 +246,8 @@ class Store:
 
     def active_run_of_session(self, session_id: str,
                               exclude_run: str = "",
-                              before_created: float | None = None) -> dict | None:
+                              before_created: float | None = None, *,
+                              before_run_id: str | None = None) -> dict | None:
         """会话内更早创建的活跃 Run（F1 时间戳准入：早创建者胜）。
 
         before_created 给定时只统计 created < before_created 的行——并发双提交
@@ -250,6 +257,9 @@ class Store:
         sql = ("SELECT * FROM runs WHERE session_id=? AND id<>? AND status IN "
                "('queued','pending','running','cancelling')")
         params: list = [session_id, exclude_run]
+        if before_run_id is not None:
+            sql += " AND rowid < (SELECT rowid FROM runs WHERE id=?)"
+            params.append(before_run_id)
         if before_created is not None:
             sql += " AND created<?"
             params.append(before_created)
@@ -259,11 +269,15 @@ class Store:
 
     def active_runs_of_user(self, user: str,
                             exclude_run: str = "",
-                            before_created: float | None = None) -> list[dict]:
+                            before_created: float | None = None, *,
+                            before_run_id: str | None = None) -> list[dict]:
         """每用户并发配额的判定基准（queued 也占用配额；时间戳规则同上）。"""
         sql = ("SELECT * FROM runs WHERE user=? AND id<>? AND status IN "
                "('queued','pending','running','cancelling')")
         params: list = [user, exclude_run]
+        if before_run_id is not None:
+            sql += " AND rowid < (SELECT rowid FROM runs WHERE id=?)"
+            params.append(before_run_id)
         if before_created is not None:
             sql += " AND created<?"
             params.append(before_created)

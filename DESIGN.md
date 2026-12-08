@@ -105,5 +105,5 @@ Harness  loop.py（窄腰核心：while ask→act→append）
 
 ## 压测补记（2026-12-09：100 用户真实并发）
 
-腾讯云部署（nginx Host 路由反代 19120）+ wen02/03 双机各 50 并发突发：吞吐 ≈5.95 task/s（8 worker），排队 p95 9.32s，幂等 12/12、取消 7/7、steer 23+3（取消差）、per_session 探针 PASS，INV1-INV5 不变量（request_id 唯一/会话零重叠/事件单调/会话单归属/账实一致）全过。审计驱动修复 F1-F8（详见 loadtest/evidence_20261209/REPORT.md）。运维铁律：重启先 kill 后 rm（防幽灵库）；SQLite 快照走 backup 或 /proc/<pid>/fd 抢救。
+腾讯云部署（nginx Host 路由反代 19120）+ wen02/03 双机各 50 并发突发：服务端成功吞吐 5.75 task/s（8 worker），排队 p95 9.32s，幂等 12/12、取消 7/7、steer 23+3（取消差）、per_session 探针 PASS，114 个请求的用户与终态逐项一致；85 个执行区间各属不同会话。审计驱动修复 F1-F8（详见 loadtest/evidence_20261209/REPORT.md）。运维铁律：重启先 kill 后 rm（防幽灵库）；SQLite 快照走 backup 或 /proc/<pid>/fd 抢救。
 

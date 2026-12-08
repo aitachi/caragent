@@ -232,9 +232,11 @@ class Agent:
                 if cancel.requested:
                     cancel_phase = "before_step"
                     break
-                # H05：任务 token 预算耗尽 → 优雅停止（一次 grace 收尾给已有结果）
-                if (self.ledger is not None and self.ledger.budget_exceeded
-                        and not exhausted):
+                budget_stop = self.ledger is not None and self.ledger.budget_exceeded and not exhausted
+                if steer is not None:
+                    for note in steer.drain(close=budget_stop or steps == self.max_steps):
+                        self._record({"role": "user", "content": f"[用户指导] {note}"})
+                if budget_stop:
                     exhausted = True
                     self.ledger.record("budget_stop", used=self.ledger.used_tokens,
                                        budget=self.ledger.budget)
@@ -242,11 +244,6 @@ class Agent:
                         "任务 token 预算已耗尽。请立即停止调用工具，"
                         "用一段话总结目前进展与未完成事项。")
                     break
-                # Steer 指导通道：排入用户指导（[用户指导] 前缀），当前 turn 继续
-                if steer is not None:
-                    for note in steer.drain():
-                        self._record({"role": "user",
-                                      "content": f"[用户指导] {note}"})
                 self._compact()
                 if cancel.requested:
                     cancel_phase = "before_llm"
@@ -307,6 +304,8 @@ class Agent:
             if stop_result and stop_result.startswith("block:") and latch.use():
                 self._record({"role": "user",
                               "content": f"[stop hook 要求继续] {stop_result[6:].strip()}"})
+                continue
+            if steer is not None and not steer.close_if_empty():
                 continue
             break
 

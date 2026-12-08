@@ -1,0 +1,43 @@
+{
+  "orders": 50000,
+  "trajectories": 200000,
+  "sha256_lf": "ace5bf5d8f268a6f71d28bd7c8e0494f856a02e0d17a8dce69baf5053f2b14ed",
+  "families_by_split": {
+    "train": 144,
+    "dev": 36,
+    "test": 36
+  },
+  "rows_by_split": {
+    "train": 33186,
+    "dev": 8262,
+    "test": 8552
+  },
+  "closure_by_split": {
+    "train": {
+      "1": 496,
+      "0": 32566,
+      "2": 124
+    },
+    "dev": {
+      "0": 8090,
+      "1": 124,
+      "2": 48
+    },
+    "test": {
+      "1": 188,
+      "0": 8334,
+      "2": 30
+    }
+  },
+  "teacher_grade_histogram": {
+    "3": 3391,
+    "2": 30985,
+    "4": 4751,
+    "5": 2399,
+    "0": 1492,
+    "1": 6527,
+    "6": 455
+  },
+  "unique_complaints": 16,
+  "teacher_batch_receipts": 828
+}

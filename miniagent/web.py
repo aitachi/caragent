@@ -326,18 +326,18 @@ def run_task_logged(run: RunState, session_id: str | None = None) -> None:
                                     "session_end": ev_session_end})
 
         result = agent.run(run.text, cancel=run.cancel, steer=run.steer)
-        run.finish("done", result=result, usage=dict(agent.usage))
-
         # 会话登记（首轮分配 sid；复用时刷新 LRU 位）；会话绑定创建者
         sid = session_id or uuid.uuid4().hex[:12]
         with _SESSIONS_LOCK:
             _SESSIONS.pop(sid, None)
             _SESSIONS[sid] = {"agent": agent, "workdir": run.workdir,
                               "user": run.user}
+        _STORE.bind_run_session(run.run_id, sid)
         run.session_id = sid
         run.publish({"type": "session_bound", "ts": time.time(),
                      "session_id": sid})
         _trim_sessions()
+        run.finish("done", result=result, usage=dict(agent.usage))
     except Exception as e:
         run.finish("error", error=f"{type(e).__name__}: {e}")
     finally:
@@ -348,12 +348,12 @@ def run_task_logged(run: RunState, session_id: str | None = None) -> None:
             pass
         turn = run.turn
         stored = _STORE.get_session(run.session_id) if run.session_id else None
-        _STORE.finish_run(run.run_id, run.status, run.result, run.error,
-                          run.usage)
         if run.session_id:
             _STORE.upsert_session(run.session_id, run.user, run.workdir,
                                   agent.transcript.path if agent is not None else "",
                                   max(turn, (stored or {}).get("turn", 0)))
+        _STORE.finish_run(run.run_id, run.status, run.result, run.error,
+                          run.usage)
         _AUDIT.append("run_end", user=run.user, run_id=run.run_id,
                       status=run.status, session_id=run.session_id)
         _trim_runs()
@@ -1069,15 +1069,10 @@ class Handler(BaseHTTPRequestHandler):
                                         "run_id": created["id"],
                                         "status": created["status"]})
             with _RUNS_LOCK:
-                # F6：轮次 = store 记录轮次（重启后连续）+ 本进程内存计数
-                stored_turn = 0
+                # Persisted turns already include completed runs retained in memory.
+                turn = 1
                 if session_id:
-                    stored_turn = int((_STORE.get_session(session_id)
-                                       or {}).get("turn") or 0)
-                turn = (stored_turn + sum(
-                    1 for r in _RUNS.values()
-                    if session_id and r.session_id == session_id) + 1
-                    if session_id else 1)
+                    turn += int((_STORE.get_session(session_id) or {}).get("turn") or 0)
                 run = RunState(run_id, wd, text, session_id=session_id, turn=turn,
                                user=user.name, user_ref=user)
                 _RUNS[run_id] = run
@@ -1096,9 +1091,6 @@ class Handler(BaseHTTPRequestHandler):
                                          "reason": admission.reason})
             run.publish({"type": "queued", "ts": time.time(), "run_id": run_id,
                          "queued_ahead": admission.queued_ahead})
-            _STORE.record_event(run_id, "run.queued", user=user.name,
-                                session_id=session_id or "",
-                                queued_ahead=admission.queued_ahead)
             _AUDIT.append("run_start", user=user.name, run_id=run_id,
                           session_id=session_id or "", turn=turn,
                           roles=sorted(user.roles), text_len=len(text),
@@ -1160,7 +1152,9 @@ class Handler(BaseHTTPRequestHandler):
         if run.status in ("done", "error", "cancelled"):
             return self._json(409, {"ok": False,
                                     "error": f"任务已结束（{run.status}），请发起新任务"})
-        run.steer.send(text[:4000])
+        if not run.steer.send(text[:4000]):
+            return self._json(409, {"ok": False, "reason": "steer_closed",
+                                    "error": "本轮指导窗口已关闭"})
         run.publish({"type": "steered", "ts": time.time(), "run_id": run_id,
                      "preview": text[:200]})
         _STORE.record_event(run_id, "run.steered", preview=text[:200])

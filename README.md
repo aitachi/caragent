@@ -7,13 +7,15 @@ CarAgent 面向汽车维修问答。接待人员或维修技师可以把车型�
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Deps](https://img.shields.io/badge/deps-requests%20only-8A2BE2)
-![Tests](https://img.shields.io/badge/tests-101%2F101-brightgreen)
+![Tests](https://img.shields.io/badge/tests-121%2F121-brightgreen)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
 
 核心 24 模块约 4,330 行（另含 1,221 行 Web 表面层），Python 3.10+，唯一第三方依赖 `requests`，零编译，Docker 可跑。
 
 > **命名说明**：本仓库对外名称为 **CarAgent**；内部 Python 包名沿用早期代号 `miniagent`（代码目录 `miniagent/`、`MINIAGENT_*` 环境变量、`.miniagent/` 运行时目录均沿用该名），二者指同一项目。随附报告已按 CarAgent 品牌整理。
 
+> **[完整工单强化学习实验（PDF）](report/rl_workflows.pdf)** · [5 万条工单的数据审计](rl/workflow_audit.json) · [四种算法的逐种子成绩](rl/comparison.json)
+>
 > 📄 **[完整技术报告（PDF，9 页）](docs/caragent_report_full.pdf)** — 概览 · 模块设计 · 如何运行 · 对比报告 · 问题与解决 · 工程问答（16 题）· 压力测试 + 2026-12 增补（运行可控性八模块 + 维修业务五模块）
 > 📄 **[工程问答独立 PDF](docs/caragent_interview.pdf)** — DeepSeek Agent 岗三面连环追问 × 实战回答
 >
@@ -617,11 +619,11 @@ wen02+wen03 各 50 并发模拟 100 用户突发在线（`MINIAGENT_LOADTEST=1` 
 
 | 指标 | 值 | 指标 | 值 |
 |---|---|---|---|
-| 终态（主任务） | done 68 / cancelled 7 / queue_full 25 | 完成吞吐 | ≈5.95 task/s @ 8 workers |
+| 终态（主任务） | done 68 / cancelled 7 / queue_full 25 | 完成吞吐 | 5.75 task/s @ 8 workers |
 | 提交延迟 | p50 461ms · p95 1.39s · p99 1.48s | 排队等待(事件口径 n=85) | p50 5.27s · p95 9.32s · p99 9.55s |
 | 端到端延迟(n=75) | p50 6.54s · p95 11.53s · p99 11.85s | steer 投递 26 | 模型确认看到 23（差 3=已取消，符合语义） |
 | 幂等重放 | 12/12 duplicate 同 run，0 重复执行 | 取消 | 7/7 收敛 cancelled |
-| per_session 409 | 活跃窗口探针 PASS | 不变量核验 | INV1-INV5 ALL-PASS |
+| per_session 409 | 活跃窗口探针 PASS | 不变量核验 | 114 个请求逐项对账通过；主体中多次执行的会话数为 0 |
 
 审计驱动修复（压测前置）：F1 并发双提交竞态（时间戳准入·早创建者胜）/ F2 取消态被覆盖 /
 F3 归档会话拒续聊 / F4 限流器加锁 / F5 WAL / F6 重启轮次连续 / F7 幂等原子判定 / F8 事件 TTL——每项配回归测试。
@@ -735,7 +737,7 @@ flowchart TD
 | 本次离线模块回归（FakeLLM/Mock，覆盖 24 个模块） | **98/98 OK**（新增调度/限流/steer/乐观锁 11 项） |
 | 本次端到端回归（接车→追问→手册→记录→结单→案例；重启续聊；多用户并发） | **3/3 OK**（`tests/test_e2e.py`） |
 | 修复的旧失败 | Web 表单测试断言旧入口 `/api/query`（现提交 `/api/run`）——已随本次回归修正 |
-| 100 用户真实并发压测（腾讯云 + wen02/03 双机） | **ALL-PASS**：吞吐 ≈5.95 task/s；排队 p95 9.32s；幂等/取消/steer/per_session 全通过；INV1-INV5 不变量核验通过（`loadtest/evidence_20261209/`） |
+| 100 用户真实并发压测（腾讯云 + wen02/03 双机） | 服务端成功吞吐 5.75 task/s；排队 p95 9.32s；幂等/取消/steer/per_session 全通过；114 个请求逐项对账通过；同会话冲突由独立探针覆盖（`loadtest/evidence_20261209/`） |
 | 手册年款区分（同车系 2021 vs 2024 不混版；引用带页码） | 通过 |
 | 诊断追问（五项完备性/安全关键词→复核/单凭故障码不确诊） | 通过 |
 | 报告导入（CSV 3 码 + JSON 3 数据流；附件保留；合并去重） | 通过 |
@@ -950,3 +952,53 @@ report/               # 报告源文件（XeLaTeX + HTML）
 ```
 
 设计与决策详情见 `DESIGN.md`；完整论证见[技术报告 PDF](docs/caragent_report_full.pdf)。素材来源：《Agent 模块化设计教程 v2》· kimi-code v0.34 · hermes-agent 0.18.0。
+
+## 完整工单强化学习实验（2026-12-09）
+
+每张工单依次作出六个决策。车辆身份不足时暂缓引用手册，读数缺单位或矛盾时补证，安全关键项要求人工复核。只有材料齐备、原因已证实、复测通过并签名的工单才允许结单并向指定收件人交付。仍有未完成事项时交付待办清单。
+
+```mermaid
+flowchart LR
+  I[接车] --> M[查适配手册] --> E[补充或核验证据] --> R[人工复核]
+  R --> C{结单条件}
+  C -->|满足且已签名| D[结单并交付技师版或车主版]
+  C -->|有待办或需复测| H[保持开放并交付待办清单]
+```
+
+**数据与奖励。** 50,000 张合成工单组合了 3 份示例手册、6 个章节、16 种接车叙述及工单字段。每单包含参考轨迹、仅错一步、错三步和 Qwen-plus 给出的六步决策，共 200,000 条等长轨迹。模型作答按批次保留服务回执，Qwen-plus 可见目录匹配结果。按章节、证据状态、复核状态和复测状态分组后，训练、开发和测试集分别为 33,186、8,262、8,552 单。不同集合的组合组互斥，单步观察可能重复。[完整数据](rl/workorders_50k.jsonl) · [数据审计](rl/workflow_audit.json)
+
+Qwen-plus 的输入是压缩后的字段和目录匹配位置。828 个批次回执覆盖全部工单，其中 455 张工单的六步决策全对（0.91%）。生成轨迹的覆盖率和决策正确率分别核验，低分作答保留为候选。
+
+满分 6 分。错引手册、绕过必要复核、违规结单或提前交付，最高 2 分。测试穷举六个手工标注案例的全部 729 种六步回答，逐条复算正式集的四种答案，并对 100 张工单的 72,900 种回答交叉核验 CPU 与 GPU 奖励。[规则](rl/workflows.py) · [工单集成测试](tests/test_rl_workflow.py)
+
+**训练。** 在 RTX 3090 上以 NF4 加载 Qwen2.5-7B-Instruct。冻结主干，训练秩 8 的三个动作输出适配器。四种算法均用 17、29、41 三个种子，两次完整遍历训练集，再均衡补采保持开放、提交复测和允许结单三类工单。DPO 使用已评分偏好对，其余三种方法每单采样八条轨迹。前序决策影响结单和交付时的可见状态。环境为 Torch 2.11.0+cu128、Transformers 5.22.2、bitsandbytes 0.50.2。[训练入口](rl/train_workflows.py) · [逐种子指标](rl/comparison.json) · [12 个适配器](rl/adapters)
+
+**留出集成绩。** 数值为百分数，按三个种子报告均值 ± 样本标准差。平均奖励已除以 6，严重错误率越低越好。可结单全对率只统计满足结单条件的测试工单。
+
+| 方法 | 六步全对 | 平均奖励 | 严重错误率 | 可结单全对 |
+|---|---:|---:|---:|---:|
+| Base | 6.8 ± 0.0 | 48.8 ± 0.0 | 67.9 ± 0.0 | 0.0 ± 0.0 |
+| DPO | 54.4 ± 4.6 | 84.4 ± 3.0 | 14.8 ± 3.8 | 53.3 ± 30.0 |
+| PPO | 68.9 ± 9.9 | 92.1 ± 1.9 | 3.6 ± 0.9 | 54.4 ± 13.5 |
+| GRPO | 40.8 ± 0.1 | 84.3 ± 0.1 | 7.6 ± 0.2 | 70.0 ± 0.0 |
+| GAPO-HDI-v1 | 46.6 ± 9.8 | 86.3 ± 3.1 | 5.7 ± 2.7 | 62.2 ± 13.5 |
+
+PPO 的六步全对率最高（68.9%），严重错误率最低（3.6%）。GRPO 在允许结单的 30 单中有 21 单六步全对。四种训练方法的补证正确率均为 100%，冻结基线在这一阶段也达到 100%。
+
+测试集中 8,334 单应保持开放、188 单应提交复测、30 单允许结单。工单来自有限的手册和叙述，模型能读取规则系统提供的前置材料摘要。该实验衡量结构化流程决策，外推到其他手册、自由文本诊断及实际门店均需要独立证据。[实验 PDF](report/rl_workflows.pdf)
+
+**运行时核验。** 同一会话四个请求并发，受理一个，其余三个返回 409。五次受理覆盖运行中与队列中取消、相同请求号重放、新请求号续办。另对历史 100 用户快照和本地 100 用户回环快照分别复核。历史快照中二发请求实际使用了新会话，同会话保护的证据来自带会话 ID 的探针和五轮测试。[五轮记录](rl/multiturn.json) · [历史复核](loadtest/evidence_20261209/REPORT.md) · [本地复测](loadtest/evidence_rl_preflight/README.md)
+
+**复验。** 在仓库根目录运行以下命令。生成新一轮 Qwen 作答需要环境变量 CARAGENT_QWEN_KEY_1 至 CARAGENT_QWEN_KEY_4 各提供一个密钥。训练时用 CARAGENT_BASE_MODEL 指向本地 7B 权重目录，PDF 构建使用 ReportLab，字体可由 CARAGENT_CJK_FONT 指定。
+
+```sh
+python -m unittest discover -s tests -q
+python loadtest/verify_evidence.py
+python loadtest/verify_evidence.py loadtest/evidence_rl_preflight
+python loadtest/multiturn.py
+python rl/audit_workflows.py
+python rl/train_workflows.py
+python report/build_workflow_report.py
+```
+
+从源数据重新生成时依次执行 `python rl/workflows.py` 和 `python rl/qwen_workflows.py`，随后重新审计、训练和生成报告。早期接车样本质量审计与 7B 引用选择预实验保留在[阶段报告](report/rl_preflight.pdf)和[原始预实验指标](rl/metrics_calibrated.json)中。

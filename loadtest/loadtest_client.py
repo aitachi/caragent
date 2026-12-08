@@ -125,6 +125,8 @@ def user_session(idx, args, rec, metrics):
                                "session_id": payload.get("session_id", ""),
                                "request_id": f"{rid}-b"}))
         m["second"] = {"status": r2["status"], "reason": r2["payload"].get("reason")}
+        if r2["status"] == 200:
+            m["second"]["run_id"] = r2["payload"].get("run_id")
 
     # ---- S5 幂等重放 ----
     if idx % 7 == 0:
@@ -180,6 +182,17 @@ def user_session(idx, args, rec, metrics):
         m["result_head"] = (final.get("result") or "")[:70]
         if idx % 3 == 0:
             m["steer_seen"] = "收到用户指导 1 条" in (final.get("result") or "")
+    second = m.get("second")
+    if second and second["status"] == 200:
+        second["final"] = "timeout"
+        deadline = time.monotonic() + 180
+        while second.get("run_id") and time.monotonic() < deadline:
+            response = http_json(base, host, f"/api/run/{second['run_id']}", tok)
+            state = response["payload"].get("status")
+            if state in TERMINAL:
+                second["final"] = state
+                break
+            time.sleep(0.25)
     metrics.append(m)
 
 

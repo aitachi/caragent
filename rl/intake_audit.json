@@ -1,0 +1,27 @@
+{
+  "records": 20,
+  "trace_shapes": {
+    "query_workorder / suggest_next_check": 13,
+    "query_workorder / suggest_next_check / request_human_review": 7
+  },
+  "review_flags": [
+    {
+      "id": 3,
+      "flag": "reported_service_operation"
+    },
+    {
+      "id": 8,
+      "similar_to": 2,
+      "flag": "similar_complaint"
+    },
+    {
+      "id": 9,
+      "flag": "reported_service_operation"
+    },
+    {
+      "id": 18,
+      "similar_to": 12,
+      "flag": "similar_complaint"
+    }
+  ]
+}

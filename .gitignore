@@ -5,3 +5,4 @@ demo_project/
 _stress/
 .git
 .env.local
+rl/qwen_workflows.db*

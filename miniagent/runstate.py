@@ -90,18 +90,31 @@ class Steer:
 
     def __init__(self):
         self._items: list[str] = []
+        self._closed = False
         self._lock = threading.Lock()
 
-    def send(self, text: str) -> None:
+    def send(self, text: str) -> bool:
         with self._lock:
+            if self._closed:
+                return False
             self._items.append(str(text))
+            return True
+
+    def close_if_empty(self) -> bool:
+        with self._lock:
+            if self._items:
+                return False
+            self._closed = True
+            return True
 
     @property
     def pending(self) -> int:
         with self._lock:
             return len(self._items)
 
-    def drain(self) -> list[str]:
+    def drain(self, close: bool = False) -> list[str]:
         with self._lock:
+            if close:
+                self._closed = True
             out, self._items = self._items, []
         return out
