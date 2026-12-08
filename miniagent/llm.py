@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import random
+import threading
 import time
 
 import requests
@@ -30,11 +31,15 @@ class _RateLimiter:
     """RPM 滑窗限流（模型资源层）：MINIAGENT_RPM_LIMIT=0 关闭。
 
     clock/sleeper 可注入（测试假时钟），sleep 期间 clock 需前进。
+    F4：内部加锁——多线程并发 acquire 时窗口计数不超发。
     """
 
-    def __init__(self, rpm: int, clock=None, sleeper=None):
+    def __init__(self, rpm: int, window_s: float = 60.0,
+                 clock=None, sleeper=None):
         self.rpm = max(0, int(rpm or 0))
+        self.window_s = float(window_s or 60.0)
         self._calls: list[float] = []
+        self._lock = threading.Lock()
         self._clock = clock or time.monotonic
         self._sleep = sleeper or time.sleep
 
@@ -42,12 +47,15 @@ class _RateLimiter:
         if self.rpm <= 0:
             return
         while True:
-            now = self._clock()
-            self._calls = [t for t in self._calls if now - t < 60.0]
-            if len(self._calls) < self.rpm:
-                self._calls.append(now)
-                return
-            self._sleep(self._calls[0] + 60.0 - now + 0.001)
+            with self._lock:
+                now = self._clock()
+                self._calls = [t for t in self._calls
+                               if now - t < self.window_s]
+                if len(self._calls) < self.rpm:
+                    self._calls.append(now)
+                    return
+                wait_for = self._calls[0] + self.window_s - now + 0.001
+            self._sleep(wait_for)
 
 
 class LLM:

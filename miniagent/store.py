@@ -86,6 +86,11 @@ class Store:
         self._conn.row_factory = sqlite3.Row
         with self._lock, self._conn:
             self._conn.executescript(_SCHEMA)
+        try:   # F5：WAL——多线程读写并发下减少写锁阻塞
+            with self._lock, self._conn:
+                self._conn.execute("PRAGMA journal_mode=WAL")
+        except sqlite3.Error:
+            pass
         self._migrate()
 
     def _migrate(self) -> None:
@@ -234,20 +239,48 @@ class Store:
             (resolve, time.time(), run_id))
 
     def active_run_of_session(self, session_id: str,
-                              exclude_run: str = "") -> dict | None:
-        rows = self._query(
-            "SELECT * FROM runs WHERE session_id=? AND id<>? AND status IN "
-            "('queued','pending','running','cancelling') ORDER BY created DESC",
-            (session_id, exclude_run))
+                              exclude_run: str = "",
+                              before_created: float | None = None) -> dict | None:
+        """会话内更早创建的活跃 Run（F1 时间戳准入：早创建者胜）。
+
+        before_created 给定时只统计 created < before_created 的行——并发双提交
+        场景下，双方互见对方 queued 行但各自只认「比我早」的，最早者必然通过，
+        消灭「互相拒绝」竞态。
+        """
+        sql = ("SELECT * FROM runs WHERE session_id=? AND id<>? AND status IN "
+               "('queued','pending','running','cancelling')")
+        params: list = [session_id, exclude_run]
+        if before_created is not None:
+            sql += " AND created<?"
+            params.append(before_created)
+        sql += " ORDER BY created DESC"
+        rows = self._query(sql, tuple(params))
         return rows[0] if rows else None
 
     def active_runs_of_user(self, user: str,
-                            exclude_run: str = "") -> list[dict]:
-        """每用户并发配额的判定基准（queued 也占用配额）。"""
-        return self._query(
-            "SELECT * FROM runs WHERE user=? AND id<>? AND status IN "
-            "('queued','pending','running','cancelling') ORDER BY created DESC",
-            (user, exclude_run))
+                            exclude_run: str = "",
+                            before_created: float | None = None) -> list[dict]:
+        """每用户并发配额的判定基准（queued 也占用配额；时间戳规则同上）。"""
+        sql = ("SELECT * FROM runs WHERE user=? AND id<>? AND status IN "
+               "('queued','pending','running','cancelling')")
+        params: list = [user, exclude_run]
+        if before_created is not None:
+            sql += " AND created<?"
+            params.append(before_created)
+        sql += " ORDER BY created DESC"
+        return self._query(sql, tuple(params))
+
+    def mark_running_if_active(self, run_id: str) -> bool:
+        """F2：queued/pending → running 的条件迁移；cancelling 保持不变。
+
+        取消发生在排队期间时，Worker 启动不得把 cancelling 覆盖回 running。
+        返回是否发生迁移。
+        """
+        with self._lock, self._conn:
+            cur = self._conn.execute(
+                "UPDATE runs SET status='running' WHERE id=? AND status IN "
+                "('queued','pending')", (run_id,))
+            return cur.rowcount > 0
 
     # ---- 事件账本（Event Store：断线重连后按 run 回放） ----
 
@@ -267,6 +300,13 @@ class Store:
             except json.JSONDecodeError:
                 r["payload"] = {}
         return rows
+
+    def cleanup_events(self, ttl_days: int = 7) -> int:
+        """F8：事件账本保留期清理（默认 7 天）。返回删除数。"""
+        cutoff = time.time() - ttl_days * 86400
+        with self._lock, self._conn:
+            cur = self._conn.execute("DELETE FROM events WHERE ts<?", (cutoff,))
+            return max(0, cur.rowcount)
 
     # ---- 重启恢复 ----
 

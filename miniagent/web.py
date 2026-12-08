@@ -43,6 +43,11 @@ if _ROLE != "general":
 else:
     _ROLE_PROMPT = None
 
+# 压测模式：MINIAGENT_LOADTEST=1 → 用确定性 LoadTestLLM（不触网不耗 token）
+_LOADTEST = os.environ.get("MINIAGENT_LOADTEST", "0") == "1"
+if _LOADTEST:
+    from .loadtest import LoadTestLLM
+
 MAX_CONCURRENT = int(os.environ.get("MINIAGENT_WEB_CONCURRENCY", "1"))
 TASK_TIMEOUT = int(os.environ.get("MINIAGENT_WEB_TIMEOUT", "600"))
 WEB_ROOT = os.environ.get("MINIAGENT_WEB_ROOT",
@@ -56,7 +61,7 @@ _STORE = Store(os.path.join(WEB_ROOT, "state.db"))
 
 
 def _sched_on_start(job) -> None:
-    _STORE.update_run_status(job.run_id, "running")
+    _STORE.mark_running_if_active(job.run_id)   # F2：cancelling 不被覆盖
     _STORE.record_event(job.run_id, "run.started", user=job.user,
                         session_id=job.session_id)
 
@@ -200,7 +205,8 @@ def run_task_logged(run: RunState, session_id: str | None = None) -> None:
     新会话 → 建新 Agent。埋点全部走 Agent 自带的 on_event 机制（进程内
     回调），不侵入 loop 窄腰核心 —— 符合"表面层只挂边上"的设计宪法。
     """
-    run.status = "running"
+    if run.status != "cancelling":   # F2：排队期取消的任务启动时保持 cancelling
+        run.status = "running"
     step_counter = [0]   # 闭包可变：本轮工具调用序号（before/after 配对）
     ledger = TaskLedger()   # H05：任务级预算与用量/耗时分解（子代理/压缩回卷）
 
@@ -294,8 +300,9 @@ def run_task_logged(run: RunState, session_id: str | None = None) -> None:
                     stored_transcript = stored.get("transcript") or ""
                     if not os.path.exists(stored_transcript):
                         stored_transcript = ""
+        llm_obj = LoadTestLLM() if _LOADTEST else LoggedLLM()
         if agent is not None:
-            # 复用：换绑本轮 hook 与 LoggedLLM（事件发到本轮 run 的流），
+            # 复用：换绑本轮 hook 与 LLM（事件发到本轮 run 的流），
             # 消息列表与 workdir 连续。注意必须换 llm —— 上一轮的 LoggedLLM
             # 闭包捕获的是上一轮的 run，不换会把本轮 llm 事件发错流。
             agent.hooks.clear()
@@ -304,10 +311,10 @@ def run_task_logged(run: RunState, session_id: str | None = None) -> None:
                            ("after_tool", ev_after_tool),
                            ("session_end", ev_session_end)):
                 agent.hooks.on(ev, fn)
-            agent.llm = LoggedLLM()
+            agent.llm = llm_obj
             agent.ledger = ledger
         else:
-            agent = Agent(run.workdir, permission_mode="auto", llm=LoggedLLM(),
+            agent = Agent(run.workdir, permission_mode="auto", llm=llm_obj,
                           tool_policy=_identity.ToolPolicy(
                               run.user_ref or _identity.LOCAL_USER),
                           system_prompt=_ROLE_PROMPT,
@@ -915,6 +922,13 @@ class Handler(BaseHTTPRequestHandler):
                 status = self.path.split("status=")[1].split("&")[0] or "open"
             return self._json(200, {"ok": True,
                                     "writes": _STORE.list_writes(status=status)})
+        if route == "/api/stats":
+            user = self._user()
+            if not user.is_local and "admin" not in user.roles:
+                return self._json(403, {"ok": False, "error": "仅管理员可看统计"})
+            return self._json(200, {"ok": True, "store": _STORE.stats(),
+                                    "scheduler": _SCHED.snapshot(),
+                                    "runs_in_memory": len(_RUNS)})
         if route == "/api/audit":
             user = self._user()
             if not user.is_local and "admin" not in user.roles:
@@ -1014,15 +1028,9 @@ class Handler(BaseHTTPRequestHandler):
         if _USERS and user.name == "unknown":
             return self._json(401, {"ok": False,
                                     "error": "服务已启用用户表，请提供有效的 X-User/X-Token"})
-        # H02 幂等：同一 request_id 重复提交 → 返回既有运行，不再新建
+        # H02 幂等：原子判定在 create_run 库锁内完成（并发重放不产生第二行）
         request_id = str(payload.get("request_id")
                          or self.headers.get("Idempotency-Key") or "").strip()[:64]
-        if request_id:
-            existing = _STORE.find_run_by_request(request_id, user.name)
-            if existing:
-                return self._json(200, {"ok": True, "duplicate": True,
-                                        "run_id": existing["id"],
-                                        "status": existing["status"]})
         # session_id 只接受十六进制串，防注入
         session_id = payload.get("session_id") or None
         if session_id and not re.fullmatch(r"[0-9a-f]{6,32}", str(session_id)):
@@ -1045,21 +1053,34 @@ class Handler(BaseHTTPRequestHandler):
             if wd is not None and not user.is_local and owner not in (user.name, None):
                 self._deny_access(user, "resume_session", "")
                 return self._json(403, {"ok": False, "error": "该会话不属于当前用户"})
+            if wd is not None and (_STORE.get_session(session_id) or {}).get(
+                    "status") == "archived":
+                return self._json(409, {"ok": False, "error": "会话已归档，请开新会话"})
         try:
             if wd is None:
                 wd = os.path.join(WEB_ROOT, time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
                                   + "-" + uuid.uuid4().hex[:6])
                 os.makedirs(wd, exist_ok=True)
             run_id = uuid.uuid4().hex[:12]
+            how, created = _STORE.create_run(run_id, session_id or "",
+                                             request_id, user.name, wd, text)
+            if how == "duplicate":
+                return self._json(200, {"ok": True, "duplicate": True,
+                                        "run_id": created["id"],
+                                        "status": created["status"]})
             with _RUNS_LOCK:
-                turn = (sum(1 for r in _RUNS.values()
-                            if session_id and r.session_id == session_id) + 1
-                        if session_id else 1)
+                # F6：轮次 = store 记录轮次（重启后连续）+ 本进程内存计数
+                stored_turn = 0
+                if session_id:
+                    stored_turn = int((_STORE.get_session(session_id)
+                                       or {}).get("turn") or 0)
+                turn = (stored_turn + sum(
+                    1 for r in _RUNS.values()
+                    if session_id and r.session_id == session_id) + 1
+                    if session_id else 1)
                 run = RunState(run_id, wd, text, session_id=session_id, turn=turn,
                                user=user.name, user_ref=user)
                 _RUNS[run_id] = run
-            _STORE.create_run(run_id, session_id or "", request_id, user.name,
-                              wd, text)
 
             # 多任务并发：经调度器准入（每会话串行/每用户上限/队列有界）
             admission = _SCHED.submit(run_id, user.name, session_id or "",
@@ -1208,6 +1229,7 @@ class Handler(BaseHTTPRequestHandler):
 def main() -> None:
     port = int(os.environ.get("MINIAGENT_WEB_PORT", "19120"))
     os.makedirs(WEB_ROOT, exist_ok=True)
+    _STORE.cleanup_events(ttl_days=7)          # F8：事件账本保留期
     orphans = _STORE.recover_interrupted()   # H02：重启恢复中断运行
     if orphans:
         print(f"[web] 重启恢复：{len(orphans)} 个中断运行已标记 interrupted，"

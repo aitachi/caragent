@@ -96,13 +96,19 @@ class TaskScheduler:
 
     def submit(self, run_id: str, user: str, session_id: str,
                work) -> Admission:
+        # F1：取本 run 的创建时间——准入只认「比我早创建」的活跃 Run。
+        # 并发双提交时双方互见对方 queued 行，但各自只认更早者：
+        # 最早创建者必然通过，消灭「互相拒绝」竞态（早创建者胜）。
+        row = self.store.get_run(run_id) or {}
+        my_created = float(row.get("created") or 0.0)
         with self._lock:
             if session_id and self.store.active_run_of_session(
-                    session_id, exclude_run=run_id):
+                    session_id, exclude_run=run_id, before_created=my_created):
                 return Admission(False, reason=REJECT_PER_SESSION,
                                  detail=f"会话 {session_id} 已有活跃任务"
                                         "（同会话 Root Run 串行）")
-            active = self.store.active_runs_of_user(user, exclude_run=run_id)
+            active = self.store.active_runs_of_user(user, exclude_run=run_id,
+                                                    before_created=my_created)
             if len(active) >= self.limits.per_user_runs:
                 return Admission(False, reason=REJECT_PER_USER,
                                  detail=f"用户 {user} 活跃任务已达上限 "

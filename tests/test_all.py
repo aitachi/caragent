@@ -1156,6 +1156,101 @@ class TestStoreV2(TmpDirCase):
         self.assertEqual(mgr.list_for_user("alice"), [])   # 归档不再列出
 
 
+
+# ---------------- 并发缺陷修复回归：F1/F2/F8 + 压测 LLM + RPM 线程安全 ----------------
+
+class TestAdmissionFixes(TmpDirCase):
+    def _store(self):
+        s = _store_mod.Store(os.path.join(self.workdir, "fx.db"))
+        self.addCleanup(s.close)
+        return s
+
+    def test_f1_concurrent_same_session_exactly_one_accepted(self):
+        """F1：并发双提交同一会话——早创建者胜，恰好一个被接受（不再互相拒绝）。"""
+        s = self._store()
+        sched = _conc.TaskScheduler(
+            s, limits=_conc.Limits(workers=2, per_user_runs=5, queue_maxlen=10))
+        results: list = []
+        gate = threading.Barrier(2, timeout=6)
+
+        def submit(i):
+            rid = f"f1-{i}"
+            # 令创建时间可分辨（time.time 精度在 Windows 不足，补 i 毫秒）
+            s.create_run(rid, "f1sess", "", "u1", "/w", "t")
+            s._exec("UPDATE runs SET created=created+? WHERE id=?",
+                    (i * 0.001, rid))
+            gate.wait()
+            results.append(sched.submit(rid, "u1", "f1sess", lambda: None))
+
+        ts = [threading.Thread(target=submit, args=(i,)) for i in range(2)]
+        [t.start() for t in ts]
+        [t.join(timeout=8) for t in ts]
+        ok = [r for r in results if r.ok]
+        self.assertEqual(len(ok), 1)                  # 恰好一个通过
+        rejected = [r for r in results if not r.ok]
+        self.assertEqual(rejected[0].reason, "per_session")
+        sched.wait_idle(timeout=8)
+
+    def test_f2_mark_running_preserves_cancelling(self):
+        s = self._store()
+        s.create_run("f2r", "s", "", "u", "/w", "t")   # 落库即 queued
+        s.update_run_status("f2r", "cancelling")        # 排队期被取消
+        self.assertFalse(s.mark_running_if_active("f2r"))
+        self.assertEqual(s.get_run("f2r")["status"], "cancelling")
+        s.create_run("f2r2", "s2", "", "u", "/w", "t")
+        self.assertTrue(s.mark_running_if_active("f2r2"))
+        self.assertEqual(s.get_run("f2r2")["status"], "running")
+
+    def test_f8_events_ttl_cleanup(self):
+        s = self._store()
+        s.create_run("f8r", "s", "", "u", "/w", "t")
+        s.record_event("f8r", "run.queued")
+        s._exec("UPDATE events SET ts=? WHERE run_id='f8r'",
+                (time.time() - 10 * 86400,))
+        self.assertEqual(s.cleanup_events(ttl_days=7), 1)
+        self.assertEqual(s.list_events("f8r"), [])
+
+
+class TestLoadTestLLM(TmpDirCase):
+    def test_script_tool_round_then_final_with_steer_count(self):
+        from miniagent.loadtest import LoadTestLLM
+        llm = LoadTestLLM(latency_ms=2)
+        r1 = llm.chat([{"role": "user", "content": "任务"}])
+        self.assertEqual(r1["tool_calls"][0]["name"], "memory_search")
+        r2 = llm.chat([{"role": "user", "content": "[用户指导] 快点"},
+                       {"role": "user", "content": "任务"}])
+        self.assertIn("收到用户指导 1 条", r2["content"])
+        self.assertGreater(r2["usage"]["prompt_tokens"], 0)
+
+    def test_stream_cancel_aborts_mid_latency(self):
+        from miniagent.loadtest import LoadTestLLM
+        from miniagent.runstate import CancelToken, CancelledError
+        llm = LoadTestLLM(latency_ms=400)
+        tok = CancelToken()
+        threading.Timer(0.08, lambda: tok.request("user")).start()
+        self.assertRaises(CancelledError, llm.stream,
+                          [{"role": "user", "content": "x"}], None, None, tok)
+
+
+class TestRateLimiterThreadSafety(unittest.TestCase):
+    def test_concurrent_acquire_no_overshoot(self):
+        from miniagent.llm import _RateLimiter
+        lim = _RateLimiter(3, window_s=0.15,
+                    sleeper=lambda s: time.sleep(min(s, 0.05)))
+        done = []
+
+        def hit():
+            lim.acquire()
+            done.append(1)
+
+        ts = [threading.Thread(target=hit) for _ in range(10)]
+        [t.start() for t in ts]
+        [t.join(timeout=10) for t in ts]
+        self.assertEqual(len(done), 10)              # 无死锁、全部获得
+        with lim._lock:
+            self.assertLessEqual(len(lim._calls), 3)  # 窗口内不超发
+
+
 # ---------------- H01/H03/H04：运行状态 / 取消 / 身份 / 工具结果契约 ----------------
 
 from miniagent import identity, results as _results, runstate  # noqa: E402
