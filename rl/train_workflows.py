@@ -1,5 +1,7 @@
 """Train output-projection LoRA on frozen 7B states for six structured work-order actions."""
 
+import argparse
+import numpy as np
 import json
 import os
 from pathlib import Path
@@ -7,7 +9,12 @@ import torch
 from torch import nn
 from transformers import AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig
 from workflows import STAGES, OPTIONS, decisions, observations, reward
-from objectives import dpo_loss, grouped_advantages, gapo_hdi_advantages
+from objectives import (
+    loo_advantages,
+    preference_objective,
+    grouped_advantages,
+    gapo_hdi_advantages,
+)
 
 HERE = Path(__file__).resolve().parent
 MODEL = Path(
@@ -148,10 +155,11 @@ def selected(table, paths, actions):
     return table[paths].gather(-1, actions.unsqueeze(-1)).squeeze(-1)
 
 
-def main():
+def main(args):
     torch.set_float32_matmul_precision("high")
     rows = [
-        json.loads(l) for l in (HERE / "workorders_50k.jsonl").read_text(encoding="utf8").splitlines()
+        json.loads(l)
+        for l in (HERE / "workorders_50k.jsonl").read_text(encoding="utf8").splitlines()
     ]
     assert len(rows) == 50000 and all(
         len(r["choices"]) == 4 and r["qwen_rollout_model"] == "qwen-plus" for r in rows
@@ -181,9 +189,21 @@ def main():
         assert grade.mul(6).round().long().tolist()[0] == [
             reward(y, t) for t in all_actions
         ]
+    extended = args.interventions or args.sft_control
+    out = HERE / "interventions" if extended else HERE
+    if args.sft_control:
+        out = out / "sft_control"
+    out.mkdir(parents=True, exist_ok=True)
+    algorithms = ["Base", "DPO", "PPO", "GRPO", "GAPO-HDI-v1"]
+    seeds = [17, 29, 41]
+    if extended:
+        algorithms += ["DPO-NLL", "IPO", "GAPO-risk", "LOO-clip"]
+        seeds += [53, 67]
+    if args.sft_control:
+        algorithms = ["SFT"]
     history = []
-    for seed in [17, 29, 41]:
-        for alg in ["Base", "DPO", "PPO", "GRPO", "GAPO-HDI-v1"]:
+    for seed in seeds:
+        for alg in algorithms:
             torch.manual_seed(seed)
             head = nn.Sequential(
                 nn.Linear(hidden.shape[1], 8, bias=False), nn.Linear(8, 3, bias=False)
@@ -224,7 +244,10 @@ def main():
                     target = labels[batch]
                     shift = shifts[batch]
                     old = policy().detach()
-                    if alg == "DPO":
+                    if alg == "SFT":
+                        good = target[:, None, :]
+                        good_path = route(ids, target, shift, good)
+                    elif alg in {"DPO", "DPO-NLL", "IPO"}:
                         negatives = []
                         for i in batch.tolist():
                             row = rows[i]
@@ -239,22 +262,28 @@ def main():
                         neg = (torch.tensor(negatives, device=DEVICE) - shift) % 3
                     else:
                         acts, paths = rollout(old, ids, target, shift, 8)
-                        returns, _ = rewards(acts, target, shift)
+                        returns, critical = rewards(acts, target, shift)
+                        if alg == "GAPO-risk":
+                            returns = returns - 0.25 * critical.float()
                         oldlp = selected(old, paths, acts)
                         baseline = critic(hidden).squeeze(-1).detach()[paths]
                     for _ in range(2):
                         lp = policy()
-                        if alg == "DPO":
+                        if alg == "SFT":
+                            loss = -0.25 * selected(lp, good_path, good).mean()
+                        elif alg in {"DPO", "DPO-NLL", "IPO"}:
                             good = target[:, None, :]
                             bad = neg[:, None, :]
                             good_path = route(ids, target, shift, good)
                             bad_path = route(ids, target, shift, bad)
-                            loss = dpo_loss(
-                                selected(lp, good_path, good).sum(-1),
+                            good_lp = selected(lp, good_path, good)
+                            pair = (
+                                good_lp.sum(-1),
                                 selected(lp, bad_path, bad).sum(-1),
                                 selected(reference, good_path, good).sum(-1),
                                 selected(reference, bad_path, bad).sum(-1),
                             )
+                            loss = preference_objective(alg, pair, good_lp)
                         else:
                             newlp = selected(lp, paths, acts)
                             ratio = (newlp - oldlp).exp()
@@ -264,6 +293,8 @@ def main():
                                 fn = (
                                     grouped_advantages
                                     if alg == "GRPO"
+                                    else loo_advantages
+                                    if alg == "LOO-clip"
                                     else gapo_hdi_advantages
                                 )
                                 adv = fn(returns)[:, :, None]
@@ -300,14 +331,18 @@ def main():
                 exposures=len(order) if n else 0,
                 train_orders=len(splits["train"]) if n else 0,
             )
+            predictions = {}
             with torch.no_grad():
                 for name in ["dev", "test"]:
                     batches = []
+                    decoded = []
                     for b in splits[name].split(BATCH):
                         trajectories, _ = rollout(
                             policy(), idx[b], labels[b], shifts[b], 1, greedy=True
                         )
                         a = trajectories[:, 0]
+                        if extended:
+                            decoded.append(((a + shifts[b]) % 3).byte().cpu().numpy())
                         score, critical = rewards(a[:, None, :], labels[b], shifts[b])
                         eq = a == labels[b]
                         batches.append(
@@ -316,6 +351,11 @@ def main():
                                 dim=-1,
                             ).cpu()
                         )
+                    if extended:
+                        predictions[name] = np.concatenate(decoded)
+                        predictions[name + "_ids"] = [
+                            rows[i]["id"] for i in splits[name].tolist()
+                        ]
                     m = torch.cat(batches)
                     closure = (
                         labels[splits[name], 4] + shifts[splits[name], 4]
@@ -328,6 +368,8 @@ def main():
                         close_cases=int(closure.sum()),
                         close_case_exact=m[closure.cpu(), 6].mean().item(),
                     )
+            if extended:
+                np.savez_compressed(out / f"pred_{alg}_{seed}.npz", **predictions)
             if n:
                 torch.save(
                     dict(
@@ -337,14 +379,18 @@ def main():
                         temperature=2,
                         model="Qwen2.5-7B-Instruct",
                     ),
-                    HERE / f"adapter_{alg}_{seed}.pt",
+                    out / f"adapter_{alg}_{seed}.pt",
                 )
             history.append(record)
             print(seed, alg, record["test"]["exact"], flush=True)
-            tmp = HERE / "comparison.tmp"
+            tmp = out / "comparison.tmp"
             tmp.write_text(json.dumps(history, indent=2))
-            tmp.replace(HERE / "comparison.json")
+            tmp.replace(out / "comparison.json")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--interventions", action="store_true")
+    mode.add_argument("--sft-control", action="store_true")
+    main(parser.parse_args())

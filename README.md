@@ -14,7 +14,7 @@ CarAgent 面向汽车维修问答。接待人员或维修技师可以把车型�
 
 > **命名说明**：本仓库对外名称为 **CarAgent**；内部 Python 包名沿用早期代号 `miniagent`（代码目录 `miniagent/`、`MINIAGENT_*` 环境变量、`.miniagent/` 运行时目录均沿用该名），二者指同一项目。随附报告已按 CarAgent 品牌整理。
 
-> **[完整工单强化学习实验（PDF）](report/rl_workflows.pdf)** · [5 万条工单的数据审计](rl/workflow_audit.json) · [四种算法的逐种子成绩](rl/comparison.json)
+> **[完整工单强化学习实验（PDF）](report/rl_workflows.pdf)** · [5 万条工单的数据审计](rl/workflow_audit.json) · [五种子干预与对照统计](rl/interventions/audit.json) · [初轮四种算法的成绩](rl/comparison.json)
 >
 > 📄 **[完整技术报告（PDF，9 页）](docs/caragent_report_full.pdf)** — 概览 · 模块设计 · 如何运行 · 对比报告 · 问题与解决 · 工程问答（16 题）· 压力测试 + 2026-12 增补（运行可控性八模块 + 维修业务五模块）
 > 📄 **[工程问答独立 PDF](docs/caragent_interview.pdf)** — DeepSeek Agent 岗三面连环追问 × 实战回答
@@ -1002,3 +1002,28 @@ python report/build_workflow_report.py
 ```
 
 从源数据重新生成时依次执行 `python rl/workflows.py` 和 `python rl/qwen_workflows.py`，随后重新审计、训练和生成报告。早期接车样本质量审计与 7B 引用选择预实验保留在[阶段报告](report/rl_preflight.pdf)和[原始预实验指标](rl/metrics_calibrated.json)中。
+
+## DPO、GAPO 与训练干预的五种子复核
+
+沿用同一份 5 万单数据、冻结的 7B 主干和低秩动作头，保留原先的三个种子，再加入 53、67。八种偏好或强化学习方法和一个纯监督对照各运行五次，共 45 次训练。每次有 99,558 次训练样本暴露和 778 次优化器更新。在线方法每单采八条轨迹，离线方法读取已有轨迹，采样成本不同。五次基线评估共享同一冻结模型。
+
+| 方法 | 六步全对（均值 ± 种子间标准差，%） | 严重错误率（%） | 需复测全对（188 单，%） | 可结单全对（30 单，%） |
+|---|---:|---:|---:|---:|
+| Base | 6.82 ± 0.00 | 67.87 | 0.00 | 0.00 |
+| DPO | 55.94 ± 4.13 | 13.37 | 0.00 | 44.00 |
+| GAPO-HDI-v1 | 48.73 ± 10.82 | 5.34 | 0.00 | 60.67 |
+| PPO | 65.38 ± 16.26 | 3.68 | 0.00 | 51.33 |
+| GRPO | 44.23 ± 7.87 | 6.65 | 0.00 | 65.33 |
+| DPO-NLL | 95.21 ± 0.52 | 2.64 | 51.60 | 100.00 |
+| IPO | 45.21 ± 1.95 | 16.80 | 0.00 | 18.67 |
+| GAPO-risk | 49.19 ± 12.03 | 3.81 | 0.00 | 65.33 |
+| LOO-clip | 72.78 ± 9.59 | 1.25 | 0.00 | 65.33 |
+| SFT | 97.75 ± 0.24 | 1.48 | 69.57 | 100.00 |
+
+**DPO 与 GAPO。** DPO 的六步全对率比 GAPO-HDI-v1 高 7.21 个百分点，配对 95% 区间为 −2.75 到 +17.06。DPO 的严重错误率也高 8.02 个百分点，区间为 +4.33 到 +12.70。GAPO-risk 训练时在原回报上对严重错误额外扣 0.25，严重错误率再降 1.54 个百分点，区间包含零。
+
+**干预与对照。** DPO-NLL 在 DPO 损失上加 0.25 倍正确轨迹的逐步负对数似然，六步全对率提高 39.27 个百分点。纯监督对照 SFT 只保留这个正确动作损失，比 DPO-NLL 再高 2.54 个百分点。IPO 使用相同偏好对，目标对数优势差取 5。LOO-clip 将 GRPO 的组内标准化替换为留一均值基线，保留逐步裁剪和 KL 约束。其严重错误率为 1.25%，但需复测组的 188 单在五个种子下都没有整单答对。[IPO 原文](https://arxiv.org/abs/2310.12036) · [留一基线来源](https://arxiv.org/abs/2402.14740) · [GAPO 原文](https://arxiv.org/abs/2510.21830)
+
+**核验口径。** 按工单编号复算开发集和测试集共 840,700 条六步预测，检查六个阶段、归一化奖励、严重错误和结单子集。原三个种子的四项整单指标复现差为零。差值区间按种子与工单组合组配对重采样 4,000 次。沿用已查看过的留出集，区间用于探索性比较，未作多重比较校正。数据为结构化合成工单，允许结单子集只有 30 张独立工单。[逐种子成绩及原始预测](rl/interventions) · [统计与配对区间](rl/interventions/audit.json) · [实验报告](report/rl_workflows.pdf)
+
+复验顺序为 `python rl/train_workflows.py --interventions`、`python rl/train_workflows.py --sft-control`、`python rl/audit_interventions.py` 和 `python report/build_workflow_report.py`。损失与梯度测试可用 `python rl/check_objectives.py --device cuda`。

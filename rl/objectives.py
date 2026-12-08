@@ -62,3 +62,23 @@ def grpo_loss(logp, old_logp, ref_logp, rewards, mask, beta=0.04, clip=0.2,
     kl = torch.expm1(delta) - delta
     loss = -torch.minimum(ratio * adv, ratio.clamp(1 - clip, 1 + clip) * adv) + beta * kl
     return ((loss.masked_fill(~mask.bool(), 0).sum(-1)) / mask.sum(-1)).mean()
+
+
+def preference_objective(algorithm, pair, good_logp, beta=0.1):
+    chosen, rejected, ref_chosen, ref_rejected = pair
+    if algorithm == "IPO":
+        margin = chosen - rejected - (ref_chosen - ref_rejected).detach()
+        return (margin - 0.5 / beta).square().mean()
+    if algorithm not in {"DPO", "DPO-NLL"}:
+        raise ValueError(f"Unknown preference objective: {algorithm}")
+    loss = dpo_loss(*pair, beta=beta)
+    if algorithm == "DPO-NLL":
+        loss = loss - 0.25 * good_logp.mean()
+    return loss
+
+
+def loo_advantages(rewards):
+    if rewards.ndim != 2 or rewards.shape[1] < 2:
+        raise ValueError("Leave-one-out requires at least two samples per group")
+    others = (rewards.sum(1, keepdim=True) - rewards) / (rewards.shape[1] - 1)
+    return (rewards - others).detach()
