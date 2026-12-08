@@ -77,3 +77,31 @@ class CancelToken:
 def status_after_cancel(status: str) -> str:
     """取消生效后的终态映射：error 保持 error（失败先于取消），其余 → cancelled。"""
     return ERROR if status == ERROR else CANCELLED
+
+
+class Steer:
+    """指导通道（Steer Channel）：向运行中的任务投递用户指导，不打断当前 turn。
+
+    与 CancelToken 的区别：取消请求终止任务；指导消息在**下一个检查点**
+    被排入消息列表（[用户指导] 前缀），当前 turn 继续执行但模型能看到。
+    - send(text)：任意线程调用，累积待投递指导；
+    - drain()：loop 在每步模型调用前取走全部积压（消费即清空）。
+    """
+
+    def __init__(self):
+        self._items: list[str] = []
+        self._lock = threading.Lock()
+
+    def send(self, text: str) -> None:
+        with self._lock:
+            self._items.append(str(text))
+
+    @property
+    def pending(self) -> int:
+        with self._lock:
+            return len(self._items)
+
+    def drain(self) -> list[str]:
+        with self._lock:
+            out, self._items = self._items, []
+        return out

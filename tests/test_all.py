@@ -977,6 +977,185 @@ class TestSurfacesAndLLM(TmpDirCase):
         self.assertIn("fetch('/api/run'", web.FORM)
 
 
+# ---------------- 多用户会话与并发：调度 / 限流 / steer / 乐观锁 ----------------
+
+from miniagent import concurrency as _conc  # noqa: E402
+from miniagent import store as _store_mod  # noqa: E402
+from miniagent.llm import _RateLimiter  # noqa: E402
+from miniagent.runstate import Steer  # noqa: E402
+
+
+class TestSteerChannel(TmpDirCase):
+    def test_channel_send_drain(self):
+        s = Steer()
+        s.send("先别删文件")
+        s.send("改用只读方式")
+        self.assertEqual(s.pending, 2)
+        out = s.drain()
+        self.assertEqual(out, ["先别删文件", "改用只读方式"])
+        self.assertEqual(s.pending, 0)
+        self.assertEqual(s.drain(), [])
+
+    def test_loop_injects_steer_at_checkpoint(self):
+        llm = FakeLLM([tc_resp([make_tc("t1", "memory_search",
+                                         {"keyword": "x"})]),
+                       text_resp("收到指导后继续")])
+        steer = Steer()
+        agent = Agent(self.workdir, llm=llm,
+                      on_event={"after_tool": lambda p: steer.send("注意预算")})
+        agent.run("查一下", steer=steer)
+        self.assertEqual(len(llm.calls), 2)          # turn 未被打断
+        flat = json.dumps(llm.calls[1], ensure_ascii=False)
+        self.assertIn("[用户指导] 注意预算", flat)    # 第二次调用前已注入
+
+
+class TestRateLimiter(unittest.TestCase):
+    def test_rpm_sliding_window_blocks_third_call(self):
+        clock = {"t": 0.0}
+        sleeps: list[float] = []
+
+        def fake_sleep(s):
+            sleeps.append(s)
+            clock["t"] += s
+
+        lim = _RateLimiter(2, clock=lambda: clock["t"], sleeper=fake_sleep)
+        lim.acquire()
+        lim.acquire()
+        self.assertEqual(sleeps, [])                 # 前两次直接放行
+        lim.acquire()
+        self.assertEqual(len(sleeps), 1)             # 第三次等待到窗口滑出
+        self.assertGreater(clock["t"], 59.0)
+
+    def test_rpm_zero_disables(self):
+        lim = _RateLimiter(0)
+        for _ in range(10):
+            lim.acquire()                            # 永不等待
+
+
+class TestTaskScheduler(TmpDirCase):
+    def _store(self):
+        s = _store_mod.Store(os.path.join(self.workdir, "s.db"))
+        self.addCleanup(s.close)
+        return s
+
+    def test_admission_session_user_queue(self):
+        s = self._store()
+        sched = _conc.TaskScheduler(
+            s, limits=_conc.Limits(workers=1, per_user_runs=1,
+                                   queue_maxlen=1))
+        s.create_run("r1", "sess1", "", "u1", "/w", "t")
+        a1 = sched.submit("r1", "u1", "sess1", lambda: None)
+        self.assertTrue(a1.ok)
+        s.create_run("r2", "sess1", "", "u1", "/w", "t2")
+        a2 = sched.submit("r2", "u1", "sess1", lambda: None)
+        self.assertFalse(a2.ok)
+        self.assertEqual(a2.reason, "per_session")   # 同会话 Root Run 串行
+        s.create_run("r3", "sess2", "", "u1", "/w", "t3")
+        a3 = sched.submit("r3", "u1", "sess2", lambda: None)
+        self.assertFalse(a3.ok)
+        self.assertEqual(a3.reason, "per_user")      # 每用户并发上限
+        sched.wait_idle(timeout=8)
+
+    def test_cross_session_parallel_with_barrier(self):
+        s = self._store()
+        sched = _conc.TaskScheduler(
+            s, limits=_conc.Limits(workers=2, per_user_runs=5, queue_maxlen=10))
+        barrier = threading.Barrier(2, timeout=6)
+        done: list[str] = []
+
+        def work(tag):
+            barrier.wait()      # 双任务同时在场才放行 → 证明跨会话并行
+            done.append(tag)
+
+        for i, sid in enumerate(("sessA", "sessB")):
+            rid = f"rp{i}"
+            s.create_run(rid, sid, "", f"user{i}", "/w", "t")
+            a = sched.submit(rid, f"user{i}", sid, lambda t=sid: work(t))
+            self.assertTrue(a.ok)
+        sched.wait_idle(timeout=8)
+        self.assertEqual(sorted(done), ["sessA", "sessB"])
+
+    def test_queue_full_rejects(self):
+        s = self._store()
+        gate = threading.Event()
+        sched = _conc.TaskScheduler(
+            s, limits=_conc.Limits(workers=1, per_user_runs=9, queue_maxlen=1))
+        admissions = []
+
+        def blocker():
+            gate.wait(timeout=6)
+
+        for i in range(3):
+            rid, sid = f"q{i}", f"qs{i}"
+            s.create_run(rid, sid, "", "u9", "/w", "t")
+            admissions.append(sched.submit(rid, "u9", sid,
+                                           blocker if i == 0 else (lambda: None)))
+        self.assertTrue(admissions[0].ok)
+        self.assertTrue(admissions[1].ok)            # 占据唯一队列位
+        self.assertFalse(admissions[2].ok)
+        self.assertEqual(admissions[2].reason, "queue_full")
+        gate.set()
+        sched.wait_idle(timeout=8)
+
+
+class TestStoreV2(TmpDirCase):
+    def _store(self):
+        s = _store_mod.Store(os.path.join(self.workdir, "v2.db"))
+        self.addCleanup(s.close)
+        return s
+
+    def test_optimistic_version_lock(self):
+        s = self._store()
+        v1 = s.upsert_session("sid", "alice", "/w", "t.jsonl", 1)
+        self.assertEqual(v1, 1)
+        v2 = s.upsert_session("sid", "alice", "/w", "t.jsonl", 2,
+                              expected_version=v1)
+        self.assertEqual(v2, 2)
+        self.assertRaises(_store_mod.StaleVersionError,
+                          s.upsert_session, "sid", "alice", "/w", "t.jsonl", 3,
+                          expected_version=v1)      # 旧版本写入 → Lost Update 拒绝
+        self.assertEqual(s.get_session("sid")["turn"], 2)
+
+    def test_events_roundtrip_and_user_active_counts(self):
+        s = self._store()
+        s.create_run("e1", "es", "", "alice", "/w", "t")
+        s.update_run_status("e1", "queued")
+        s.record_event("e1", "run.queued", position=0)
+        s.record_event("e1", "run.started")
+        s.record_event("e1", "run.steered", preview="快点")
+        events = s.list_events("e1")
+        self.assertEqual([e["type"] for e in events],
+                         ["run.queued", "run.started", "run.steered"])
+        self.assertEqual(events[2]["payload"]["preview"], "快点")
+        self.assertEqual(len(s.active_runs_of_user("alice")), 1)  # queued 计配额
+        s.finish_run("e1", "done", "ok")
+        self.assertEqual(s.active_runs_of_user("alice"), [])
+
+    def test_session_lifecycle_and_cleanup(self):
+        s = self._store()
+        s.upsert_session("sa", "alice", "/w1", "", 1)
+        s.upsert_session("sb", "bob", "/w2", "", 1)
+        self.assertTrue(s.close_session("sa", "alice"))
+        self.assertFalse(s.close_session("sb", "alice"))   # 非本人不可关
+        self.assertEqual(s.get_session("sa")["status"], "archived")
+        # TTL 清理：把归档会话的时间拨回 40 天前
+        s._exec("UPDATE sessions SET updated=? WHERE id='sa'",
+                (time.time() - 40 * 86400,))
+        self.assertEqual(s.cleanup_sessions(ttl_days=30), 1)
+        self.assertIsNone(s.get_session("sa"))
+
+    def test_session_manager_ownership(self):
+        s = self._store()
+        mgr = _store_mod.SessionManager(s)
+        mgr.create("sc", "alice", "/w")
+        self.assertIsNotNone(mgr.resolve("sc", "alice"))
+        self.assertIsNone(mgr.resolve("sc", "bob"))        # 越权解析 → None
+        self.assertIsNotNone(mgr.resolve("sc", "local"))   # 本地管理员
+        self.assertEqual([x["id"] for x in mgr.list_for_user("alice")], ["sc"])
+        self.assertTrue(mgr.close("sc", "alice"))
+        self.assertEqual(mgr.list_for_user("alice"), [])   # 归档不再列出
+
+
 # ---------------- H01/H03/H04：运行状态 / 取消 / 身份 / 工具结果契约 ----------------
 
 from miniagent import identity, results as _results, runstate  # noqa: E402

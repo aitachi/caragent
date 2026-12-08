@@ -19,7 +19,9 @@ import miniagent.repair as _repair  # noqa: E402  注册维修工具
 from miniagent import runstate  # noqa: E402
 from miniagent import tools  # noqa: E402
 from miniagent import workorder as _wo  # noqa: E402
+from miniagent import identity as _identity  # noqa: E402
 from miniagent.loop import Agent  # noqa: E402
+from miniagent.store import Store  # noqa: E402
 from miniagent.sandbox import Sandbox  # noqa: E402
 
 
@@ -157,6 +159,61 @@ class TestRepairE2E(unittest.TestCase):
         flat = json.dumps(seen[-1], ensure_ascii=False)
         self.assertIn(self.wid, flat)          # 记得工单号
         self.assertIn("维修顾问", flat)        # 角色提示仍在（重建一致）
+
+
+class TestE2EMultiUserConcurrency(unittest.TestCase):
+    """多用户会话与并发（调度器 + 身份 + 会话管理 + 指导通道）联演。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.workdir = self.tmp.name
+
+
+    def test_two_users_two_sessions_run_in_parallel_and_isolated(self):
+        from miniagent import concurrency as _conc
+        from miniagent.store import SessionManager
+        import queue as _q
+
+        s = Store(os.path.join(self.workdir, "mu.db"))
+        self.addCleanup(s.close)
+        mgr = SessionManager(s)
+        sched = _conc.TaskScheduler(
+            s, limits=_conc.Limits(workers=2, per_user_runs=2, queue_maxlen=10))
+        results: dict[str, str] = {}
+        ready = _q.Queue()
+
+        def make_work(user, sid):
+            def work():
+                results[user] = f"{sid}-ok"
+                s.finish_run(f"mu-{user}", "done", "ok")
+                ready.put(user)
+            return work
+
+        for user, sid in (("alice", "musessA"), ("bob", "musessB")):
+            mgr.create(sid, user, os.path.join(self.workdir, sid))
+            s.create_run(f"mu-{user}", sid, "", user, self.workdir, "t")
+            a = sched.submit(f"mu-{user}", user, sid, make_work(user, sid))
+            self.assertTrue(a.ok, a.reason)
+
+        got = {ready.get(timeout=8), ready.get(timeout=8)}
+        self.assertEqual(got, {"alice", "bob"})      # 两用户并行完成
+        sched.wait_idle(timeout=8)
+        # 每用户配额在结束后释放
+        self.assertEqual(s.active_runs_of_user("alice"), [])
+        # 会话归属：旁人解析不到，本人与本地管理员可以
+        self.assertIsNone(mgr.resolve("musessA", "mallory"))
+        self.assertIsNotNone(mgr.resolve("musessA", "alice"))
+        self.assertIsNotNone(mgr.resolve("musessA", "local"))
+
+        # 同会话第二个提交被拒（Root Run 串行）：伪造一个活跃 run
+        s.create_run("mu-a2", "musessA", "", "alice", self.workdir, "t2")
+        s.update_run_status("mu-a2", "running")
+        s.create_run("mu-a3", "musessA", "", "alice", self.workdir, "t3")
+        a3 = sched.submit("mu-a3", "alice", "musessA", lambda: None)
+        self.assertFalse(a3.ok)
+        self.assertEqual(a3.reason, "per_session")
+        sched.wait_idle(timeout=8)
 
 
 if __name__ == "__main__":

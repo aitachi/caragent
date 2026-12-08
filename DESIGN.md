@@ -92,3 +92,14 @@ Harness  loop.py（窄腰核心：while ask→act→append）
 取消语义（宪法三）：Python 线程不可安全强杀，取消 = 令牌请求 + 三处检查点（下一步前/工具启动前/流式中）；已启动的操作记录结果后收尾，未启动的补 `[cancelled]` 占位保住协议配对。子代理并行（`subagent.run_parallel_readonly`）只放开 viewer 只读调查；流式（`llm.stream`）半截工具参数绝不执行。
 
 维修业务层（CarAgent 特有）：`repair.py`（角色提示 + 8 工具 + 完备性/安全判定）· `workorder.py`（车辆/工单/状态机/复核队列/案例库）· `manuals.py`（车系/年款/动力适配检索 + 版本页码引用）· `reportimport.py`（诊断仪 CSV/JSON 导入 + 附件保留）· `deliverables.py`（技师版证据链/车主版双报告）。宪法四：猜测不回流——只有"证实原因 + 复测结果"经确认才结单进案例库。
+
+## 并发层补记（2026-12-09：多用户会话与并发）
+
+按「Session & Concurrency Management」体系补齐并发层（两仓同步）：
+
+- **concurrency.py**（新增）：TaskScheduler = FIFO 有界队列 + 守护 Worker 池 + 准入控制（每会话 1 活跃 Root Run、每用户上限、队列满拒绝）；Limits 全走 env（WORKERS/USER_MAX_RUNS/QUEUE_MAXLEN/SUBAGENT_CONCURRENCY）。锁分层：同会话单写入=队列串行；会话更新=乐观锁；跨进程=阶段 4 留白。
+- **runstate.py**：新增 Steer 指导通道——与 CancelToken 互补（cancel 终止、steer 注入 `[用户指导]` 继续 turn），loop 每步检查点排水。
+- **store.py v2**：sessions 加 status/version（乐观锁防 Lost Update）；events 事件账本（queued/started/steered/finished 可回放）；SessionManager（创建/按用户检索/归属校验/归档/TTL）；active_runs_of_user；queued 纳入恢复与配额。
+- **llm.py**：RPM 滑窗限流（MINIAGENT_RPM_LIMIT，clock/sleeper 可注入）。
+- web：/api/run 走调度器（queued→running 流转）；POST /api/steer/<id>；GET /api/run/<id>/events；GET /api/queue。
+

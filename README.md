@@ -7,10 +7,10 @@ CarAgent 面向汽车维修问答。接待人员或维修技师可以把车型�
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Deps](https://img.shields.io/badge/deps-requests%20only-8A2BE2)
-![Tests](https://img.shields.io/badge/tests-89%2F89-brightgreen)
+![Tests](https://img.shields.io/badge/tests-101%2F101-brightgreen)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
 
-核心 23 模块约 3,760 行（另含 1,136 行 Web 表面层），Python 3.10+，唯一第三方依赖 `requests`，零编译，Docker 可跑。
+核心 24 模块约 4,330 行（另含 1,221 行 Web 表面层），Python 3.10+，唯一第三方依赖 `requests`，零编译，Docker 可跑。
 
 > **命名说明**：本仓库对外名称为 **CarAgent**；内部 Python 包名沿用早期代号 `miniagent`（代码目录 `miniagent/`、`MINIAGENT_*` 环境变量、`.miniagent/` 运行时目录均沿用该名），二者指同一项目。随附报告已按 CarAgent 品牌整理。
 
@@ -36,6 +36,7 @@ CarAgent 面向汽车维修问答。接待人员或维修技师可以把车型�
 - [子代理派生与记忆生命周期](#子代理派生与记忆生命周期)
 - [任务生命周期与取消（H01）](#任务生命周期与取消h01)
 - [会话恢复与幂等（H02）](#会话恢复与幂等h02)
+- [多用户会话与并发](#多用户会话与并发session--concurrency)
 - [维修业务：工单生命周期](#维修业务工单生命周期)
 - [维修业务：诊断追问工作流](#维修业务诊断追问工作流)
 - [模块设计（23 模块）](#模块设计23-模块)
@@ -65,7 +66,8 @@ CarAgent 面向汽车维修问答。接待人员或维修技师可以把车型�
 | **窄腰核心** | 一个循环 + 一个消息列表 + 一个工具调用协议；沙盒/记忆/技能/Hooks/取消/账本/存储全挂在边上 |
 | **Prompt Cache 神圣** | 同一 Agent 会话内 system 前缀冻结；压缩只替换中段并保留头尾 |
 | **自愈语义** | 工具错误、hook 拒绝、参数校验失败一律作为结构化结果回填，模型自行换路；429/5xx 指数退避；上下文溢出→强制压缩重试 |
-| **可取消可恢复** | 协作式取消（三检查点+流中取消）；SQLite 持久化会话/运行，重启按原 ID 续聊；request_id 幂等；中断写操作进核对队列 |
+| **可取消可恢复** | 协作式取消（三检查点+流中取消）+ Steer 指导通道（不打断 turn）；SQLite 持久化会话/运行，重启按原 ID 续聊；request_id 幂等；中断写操作进核对队列 |
+| **多用户与并发** | 调度器+队列+Worker 池；每会话单 Root Run 串行、每用户并发上限、队列有界；会话乐观锁；LLM RPM 限流 |
 | **身份与权限** | 用户表启用后按角色限工具（viewer 只读）、会话按归属隔离、越权拒绝并落审计 |
 | **任务账本** | 主代理/子代理/压缩消耗入同一任务 token 预算；耗尽 grace 收尾；耗时分解回答"慢在哪一步" |
 | **实例级隔离** | 每个 Agent 冻结独立的 ToolRuntime / HookManager 注册表快照，线程/子代理/多 session 不串绑 |
@@ -108,6 +110,7 @@ graph LR
         SBX["sandbox.py<br/>裁决链 + 路径围栏"]
         IDN["identity.py<br/>角色 ToolPolicy + 审计"]
         TEL["telemetry.py<br/>任务预算账本"]
+        CONC["concurrency.py<br/>调度器+队列+Worker池<br/>分层限流"]
         STR[("store.py<br/>SQLite 会话/运行/写核对")]
         HOOK["hooks.py<br/>5 事件 + 进程外 hook"]
         MEM[("memory.py<br/>MEMORY.md")]
@@ -131,6 +134,9 @@ graph LR
 
     USER(("用户任务")) -->|"入口护栏·超20万字符拒"| LOOP
     CLI --> LOOP
+    WEB -->|"提交任务"| CONC
+    CONC -->|"准入:每会话串行/每用户上限"| WEB
+    CONC -->|"Worker 执行"| LOOP
     WEB -->|"用户/幂等/续聊"| STR
     STR -->|"transcript 重建 Agent"| LOOP
     WEB -->|"取消令牌"| RST
@@ -173,7 +179,7 @@ graph LR
     classDef model fill:#F3E5F5,stroke:#7B1FA2,color:#4A148C
     class CLI,WEB,ACP surface
     class LOOP core
-    class CTX,DRIFT,TOOLS,RES,RST,SBX,IDN,TEL,HOOK,SUB gov
+    class CTX,DRIFT,TOOLS,RES,RST,SBX,IDN,TEL,CONC,HOOK,SUB gov
     class MEM,SESS,STR store
     class REP,WO,MAN,RIP,DLV biz
     class LLM,QWEN model
@@ -203,7 +209,7 @@ graph TB
         SKILL["skills.py<br/>索引常驻 + 正文按需"]
         SUB["subagent.py<br/>delegate_task 隔离派生"]
         SESS["session.py + store.py<br/>JSONL 账本 + SQLite 状态"]
-        AUX["runstate/results/telemetry<br/>取消令牌/结果契约/任务账本"]
+        AUX["runstate/results/telemetry/concurrency<br/>取消·steer/结果契约/任务账本/调度限流"]
         BIZ["repair/workorder/manuals<br/>reportimport/deliverables<br/>维修角色与业务数据"]
     end
 
@@ -539,6 +545,74 @@ flowchart LR
     SS -- "服务重启·内存缓存miss" --> RS["store 命中→transcript 重建 Agent<br/>原 ID 续聊·消息连续"]
 ```
 
+
+## 多用户会话与并发（Session & Concurrency）
+
+从单用户本地 Agent 发展为多用户服务端系统时，这是两个必须独立设计的基础设施问题。本节回答：harness 里**谁和谁并发、怎么隔离、怎么不冲突**。
+
+### 三类并发，分开处理
+
+| 类型 | 场景 | 本仓的答案 |
+|---|---|---|
+| 多用户并发 | 100 个用户同时用 | `identity.py` 身份隔离 + 会话按归属校验 + 每用户并发上限 |
+| 多会话并发 | 同一用户开多个会话（如同技师同时跟两张工单） | 会话状态独立（transcript/workdir/记忆各自一份）+ 跨会话并行 |
+| 多任务并发 | 一个会话同时执行多个任务 | **每会话同一时刻只允许 1 个活跃 Root Run**（排队/拒绝），Sub-Agent 受控并行 |
+
+四级对象严格分离、不共用 ID 也不共用运行状态：
+
+| 层级 | 本仓对象 | 独立持有的状态 |
+|---|---|---|
+| 用户 user | `identity.User`（角色/令牌） | 权限、审计归属 |
+| 会话 session | `store.sessions` 行 + SessionManager | 对话历史（transcript）、workdir（含工单数据）、版本号 |
+| 任务运行 run | `runs` 表行 / RunState | 状态机、取消令牌、指导通道、任务账本 |
+| Agent 实例 | loop.Agent（含 Sub-Agent） | messages、ToolRuntime/HookManager 快照、预算 |
+
+### 并发管理器（concurrency.py）
+
+```mermaid
+flowchart TD
+    REQ["POST /api/run<br/>(user, session_id, request_id)"] --> ADM{"准入控制 Admission"}
+    ADM -- "同会话已有活跃 Run<br/>(queued 也占位)" --> R409["409 per_session<br/>Root Run 串行"]
+    ADM -- "该用户活跃 Run ≥ 上限<br/>MINIAGENT_USER_MAX_RUNS" --> R429["429 per_user"]
+    ADM -- "队列已满<br/>MINIAGENT_QUEUE_MAXLEN" --> R503["503 queue_full"]
+    ADM -- "通过" --> Q["FIFO 等待队列<br/>(有界，queued 状态，SSE 推 queued 事件)"]
+    Q --> W1["Worker 1"]
+    Q --> W2["Worker 2<br/>(MINIAGENT_WORKERS)"]
+    W1 --> RUN["run.started 事件落库<br/>Agent 执行(取消/预算/steer 检查点)"]
+    W2 --> RUN
+    RUN --> FIN["run.finished 事件落库<br/>每用户配额释放"]
+
+    STEER["POST /api/steer/&lt;id&gt;"] -. "指导通道：不打断 turn<br/>下一检查点注入 [用户指导]" .-> RUN
+    CANCEL["POST /api/cancel/&lt;id&gt;"] -. "取消：在途操作收尾<br/>未启动步骤不执行" .-> RUN
+```
+
+**分层限流四层**（数值全走环境变量，按模型配额/机器/SLA 调）：
+
+| 限制维度 | 控制对象 | 环境变量 | 默认 |
+|---|---|---|---|
+| 全局 | Worker 池大小（同时执行的 Root Run） | `MINIAGENT_WORKERS` | 2 |
+| 全局 | 等待队列容量（满即拒绝，不无限排队） | `MINIAGENT_QUEUE_MAXLEN` | 50 |
+| 用户 | 单用户活跃 Run 上限（queued 计入） | `MINIAGENT_USER_MAX_RUNS` | 2 |
+| 会话 | 活跃 Root Run 数 | 固定 1（结构性串行） | 1 |
+| 任务 | 并行 Sub-Agent 上限 | `MINIAGENT_SUBAGENT_CONCURRENCY` | 3 |
+| 模型 | LLM RPM 滑窗限流（chat/stream 共用） | `MINIAGENT_RPM_LIMIT` | 0（关） |
+
+**锁的分层**：同会话单写入 = 队列串行（结构性互斥，无需抢锁）；会话状态更新 = `sessions.version` **乐观锁**（`upsert_session(expected_version=…)`，版本不匹配抛 `StaleVersionError` 防 Lost Update）；写操作副作用 = request_id 幂等 + 写核对队列；跨进程/多实例 = 有意留白（单进程多线程边界，见已知边界）。
+
+**同会话并发请求的三种语义**（对齐 OpenAI Agents Session 的区分）：
+
+| 策略 | 行为 | 本仓入口 |
+|---|---|---|
+| Queue/Reject | 当前任务结束前，新请求排队或拒绝 | 默认：调度器 409 per_session |
+| **Steer** | 新消息作为**运行中任务的指导**，不打断 turn | `POST /api/steer/<run_id>` → 下一检查点以 `[用户指导]` 前缀注入消息列表（维修场景：技师中途补充「刚测了油压 320kPa」） |
+| Interrupt | 中断当前任务再执行新请求 | `POST /api/cancel/<run_id>` + 重新提交 |
+
+Steer 与 Cancel 互补：「等等，先别拆那个件」应该 steer（模型看得见、turn 继续）；「停下，换张工单」才 interrupt。验收：`tests/test_all.py::TestSteerChannel / TestTaskScheduler / TestStoreV2 / TestRateLimiter` + `tests/test_e2e.py::TestE2EMultiUserConcurrency`（双用户双会话屏障并行证明 + 同会话二次提交 per_session 拒绝 + 跨用户会话解析隔离）。
+
+### 事件账本（Event Store）
+
+关键生命周期事件（`run.queued / run.started / run.steered / run.rejected / run.finished`）随 run 落入 `events` 表——不依赖 SSE 实时连接，断线后 `GET /api/run/<id>/events` 可回放；实时通道是 SSE 事件流（llm/tool/queued/steered/cancelling/end）。
+
 ## 维修业务：工单生命周期
 
 ```mermaid
@@ -592,30 +666,31 @@ flowchart TD
 
 **验收语义**：单凭故障码不会直接给出已确诊、应换件结论——角色提示（信息不足时先 `suggest_next_check`）与确定性完备性检查（`missing_fields` 随每次查单返回）双保险；手册引用必须来自 `search_manuals` 的真实 citation，年款不匹配的版本在适配筛选阶段就被排除（同车系 2021 款与 2024 款的 P0171 流程不同，引用不混版）。
 
-## 模块设计（23 模块）
+## 模块设计（24 模块）
 
 每模块：职责 → 分级 → 防什么事故。分级含义：**[L0]** 骨架（能跑）· **[L1]** 健壮（失败路径处理）· **[L2]** 生产化（生产事故反推的机制）· **[L3]** 演化（对照 kimi/Hermes 的下一级，按需取不强上）。
 
 | # | 模块 | 行数 | 职责一句话 | 分级 | 防什么事故 | 参照物 |
 |---|---|---|---|---|---|---|
-| 1 | `loop.py` | 374 | 主循环+取消检查点+预算硬墙+用量账本 | [L2] | 死循环烧钱、崩溃丢进度、不可取消 | kimi 主循环 |
+| 1 | `loop.py` | 381 | 主循环+取消/预算/steer 检查点+用量账本 | [L2] | 死循环烧钱、崩溃丢进度、不可取消 | kimi 主循环 |
 | 2 | `context.py` | 165 | 每步 preflight 压缩（85% 阈值） | [L2] | token 溢出即死；粗暴截断打碎缓存 | kimi 阈值+头尾保留 |
 | 3 | `tools.py` | 401 | 实例级 runtime+11 通用工具+结构化执行 | [L2] | 会话串绑、schema 漂移、超长结果灌窗 | kimi 截断+落盘 |
 | 4 | `results.py` | 150 | 统一工具结果契约（状态/错误码/可重试/产物） | [L2] | 界面靠字符串前缀猜结果 | OpenAI tool result |
-| 5 | `runstate.py` | 79 | 运行状态机+CancelToken+Deadline | [L2] | 超时后后台失控；取消请求与终态不分 | dsh 取消一等公民 |
+| 5 | `runstate.py` | 107 | 运行状态机+CancelToken+Deadline+Steer 通道 | [L2] | 超时后后台失控；运行中无法接收指导 | dsh 取消一等公民 |
 | 6 | `identity.py` | 149 | 用户/角色→ToolPolicy+审计账本 | [L2] | 共享部署越权用写工具/读他人会话 | Hermes 权限链 |
 | 7 | `telemetry.py` | 118 | 任务级预算账本+耗时分解 | [L2] | 一单花多少/慢在哪说不清 | kimi budget ledger |
-| 8 | `store.py` | 211 | SQLite 会话/运行+幂等+写核对队列 | [L2] | 重启丢会话；重复提交；中断写结果未知 | dsh "logged" 不变量 |
+| 8 | `store.py` | 352 | SQLite 会话(乐观锁)/运行/事件/写核对+SessionManager | [L2] | 重启丢会话；重复提交；并发写 Lost Update | dsh "logged" 不变量 |
 | 9 | `sandbox.py` | 120 | 注册表同源名单+hardline+权限+路径围栏 | [L3] | 未知工具、危险命令、路径越界 | Hermes hardline |
 | 10 | `memory.py` | 103 | 冻结快照+追加+注入安检 | [L2] | 跨项目串记忆、毒记忆劫持 | kimi AppendLogStore |
 | 11 | `skills.py` | 86 | 索引一行常驻，正文按需取 | [L1] | 提示词膨胀撑爆前缀缓存 | kimi 三层披露 |
 | 12 | `hooks.py` | 166 | 实例级 5 事件+进程外 hook+闩锁 | [L2] | 会话串 hook、hook 崩溃、stop 死锁 | kimi stopHook 闩锁 |
-| 13 | `subagent.py` | 126 | delegate_task 上下文隔离派生+并行只读 | [L1] | 探索污染主线；父子压缩分叉 | kimi 扁平子代理 |
+| 13 | `subagent.py` | 134 | delegate_task 隔离派生+并行只读(限流统一) | [L1] | 探索污染主线；父子压缩分叉 | kimi 扁平子代理 |
 | 14 | `session.py` | 130 | JSONL 消息/压缩快照重放+TTL | [L2] | 压缩后 resume 回退；孤儿协议对 400 | kimi append-only |
-| 15 | `llm.py` | 207 | OpenAI 兼容+退避重试+SSE 流式/流中取消 | [L2] | 429/5xx、半截参数被执行 | kimi 重试语义 |
+| 15 | `llm.py` | 238 | OpenAI 兼容+退避重试+SSE 流式/流中取消+RPM 限流 | [L2] | 429/5xx、半截参数被执行、限速雪崩 | kimi 重试语义 |
 | 16 | `acp.py` | 104 | stdio JSON-RPC 多 session 分发 | [L1] | 一条 print 毁掉协议流 | ACP 协议 |
 | 17 | `cli.py` | 118 | 交互/一次性+resume/cleanup/acp+--role | [L1] | GBK 乱码、无恢复入口 | — |
-| 18 | `web.py` | 1136 | HTTP+SSE+取消/续聊/幂等/用户/审计/核对 | [L2] | 请求串目录、超时闸失效、重启丢状态 | — |
+| 18 | `web.py` | 1221 | HTTP+SSE+取消/steer/续聊/幂等/用户/审计/核对 | [L2] | 请求串目录、超时闸失效、重启丢状态 | — |
+| 24 | `concurrency.py` | 156 | 调度器+队列+Worker 池+分层限流+准入控制 | [L2] | 忙时全拒；用户互相挤占；并发写冲突 | Worker Pool/Semaphore |
 | 19 | `repair.py` | 282 | 维修角色提示+8 工具+完备性/安全判定 | [L2] | 通用编码人设做维修；凭码确诊 | 领域角色约束 |
 | 20 | `workorder.py` | 302 | 车辆/工单/状态机/复核队列/案例库 | [L2] | 会话与案件混淆；猜测回流案例 | 结构化工单 |
 | 21 | `manuals.py` | 121 | 车系/年款/动力适配筛选+关键词评分+引用 | [L2] | 错版手册误导维修；无引用不可回原文 | EPC/TSB 检索 |
@@ -640,8 +715,8 @@ flowchart TD
 
 | 验证 | 结果 |
 |---|---|
-| 本次离线模块回归（FakeLLM/Mock，覆盖 23 个模块） | **87/87 OK**（含维修业务 8 项、取消/身份/结果契约 14 项） |
-| 本次端到端回归（接车→追问→手册→记录→结单→案例；重启续聊） | **2/2 OK**（`tests/test_e2e.py`） |
+| 本次离线模块回归（FakeLLM/Mock，覆盖 24 个模块） | **98/98 OK**（新增调度/限流/steer/乐观锁 11 项） |
+| 本次端到端回归（接车→追问→手册→记录→结单→案例；重启续聊；多用户并发） | **3/3 OK**（`tests/test_e2e.py`） |
 | 修复的旧失败 | Web 表单测试断言旧入口 `/api/query`（现提交 `/api/run`）——已随本次回归修正 |
 | 手册年款区分（同车系 2021 vs 2024 不混版；引用带页码） | 通过 |
 | 诊断追问（五项完备性/安全关键词→复核/单凭故障码不确诊） | 通过 |
@@ -726,6 +801,11 @@ API key 只走环境变量，绝不进代码与镜像。
 | `MINIAGENT_SUBAGENT_MAX_STEPS` | 子代理独立步数预算 | 30 |
 | `MINIAGENT_MAX_INPUT_CHARS` | 入口最大输入字符（超限拒） | 200000 |
 | `MINIAGENT_TASK_TOKEN_BUDGET` | 任务级 token 预算（0=不限；耗尽 grace 收尾） | 0 |
+| `MINIAGENT_WORKERS` | Worker 池大小（全局同时执行的 Root Run 数） | 2 |
+| `MINIAGENT_USER_MAX_RUNS` | 单用户活跃 Run 上限（queued 计入） | 2 |
+| `MINIAGENT_QUEUE_MAXLEN` | 等待队列容量（满即 503 拒绝） | 50 |
+| `MINIAGENT_SUBAGENT_CONCURRENCY` | 每任务并行 Sub-Agent 上限 | 3 |
+| `MINIAGENT_RPM_LIMIT` | LLM RPM 滑窗限流（0=关） | 0 |
 | `MINIAGENT_WEB_PORT` / `_TIMEOUT` / `_CONCURRENCY` / `_ROOT` | Web 表面层参数 | 19120 / 600 / 1 / 临时目录 |
 | `MINIAGENT_WEB_USERS` | 用户表 `名:令牌:角色;…`（空=本地单用户） | 空 |
 | `MINIAGENT_WEB_RUN_DEADLINE` | 运行截止秒数（超时软取消，0=不限） | 0 |
@@ -765,6 +845,9 @@ python tests/test_e2e.py
 | `GET /api/stream/<id>` | SSE 实时事件流（llm/tool/usage/耗时/结构化错误/cancelling/end） |
 | `GET /api/run/<id>` | 任务最终状态（结果/用量/cost 分解/会话） |
 | `POST /api/cancel/<id>` | 请求取消（协作式：当前操作收尾后生效） |
+| `POST /api/steer/<id>` | 指导通道：`{"text"}` 不打断 turn，下一检查点注入 `[用户指导]` |
+| `GET /api/run/<id>/events` | 事件账本回放（queued/started/steered/finished） |
+| `GET /api/queue` | 调度器快照（Worker 数/排队深度/上限；仅管理员） |
 | `GET /api/sessions` | 当前用户会话列表（重启后可续聊） |
 | `GET /api/writes` / `POST /api/writes/<id>` | 写操作核对队列查看/处置（confirmed/rolled_back） |
 | `GET /api/audit` | 审计尾部（仅本地/管理员） |
@@ -803,7 +886,7 @@ def add_numbers(left: int, right: int) -> str:
 
 - 非流式模式下在途 LLM 请求不可中断（web 用的 SSE 日志流可观测全程；强中断需进程级沙盒）
 - 极小窗口压缩 thrash（第 6 级反抖动三件套，真实长会话逼近 30 万窗口时加）
-- `store.py` 面向单进程多线程；跨机多写是上一级演化
+- `store.py`/`concurrency.py` 面向单进程多线程；多实例分布式锁（Redis/fencing token）与跨机队列是阶段 4 演化；调度为 FIFO 无优先级
 - 维修资料由使用方提供并负责版权；随仓手册为演示样例
 - 门店 DMS/配件库存/报价对接未做（C07 只交付文件版双报告；等字段与审核稳定后接）
 - 设备直连（OBD/CAN 实时流）未做（C05 只做文件导入）
@@ -814,25 +897,26 @@ def add_numbers(left: int, right: int) -> str:
 ## 项目结构
 
 ```
-miniagent/            # 23 个模块：18 个 Harness 模块 + 5 个维修业务模块
+miniagent/            # 24 个模块：19 个 Harness 模块 + 5 个维修业务模块
 ├── loop.py           # 窄腰核心：while + 取消/预算检查点（374 行）
 ├── context.py        # preflight 压缩 + 压缩用量入账（165 行）
 ├── tools.py          # 实例级 ToolRuntime + 11 通用工具（401 行）
 ├── results.py        # 工具结果契约：str 子类 + 错误分类（150 行）
-├── runstate.py       # 运行状态机 + CancelToken（79 行）
+├── runstate.py       # 运行状态机 + CancelToken + Steer（107 行）
 ├── identity.py       # 用户/角色 ToolPolicy + 审计（149 行）
 ├── telemetry.py      # 任务级预算账本（118 行）
-├── store.py          # SQLite 会话/运行/写核对（211 行）
+├── concurrency.py    # 调度器+队列+Worker 池+分层限流（156 行）
+├── store.py          # SQLite 会话(乐观锁)/运行/事件/写核对（352 行）
 ├── sandbox.py        # 注册表同源裁决链（120 行）
 ├── hooks.py          # 实例级 HookManager + 5 事件（166 行）
 ├── memory.py         # MEMORY.md 冻结快照（103 行）
 ├── skills.py         # 技能索引（86 行）
 ├── subagent.py       # delegate_task + 并行只读调查（126 行）
 ├── session.py        # JSONL transcript + 压缩快照重放（130 行）
-├── llm.py            # OpenAI 兼容客户端 + SSE 流式（207 行）
+├── llm.py            # OpenAI 兼容客户端 + SSE 流式 + RPM 限流（238 行）
 ├── acp.py            # JSON-RPC 宿主（104 行）
 ├── cli.py            # 终端表面 + --role（118 行）
-├── web.py            # HTTP 表面 + SSE + 取消/续聊/幂等（1136 行）
+├── web.py            # HTTP 表面 + SSE + 取消/steer/续聊/幂等（1221 行）
 ├── repair.py         # 维修角色提示 + 8 维修工具 + 完备性/安全判定（282 行）
 ├── workorder.py      # 车辆/工单/状态机/复核队列/案例库（302 行）
 ├── manuals.py        # 手册适配检索与引用（121 行）
@@ -843,7 +927,7 @@ docs/manuals/         # 示例手册库（A200 两个年款版 + B300，年款�
 docs/samples/         # 诊断仪导出样例（CSV + JSON）
 skills/               # 内置技能（commit / py-test）
 hooks.d/              # 示例进程外 hook
-tests/                # 87 个离线模块测试 + 2 个端到端回归
+tests/                # 98 个离线模块测试 + 3 个端到端回归
 report/               # 报告源文件（XeLaTeX + HTML）
 ```
 

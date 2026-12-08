@@ -19,7 +19,7 @@ from .hooks import StopLatch
 from .identity import ToolPolicy
 from .llm import LLM, LLMError
 from .memory import Memory
-from .runstate import CancelledError, CancelToken
+from .runstate import CancelledError, CancelToken, Steer
 from .sandbox import Sandbox
 from .skills import Skills
 
@@ -184,7 +184,8 @@ class Agent:
                 self.drift.update(_context.estimate_tokens(messages), measured)
             return resp
 
-    def run(self, user_text: str, cancel: CancelToken | None = None) -> str:
+    def run(self, user_text: str, cancel: CancelToken | None = None,
+            steer: Steer | None = None) -> str:
         cancel = cancel or CancelToken()
         if len(user_text) > self.max_input_chars:
             return (f"输入超限：{len(user_text)} 字符 > 上限 {self.max_input_chars}。"
@@ -192,7 +193,7 @@ class Agent:
         ledger_token = (_telemetry.set_current_ledger(self.ledger)
                         if self.ledger is not None else None)
         try:
-            return self._run_turn(user_text, cancel)
+            return self._run_turn(user_text, cancel, steer)
         finally:
             if ledger_token is not None:
                 _telemetry.reset_current_ledger(ledger_token)
@@ -214,7 +215,8 @@ class Agent:
         self._record({"role": "assistant", "content": final_text})
         return final_text
 
-    def _run_turn(self, user_text: str, cancel: CancelToken) -> str:
+    def _run_turn(self, user_text: str, cancel: CancelToken,
+                  steer: Steer | None = None) -> str:
         self.hooks.fire("session_start", {"workdir": self.workdir, "task": user_text})
         self._record({"role": "user", "content": user_text})
         latch = StopLatch()
@@ -240,6 +242,11 @@ class Agent:
                         "任务 token 预算已耗尽。请立即停止调用工具，"
                         "用一段话总结目前进展与未完成事项。")
                     break
+                # Steer 指导通道：排入用户指导（[用户指导] 前缀），当前 turn 继续
+                if steer is not None:
+                    for note in steer.drain():
+                        self._record({"role": "user",
+                                      "content": f"[用户指导] {note}"})
                 self._compact()
                 if cancel.requested:
                     cancel_phase = "before_llm"

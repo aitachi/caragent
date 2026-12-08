@@ -27,9 +27,10 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, parse_qs
 
+from . import concurrency as _concurrency
 from . import identity as _identity
 from .loop import Agent
-from .runstate import CancelToken
+from .runstate import CancelToken, Steer
 from .store import Store
 from .telemetry import TaskLedger
 
@@ -52,6 +53,23 @@ _sem = threading.Semaphore(MAX_CONCURRENT)
 _USERS = _identity.parse_users(os.environ.get("MINIAGENT_WEB_USERS", ""))
 _AUDIT = _identity.AuditLog(os.path.join(WEB_ROOT, "audit.jsonl"))
 _STORE = Store(os.path.join(WEB_ROOT, "state.db"))
+
+
+def _sched_on_start(job) -> None:
+    _STORE.update_run_status(job.run_id, "running")
+    _STORE.record_event(job.run_id, "run.started", user=job.user,
+                        session_id=job.session_id)
+
+
+def _sched_on_end(job) -> None:
+    row = _STORE.get_run(job.run_id)
+    _STORE.record_event(job.run_id, "run.finished",
+                        status=(row or {}).get("status", "?"))
+
+
+# 多任务并发：调度器 + 队列 + Worker 池 + 分层限流（并发管理层）
+_SCHED = _concurrency.TaskScheduler(
+    _STORE, on_start=_sched_on_start, on_end=_sched_on_end)
 
 # ---- 带日志任务注册表：run_id -> RunState ----
 # run 结果与事件日志全部落在内存 + 独立 workdir 的 transcript；页面刷新后可回捞。
@@ -90,9 +108,10 @@ class RunState:
         self.user_ref = user_ref             # User 对象（工具策略用）
         self.cancel = CancelToken(deadline_s=float(
             os.environ.get("MINIAGENT_WEB_RUN_DEADLINE", "0") or 0) or None)
+        self.steer = Steer()        # 指导通道：运行中投递，不打断 turn
         self.events: list[dict] = []          # 全量事件（回放用）
         self.subscribers: list[queue.Queue] = []  # SSE 订阅者
-        self.status = "pending"   # pending/running/cancelling/done/error/cancelled
+        self.status = "queued"   # queued/running/cancelling/done/error/cancelled
         self.result: str = ""
         self.error: str = ""
         self.usage: dict = {}
@@ -299,7 +318,7 @@ def run_task_logged(run: RunState, session_id: str | None = None) -> None:
                                     "after_tool": ev_after_tool,
                                     "session_end": ev_session_end})
 
-        result = agent.run(run.text, cancel=run.cancel)
+        result = agent.run(run.text, cancel=run.cancel, steer=run.steer)
         run.finish("done", result=result, usage=dict(agent.usage))
 
         # 会话登记（首轮分配 sid；复用时刷新 LRU 位）；会话绑定创建者
@@ -646,6 +665,8 @@ function evNode(ev){
   else if(ev.type==='tool_start'){body=`<b>⚙ ${esc(ev.tool)}</b>\\n<div class="detail">${esc(ev.preview)}</div>`}
   else if(ev.type==='tool_end'){d.className='ev tool_end'+(ev.ok?'':' fail');
     body=`<b>⚙ ${esc(ev.tool)} ${ev.ok?'✓':'✗'}</b>${(!ev.ok&&ev.kind)?` <span style="font-size:10.5px;color:var(--red);border:1px solid var(--err-line);border-radius:4px;padding:0 6px">${esc(ev.kind)}</span>`:''}${ev.retryable?' <span style="font-size:10.5px;color:var(--amber)">可重试</span>':''} ${ev.result_len} 字符\\n${ev.result_preview?`<div class="out">${esc(ev.result_preview)}</div>`:''}`}
+  else if(ev.type==='queued'){body=`<b>⇢ 已入队</b> 前方 ${ev.queued_ahead||0} 个任务 · Worker 空闲即执行（跨会话并行）`}
+  else if(ev.type==='steered'){body=`<b>⤴ 用户指导已投递</b> 下一个检查点生效（不打断当前轮）<div class="detail">${esc(ev.preview||'')}</div>`}
   else if(ev.type==='cancelling'){body=`<b>⏹ 已请求取消</b> 等待当前操作收尾（已启动的操作会记录结果）`}
   else if(ev.type==='session_end'){body=`<b>■ 本轮完成</b> ${ev.steps} 步${ev.cancelled?' · 已取消':''}`}
   else if(ev.type==='session_bound'){body=`<b>⇄ 会话 ${ev.session_id} 已建立</b>（后续轮次复用）`}
@@ -729,6 +750,7 @@ function appendEv(ev){
     $('s-wd').textContent=base(ev.workdir);$('s-wd').title=ev.workdir;
     setStatus('running','第 '+turn+' 轮运行中…');renderFlow(0);startTimer();
     if(turn>1)addTurnSep(turn);addChat('user',esc(ev.task))}
+  if(ev.type==='queued'){setStatus('running','排队中 · 前方 '+(ev.queued_ahead||0)+' 个任务');startTimer()}
   if(ev.type==='session_bound'){sessionId=ev.session_id;
     $('sessinfo').textContent='会话 '+sessionId.slice(0,8);$('s-sid').textContent=sessionId.slice(0,10)+'…';updHdr()}
   if(ev.type==='end'){
@@ -836,6 +858,20 @@ class Handler(BaseHTTPRequestHandler):
         if route.startswith("/api/stream/"):
             self._handle_stream(route[len("/api/stream/"):])
             return
+        if route.startswith("/api/run/") and route.endswith("/events"):
+            run_id = route[len("/api/run/"):-len("/events")]
+            user = self._user()
+            with _RUNS_LOCK:
+                run = _RUNS.get(run_id)
+            owner = run.user if run is not None else \
+                (_STORE.get_run(run_id) or {}).get("user")
+            if owner is None:
+                return self._json(404, {"ok": False, "error": "run_id 不存在"})
+            if not user.is_local and owner != user.name:
+                self._deny_access(user, "read_events", run_id)
+                return self._json(403, {"ok": False, "error": "无权访问该任务"})
+            return self._json(200, {"ok": True,
+                                    "events": _STORE.list_events(run_id)})
         if route.startswith("/api/run/"):
             run_id = route[len("/api/run/"):]
             user = self._user()
@@ -863,7 +899,12 @@ class Handler(BaseHTTPRequestHandler):
             user = self._user()
             return self._json(200, {"ok": True,
                                     "sessions": _STORE.list_sessions(
-                                        user=user.name)})
+                                        user=user.name, status="active")})
+        if route == "/api/queue":
+            user = self._user()
+            if not user.is_local and "admin" not in user.roles:
+                return self._json(403, {"ok": False, "error": "仅管理员可看全局队列"})
+            return self._json(200, {"ok": True, "scheduler": _SCHED.snapshot()})
         if route == "/api/writes":
             user = self._user()
             if not user.is_local and "admin" not in user.roles:
@@ -931,6 +972,8 @@ class Handler(BaseHTTPRequestHandler):
                                     "session_id": uuid.uuid4().hex[:12]})
         if route.startswith("/api/cancel/"):
             return self._handle_cancel(route[len("/api/cancel/"):])
+        if route.startswith("/api/steer/"):
+            return self._handle_steer(route[len("/api/steer/"):])
         if route.startswith("/api/writes/"):
             return self._handle_resolve_write(route[len("/api/writes/"):])
         if route == "/api/query":
@@ -1002,14 +1045,6 @@ class Handler(BaseHTTPRequestHandler):
             if wd is not None and not user.is_local and owner not in (user.name, None):
                 self._deny_access(user, "resume_session", "")
                 return self._json(403, {"ok": False, "error": "该会话不属于当前用户"})
-            # H02 同会话串行：有活跃任务时拒绝新提交（含重启前遗留的 interrupted 不算活跃）
-            active = _STORE.active_run_of_session(session_id)
-            if active:
-                return self._json(409, {"ok": False,
-                                        "error": "该会话有任务运行中，请等待完成（同会话写操作串行）"})
-        if not _sem.acquire(blocking=False):
-            return self._json(429, {"ok": False,
-                                    "error": "当前有任务在运行，请稍后重试（并发闸=1）"})
         try:
             if wd is None:
                 wd = os.path.join(WEB_ROOT, time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
@@ -1025,22 +1060,33 @@ class Handler(BaseHTTPRequestHandler):
                 _RUNS[run_id] = run
             _STORE.create_run(run_id, session_id or "", request_id, user.name,
                               wd, text)
+
+            # 多任务并发：经调度器准入（每会话串行/每用户上限/队列有界）
+            admission = _SCHED.submit(run_id, user.name, session_id or "",
+                                      work=lambda: run_task_logged(
+                                          run, session_id=session_id))
+            if not admission.ok:
+                _STORE.update_run_status(run_id, "rejected")
+                _STORE.record_event(run_id, "run.rejected",
+                                    reason=admission.reason)
+                code = {"per_session": 409, "per_user": 429,
+                        "queue_full": 503}.get(admission.reason, 429)
+                return self._json(code, {"ok": False, "error": admission.detail,
+                                         "reason": admission.reason})
+            run.publish({"type": "queued", "ts": time.time(), "run_id": run_id,
+                         "queued_ahead": admission.queued_ahead})
+            _STORE.record_event(run_id, "run.queued", user=user.name,
+                                session_id=session_id or "",
+                                queued_ahead=admission.queued_ahead)
             _AUDIT.append("run_start", user=user.name, run_id=run_id,
                           session_id=session_id or "", turn=turn,
-                          roles=sorted(user.roles), text_len=len(text))
-
-            def work() -> None:
-                try:
-                    run_task_logged(run, session_id=session_id)
-                finally:
-                    # H01：并发名额在任务真实结束（含取消收尾）后才释放
-                    _sem.release()
-
-            threading.Thread(target=work, daemon=True).start()
+                          roles=sorted(user.roles), text_len=len(text),
+                          status=admission.status)
             self._json(200, {"ok": True, "run_id": run_id, "workdir": wd,
-                             "session_id": session_id or ""})
+                             "session_id": session_id or "",
+                             "status": admission.status,
+                             "queued_ahead": admission.queued_ahead})
         except Exception as e:
-            _sem.release()
             self._json(500, {"ok": False, "error": f"{type(e).__name__}: {e}"})
 
     def _handle_cancel(self, run_id: str) -> None:
@@ -1055,13 +1101,52 @@ class Handler(BaseHTTPRequestHandler):
             self._deny_access(user, "cancel_run", run_id)
             return self._json(403, {"ok": False, "error": "无权取消该任务"})
         run.cancel.request("user")
-        if run.status in ("pending", "running"):
+        if run.status in ("queued", "pending", "running"):
             run.status = "cancelling"
             _STORE.update_run_status(run_id, "cancelling")
             run.publish({"type": "cancelling", "ts": time.time(),
                          "run_id": run.run_id})
         _AUDIT.append("run_cancel", user=user.name, run_id=run_id)
         self._json(200, {"ok": True, "status": run.status})
+
+    def _handle_steer(self, run_id: str) -> None:
+        """指导通道：向运行中任务投递用户指导——不打断 turn，下一个检查点生效。
+
+        与「停止」(cancel) 互补：cancel 终止任务；steer 让模型看到新指示。
+        """
+        user = self._user()
+        with _RUNS_LOCK:
+            run = _RUNS.get(run_id)
+        if run is None:
+            stored = _STORE.get_run(run_id)
+            if stored is None:
+                return self._json(404, {"ok": False, "error": "run_id 不存在"})
+            if not user.is_local and stored["user"] != user.name:
+                return self._json(403, {"ok": False, "error": "无权操作该任务"})
+            return self._json(409, {"ok": False,
+                                    "error": "任务已不在内存（可能已结束或服务重启）"})
+        if not self._owns(run, user):
+            self._deny_access(user, "steer", run_id)
+            return self._json(403, {"ok": False, "error": "无权操作该任务"})
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            payload = json.loads(self.rfile.read(n).decode("utf-8")) if n else {}
+        except (ValueError, json.JSONDecodeError, UnicodeDecodeError):
+            payload = {}
+        text = str(payload.get("text") or "").strip()
+        if not text:
+            return self._json(400, {"ok": False, "error": "指导内容为空"})
+        if run.status in ("done", "error", "cancelled"):
+            return self._json(409, {"ok": False,
+                                    "error": f"任务已结束（{run.status}），请发起新任务"})
+        run.steer.send(text[:4000])
+        run.publish({"type": "steered", "ts": time.time(), "run_id": run_id,
+                     "preview": text[:200]})
+        _STORE.record_event(run_id, "run.steered", preview=text[:200])
+        _AUDIT.append("run_steer", user=user.name, run_id=run_id,
+                      text_len=len(text))
+        return self._json(200, {"ok": True, "status": run.status,
+                                "pending": run.steer.pending})
 
     def _handle_resolve_write(self, tail: str) -> None:
         """H02 核对队列处置：{"status": "confirmed" | "rolled_back"}。"""

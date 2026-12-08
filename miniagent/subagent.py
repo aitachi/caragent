@@ -53,13 +53,21 @@ def run_subagent(task: str, workdir: str, permission_mode: str | None = None,
 
 # ---- M05：受限并行子代理（只读调查） ----
 
-PARALLEL_LIMIT = 3
 PARALLEL_REPORT_LIMIT = 4_000
+
+
+def _subagent_concurrency() -> int:
+    """每任务子代理并发上限：与 TaskScheduler 共用同一 env（分层限流的
+    「Agent 限制」层）。"""
+    try:
+        return max(1, int(os.environ.get("MINIAGENT_SUBAGENT_CONCURRENCY", "3") or 3))
+    except ValueError:
+        return 3
 
 
 def run_parallel_readonly(tasks: list[str], workdir: str,
                           permission_mode: str | None = None,
-                          max_workers: int = PARALLEL_LIMIT) -> list[str]:
+                          max_workers: int | None = None) -> list[str]:
     """并行运行**只读调查**子任务：每个子代理强制 viewer 工具策略（禁止一切
     写工具），独立上下文与步数，报告截断回传；用量回卷当前任务账本。
 
@@ -97,7 +105,7 @@ def run_parallel_readonly(tasks: list[str], workdir: str,
         return result
 
     tasks = [t for t in tasks if str(t).strip()][:10]   # 上限 10 防失控
-    with ThreadPoolExecutor(max_workers=max(1, max_workers)) as ex:
+    with ThreadPoolExecutor(max_workers=max_workers or _subagent_concurrency()) as ex:
         return list(ex.map(one, tasks))
 
 

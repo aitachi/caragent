@@ -24,9 +24,12 @@ CREATE TABLE IF NOT EXISTS sessions (
     workdir TEXT NOT NULL,
     transcript TEXT NOT NULL DEFAULT '',
     turn INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'active',
+    version INTEGER NOT NULL DEFAULT 1,
     created REAL NOT NULL,
     updated REAL NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user);
 CREATE TABLE IF NOT EXISTS runs (
     id TEXT PRIMARY KEY,
     session_id TEXT NOT NULL DEFAULT '',
@@ -34,7 +37,7 @@ CREATE TABLE IF NOT EXISTS runs (
     user TEXT NOT NULL DEFAULT 'local',
     workdir TEXT NOT NULL DEFAULT '',
     text TEXT NOT NULL DEFAULT '',
-    status TEXT NOT NULL DEFAULT 'pending',
+    status TEXT NOT NULL DEFAULT 'queued',
     result TEXT NOT NULL DEFAULT '',
     error TEXT NOT NULL DEFAULT '',
     usage_json TEXT NOT NULL DEFAULT '{}',
@@ -43,6 +46,14 @@ CREATE TABLE IF NOT EXISTS runs (
 );
 CREATE INDEX IF NOT EXISTS idx_runs_request ON runs(request_id, user);
 CREATE INDEX IF NOT EXISTS idx_runs_session ON runs(session_id);
+CREATE TABLE IF NOT EXISTS events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id TEXT NOT NULL,
+    type TEXT NOT NULL,
+    payload_json TEXT NOT NULL DEFAULT '{}',
+    ts REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_events_run ON events(run_id);
 CREATE TABLE IF NOT EXISTS writes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     run_id TEXT NOT NULL,
@@ -56,7 +67,12 @@ CREATE TABLE IF NOT EXISTS writes (
 );
 """
 
-ACTIVE_STATUSES = ("pending", "running", "cancelling", "interrupted")
+# 活跃态含 queued：排队中的任务同样占用「同会话单 root run / 每用户并发」配额
+ACTIVE_STATUSES = ("queued", "pending", "running", "cancelling", "interrupted")
+
+
+class StaleVersionError(Exception):
+    """乐观锁冲突：会话版本已被其他写入方推进（Lost Update 防护）。"""
 
 
 class Store:
@@ -70,6 +86,22 @@ class Store:
         self._conn.row_factory = sqlite3.Row
         with self._lock, self._conn:
             self._conn.executescript(_SCHEMA)
+        self._migrate()
+
+    def _migrate(self) -> None:
+        """旧库平滑升级：补 sessions.status / sessions.version 两列。"""
+        with self._lock:
+            cols = {r["name"] for r in
+                    self._conn.execute("PRAGMA table_info(sessions)")}
+        for col, ddl in (("status",
+                          "ALTER TABLE sessions ADD COLUMN status "
+                          "TEXT NOT NULL DEFAULT 'active'"),
+                         ("version",
+                          "ALTER TABLE sessions ADD COLUMN version "
+                          "INTEGER NOT NULL DEFAULT 1")):
+            if col not in cols:
+                with self._lock, self._conn:
+                    self._conn.execute(ddl)
 
     def close(self) -> None:
         with self._lock:
@@ -84,32 +116,79 @@ class Store:
             rows = self._conn.execute(sql, params).fetchall()
         return [dict(r) for r in rows]
 
-    # ---- sessions ----
+    # ---- sessions（含乐观锁版本） ----
 
     def upsert_session(self, sid: str, user: str, workdir: str,
-                       transcript: str, turn: int) -> None:
+                       transcript: str, turn: int,
+                       expected_version: int | None = None) -> int:
+        """写入会话映射，返回新版本号。
+
+        expected_version 给定时做乐观锁：版本不匹配抛 StaleVersionError
+        （防多写入方 Lost Update）。None = 无条件写（向后兼容）。
+        """
         now = time.time()
-        self._exec(
-            "INSERT INTO sessions(id,user,workdir,transcript,turn,created,updated)"
-            " VALUES(?,?,?,?,?,?,?)"
-            " ON CONFLICT(id) DO UPDATE SET user=excluded.user,"
-            " workdir=excluded.workdir, transcript=excluded.transcript,"
-            " turn=excluded.turn, updated=excluded.updated",
-            (sid, user, workdir, transcript, turn, now, now))
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT version FROM sessions WHERE id=?", (sid,)).fetchone()
+            cur_version = row["version"] if row else 0
+            if expected_version is not None and row is not None \
+                    and int(row["version"]) != int(expected_version):
+                raise StaleVersionError(
+                    f"session {sid} 版本冲突：期望 {expected_version}，"
+                    f"当前 {row['version']}")
+            new_version = cur_version + 1
+            with self._conn:
+                self._conn.execute(
+                    "INSERT INTO sessions(id,user,workdir,transcript,turn,"
+                    "created,updated,version) VALUES(?,?,?,?,?,?,?,?)"
+                    " ON CONFLICT(id) DO UPDATE SET user=excluded.user,"
+                    " workdir=excluded.workdir, transcript=excluded.transcript,"
+                    " turn=excluded.turn, updated=excluded.updated,"
+                    " version=excluded.version",
+                    (sid, user, workdir, transcript, turn, now, now, new_version))
+        return new_version
 
     def get_session(self, sid: str) -> dict | None:
         rows = self._query("SELECT * FROM sessions WHERE id=?", (sid,))
         return rows[0] if rows else None
 
-    def list_sessions(self, user: str | None = None, limit: int = 50) -> list[dict]:
+    def list_sessions(self, user: str | None = None, limit: int = 50,
+                      status: str | None = None) -> list[dict]:
+        sql, params = "SELECT * FROM sessions", []
+        conds = []
         if user and user != "local":
-            rows = self._query(
-                "SELECT * FROM sessions WHERE user=? ORDER BY updated DESC LIMIT ?",
-                (user, limit))
-        else:
-            rows = self._query(
-                "SELECT * FROM sessions ORDER BY updated DESC LIMIT ?", (limit,))
-        return rows
+            conds.append("user=?")
+            params.append(user)
+        if status:
+            conds.append("status=?")
+            params.append(status)
+        if conds:
+            sql += " WHERE " + " AND ".join(conds)
+        sql += " ORDER BY updated DESC LIMIT ?"
+        params.append(limit)
+        return self._query(sql, tuple(params))
+
+    def close_session(self, sid: str, user: str) -> bool:
+        """归档会话（生命周期终点；transcript 保留可审计）。"""
+        row = self.get_session(sid)
+        if row is None:
+            return False
+        if user != "local" and row["user"] != user:
+            return False
+        self._exec("UPDATE sessions SET status='archived', updated=? WHERE id=?",
+                   (time.time(), sid))
+        return True
+
+    def cleanup_sessions(self, ttl_days: int = 30) -> int:
+        """会话 TTL 清理：归档超过 ttl_days 的会话行（transcript 文件另由
+        session.cleanup_old_sessions 处理）。返回清理数。"""
+        cutoff = time.time() - ttl_days * 86400
+        with self._lock:
+            cur = self._conn.execute(
+                "DELETE FROM sessions WHERE status='archived' AND updated<?",
+                (cutoff,))
+            n = cur.rowcount
+        return max(0, n)
 
     # ---- runs（含幂等）----
 
@@ -154,12 +233,40 @@ class Store:
             "UPDATE writes SET status=?, resolved=? WHERE run_id=? AND status='open'",
             (resolve, time.time(), run_id))
 
-    def active_run_of_session(self, session_id: str) -> dict | None:
+    def active_run_of_session(self, session_id: str,
+                              exclude_run: str = "") -> dict | None:
         rows = self._query(
-            "SELECT * FROM runs WHERE session_id=? AND status IN "
-            "('pending','running','cancelling') ORDER BY created DESC",
-            (session_id,))
+            "SELECT * FROM runs WHERE session_id=? AND id<>? AND status IN "
+            "('queued','pending','running','cancelling') ORDER BY created DESC",
+            (session_id, exclude_run))
         return rows[0] if rows else None
+
+    def active_runs_of_user(self, user: str,
+                            exclude_run: str = "") -> list[dict]:
+        """每用户并发配额的判定基准（queued 也占用配额）。"""
+        return self._query(
+            "SELECT * FROM runs WHERE user=? AND id<>? AND status IN "
+            "('queued','pending','running','cancelling') ORDER BY created DESC",
+            (user, exclude_run))
+
+    # ---- 事件账本（Event Store：断线重连后按 run 回放） ----
+
+    def record_event(self, run_id: str, etype: str, **payload) -> None:
+        self._exec(
+            "INSERT INTO events(run_id,type,payload_json,ts) VALUES(?,?,?,?)",
+            (run_id, etype,
+             json.dumps(payload, ensure_ascii=False)[:8000], time.time()))
+
+    def list_events(self, run_id: str, limit: int = 200) -> list[dict]:
+        rows = self._query(
+            "SELECT * FROM events WHERE run_id=? ORDER BY ts ASC, id ASC "
+            "LIMIT ?", (run_id, limit))
+        for r in rows:
+            try:
+                r["payload"] = json.loads(r.pop("payload_json") or "{}")
+            except json.JSONDecodeError:
+                r["payload"] = {}
+        return rows
 
     # ---- 重启恢复 ----
 
@@ -169,7 +276,8 @@ class Store:
         这些运行「结果未知」；其已登记写操作保持 open，进入核对队列。
         """
         orphans = self._query(
-            "SELECT * FROM runs WHERE status IN ('pending','running','cancelling')")
+            "SELECT * FROM runs WHERE status IN "
+            "('queued','pending','running','cancelling')")
         for r in orphans:
             self.finish_run(r["id"], "interrupted",
                             error="服务重启时任务中断，执行结果未知，请核对")
@@ -209,3 +317,36 @@ class Store:
             "SELECT status, COUNT(*) AS n FROM writes GROUP BY status")
         out["writes_by_status"] = {r["status"]: r["n"] for r in rows}
         return out
+
+
+class SessionManager:
+    """会话管理门面：创建 / 检索（按用户）/ 生命周期 / 归属校验 / TTL 清理。
+
+    Session ID 只是标识符不是凭证——每次读写都以 user 做归属校验（H03）。
+    """
+
+    def __init__(self, store: Store):
+        self.store = store
+
+    def create(self, sid: str, user: str, workdir: str) -> dict:
+        self.store.upsert_session(sid, user, workdir, "", 0)
+        return self.store.get_session(sid)  # type: ignore[return-value]
+
+    def resolve(self, sid: str, user: str) -> dict | None:
+        """按用户解析会话：不存在或非本人（且非本地管理员）→ None。"""
+        row = self.store.get_session(sid)
+        if row is None:
+            return None
+        if user != "local" and row["user"] != user:
+            return None
+        return row
+
+    def list_for_user(self, user: str, limit: int = 50) -> list[dict]:
+        return self.store.list_sessions(user=user, limit=limit,
+                                        status="active")
+
+    def close(self, sid: str, user: str) -> bool:
+        return self.store.close_session(sid, user)
+
+    def cleanup(self, ttl_days: int = 30) -> int:
+        return self.store.cleanup_sessions(ttl_days)

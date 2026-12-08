@@ -26,13 +26,42 @@ class LLMError(Exception):
     pass
 
 
+class _RateLimiter:
+    """RPM 滑窗限流（模型资源层）：MINIAGENT_RPM_LIMIT=0 关闭。
+
+    clock/sleeper 可注入（测试假时钟），sleep 期间 clock 需前进。
+    """
+
+    def __init__(self, rpm: int, clock=None, sleeper=None):
+        self.rpm = max(0, int(rpm or 0))
+        self._calls: list[float] = []
+        self._clock = clock or time.monotonic
+        self._sleep = sleeper or time.sleep
+
+    def acquire(self) -> None:
+        if self.rpm <= 0:
+            return
+        while True:
+            now = self._clock()
+            self._calls = [t for t in self._calls if now - t < 60.0]
+            if len(self._calls) < self.rpm:
+                self._calls.append(now)
+                return
+            self._sleep(self._calls[0] + 60.0 - now + 0.001)
+
+
 class LLM:
     def __init__(self, api_key: str | None = None, base_url: str | None = None,
-                 model: str | None = None):
+                 model: str | None = None, rpm_limit: int | None = None,
+                 clock=None, sleeper=None):
         self.api_key = api_key or os.environ.get("MINIAGENT_API_KEY")
         self.base_url = (base_url or os.environ.get("MINIAGENT_BASE_URL")
                          or DEFAULT_BASE_URL).rstrip("/")
         self.model = model or os.environ.get("MINIAGENT_MODEL") or DEFAULT_MODEL
+        self._limiter = _RateLimiter(
+            int(os.environ.get("MINIAGENT_RPM_LIMIT", "0") or 0)
+            if rpm_limit is None else rpm_limit,
+            clock=clock, sleeper=sleeper)
         self._session = requests.Session()
 
     def stream(self, messages: list[dict], tools: list[dict] | None = None,
@@ -47,6 +76,7 @@ class LLM:
         """
         if not self.api_key:
             raise LLMError("MINIAGENT_API_KEY 未设置")
+        self._limiter.acquire()
         body: dict = {"model": self.model, "messages": messages,
                       "enable_thinking": False, "stream": True}
         if tools:
@@ -130,6 +160,7 @@ class LLM:
         """返回规范化 dict：{content, tool_calls[{id,name,arguments}], finish_reason, usage}。"""
         if not self.api_key:
             raise LLMError("MINIAGENT_API_KEY 未设置")
+        self._limiter.acquire()
         body: dict = {
             "model": self.model,
             "messages": messages,
