@@ -73,3 +73,22 @@ Harness  loop.py（窄腰核心：while ask→act→append）
 
 `MINIAGENT_API_KEY`（必填）· `MINIAGENT_BASE_URL` · `MINIAGENT_MODEL` · `MINIAGENT_WORKDIR`（沙盒围栏根）
 · `MINIAGENT_MAX_CONTEXT`（默认 300000）· `MINIAGENT_MAX_STEPS` · `MINIAGENT_PERMISSION`（ask/auto/yolo）
+
+## 演进补篇（2026-12：运行可控性八模块 + 维修业务五模块）
+
+在 13 模块教学基座之上，按"运行可控、会话可恢复、结果可核对"补了 8 个模块（每模块仍 = 一个文件 = 一个最小设计）：
+
+| 模块 | 文件 | 最小设计 | 防的事故 |
+|---|---|---|---|
+| 运行状态 | `runstate.py` | 状态机 pending→running→cancelling→终态 + CancelToken（协作式）+ Deadline | 超时后后台失控；取消请求与终态不分 |
+| 工具结果契约 | `results.py` | ToolResult = str 子类（模型协议文本不变）+ status/error_code/retryable/replay_safe/artifact | 界面靠前缀猜结果；不可重试也重试 |
+| 身份权限 | `identity.py` | 用户表 → 角色 ToolPolicy（默认只读+写白名单）+ JSONL 审计 | 共享部署越权写/越权读 |
+| 任务账本 | `telemetry.py` | 主/子代理/压缩用量进同一任务预算；耗尽 grace 收尾；耗时分解 | 一单花多少/慢在哪说不清 |
+| 状态存储 | `store.py` | SQLite sessions/runs/writes：重启续聊 + request_id 幂等 + 写核对队列 | 重启丢会话；重复执行；中断写结果未知 |
+| 变更审阅 | `changes.py` | 任务前后快照 → 分组 diff + 退出码 + 测试摘要 + 基线脏文件区分 | 用户看不见本轮改了什么 |
+| MCP 桥 | `mcp.py` | stdio JSON-RPC：发现→前缀隔离注册→只读映射→每请求超时 | 外部工具重名/写型混入/桥挂死 |
+| 计划检查点 | `plan.py` | goal/steps/pass_criteria 持久化；恢复后先补未过验证 | 压缩/恢复后丢子目标 |
+
+取消语义（宪法三）：Python 线程不可安全强杀，取消 = 令牌请求 + 三处检查点（下一步前/工具启动前/流式中）；已启动的操作记录结果后收尾，未启动的补 `[cancelled]` 占位保住协议配对。子代理并行（`subagent.run_parallel_readonly`）只放开 viewer 只读调查；流式（`llm.stream`）半截工具参数绝不执行。
+
+维修业务层（CarAgent 特有）：`repair.py`（角色提示 + 8 工具 + 完备性/安全判定）· `workorder.py`（车辆/工单/状态机/复核队列/案例库）· `manuals.py`（车系/年款/动力适配检索 + 版本页码引用）· `reportimport.py`（诊断仪 CSV/JSON 导入 + 附件保留）· `deliverables.py`（技师版证据链/车主版双报告）。宪法四：猜测不回流——只有"证实原因 + 复测结果"经确认才结单进案例库。

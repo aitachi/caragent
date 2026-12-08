@@ -111,18 +111,41 @@ class ToolRuntime:
         return None
 
     def execute(self, name: str, args: dict) -> str:
+        return self.execute_ex(name, args).render()
+
+    def execute_ex(self, name: str, args: dict):
+        """结构化执行：返回 results.ToolResult（含状态/错误码/可重试/产物引用）。
+
+        handler 可返回 str（走旧协议文本→classify 适配）或 ToolResult（新契约）。
+        """
+        from .results import ToolResult
+        t0 = time.time()
         error = self.validate(name, args)
         if error:
-            return error
+            return ToolResult(status="invalid", error_code="invalid_args",
+                              text=error, tool=name, elapsed=time.time() - t0)
         spec = self.registry[name]
         token = _active_runtime.set(self)
         try:
-            result = spec["handler"](**args)
+            out = spec["handler"](**args)
         except Exception as e:
-            return f"error: {type(e).__name__}: {e}"
+            return ToolResult(status="error", error_code="exec_error",
+                              text=f"error: {type(e).__name__}: {e}",
+                              tool=name, elapsed=time.time() - t0)
         finally:
             _active_runtime.reset(token)
-        return _govern(str(result), name, self)
+        if isinstance(out, ToolResult):
+            out.tool = name or out.tool
+            if out.elapsed <= 0:
+                out.elapsed = time.time() - t0
+            if len(out.text) > RESULT_LIMIT:
+                out.text = _govern(out.text, name, self)
+                out.artifact = _artifact_of(out.text) or out.artifact
+            return out
+        text = _govern(str(out), name, self)
+        return ToolResult.classify(text, tool=name,
+                                   elapsed=time.time() - t0,
+                                   readonly=bool(spec["readonly"]))
 
 
 def _default() -> ToolRuntime:
@@ -179,6 +202,12 @@ def _govern(result: str, name: str, runtime: ToolRuntime | None = None) -> str:
         f.write(result)
     return (result[:PREVIEW_LEN]
             + f"\n\n...[输出共 {len(result)} 字符，已截断；全量已落盘: {fpath}]")
+
+
+def _artifact_of(text: str) -> str | None:
+    from .results import _ARTIFACT_RE
+    m = _ARTIFACT_RE.search(text)
+    return m.group(1) if m else None
 
 
 def execute(name: str, args: dict) -> str:

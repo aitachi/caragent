@@ -7,6 +7,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 import threading
 import unittest
 from unittest import mock
@@ -69,12 +70,14 @@ class TestTools(TmpDirCase):
         self.sandbox = Sandbox(self.workdir, mode="yolo")
         tools.bind(sandbox=self.sandbox)
 
-    def test_registry_has_eleven_tools(self):
-        self.assertEqual(set(tools.REGISTRY), {
-            "read_file", "list_dir", "grep", "glob", "write_file",
-            "edit_file", "bash", "skill_view", "save_lesson", "delegate_task",
-            "memory_search"})
-        self.assertEqual(len(tools.schemas_for_llm()), 11)
+    def test_registry_has_builtin_tools(self):
+        import miniagent.repair  # noqa: F401  维修工具随包注册
+        base = {"read_file", "list_dir", "grep", "glob", "write_file",
+                "edit_file", "bash", "skill_view", "save_lesson", "delegate_task",
+                "memory_search"}
+        repair = set(miniagent.repair.REPAIR_TOOLS)
+        self.assertEqual(set(tools.REGISTRY), base | repair)
+        self.assertEqual(len(tools.schemas_for_llm()), 19)
 
     def test_validation_missing_and_type(self):
         r = tools.execute("write_file", {"path": "a.txt"})
@@ -971,7 +974,321 @@ class TestSurfacesAndLLM(TmpDirCase):
         self.assertEqual(result["result"], "web-ok")
         self.assertEqual(len(created), 1)
         self.assertEqual(os.path.commonpath([created[0], self.workdir]), self.workdir)
-        self.assertIn("fetch('/api/query'", web.FORM)
+        self.assertIn("fetch('/api/run'", web.FORM)
+
+
+# ---------------- H01/H03/H04：运行状态 / 取消 / 身份 / 工具结果契约 ----------------
+
+from miniagent import identity, results as _results, runstate  # noqa: E402
+
+
+class TestRunState(unittest.TestCase):
+    def test_cancel_token_request_and_reason(self):
+        tok = runstate.CancelToken()
+        self.assertFalse(tok.requested)
+        tok.request("user")
+        self.assertTrue(tok.requested)
+        self.assertEqual(tok.reason, "user")
+        self.assertRaises(runstate.CancelledError, tok.check, "where")
+
+    def test_cancel_token_deadline(self):
+        tok = runstate.CancelToken(deadline_s=0.05)
+        self.assertFalse(tok.requested)
+        time.sleep(0.08)
+        self.assertTrue(tok.requested)
+        self.assertEqual(tok.reason, "deadline")
+
+    def test_status_mapping(self):
+        self.assertEqual(runstate.status_after_cancel("running"), runstate.CANCELLED)
+        self.assertEqual(runstate.status_after_cancel("error"), runstate.ERROR)
+
+
+class TestToolResultContract(unittest.TestCase):
+    def test_classify_four_kinds(self):
+        nf = _results.ToolResult.classify("error: 文件 no such 不存在")
+        self.assertEqual((nf.status, nf.error_code, nf.label),
+                         (_results.ERROR, _results.E_NOT_FOUND, "查无资料"))
+        dn = _results.ToolResult.classify("permission denied: ask 模式默认拒绝")
+        self.assertEqual((dn.status, dn.error_code, dn.label),
+                         (_results.DENIED, _results.E_PERMISSION, "权限拒绝"))
+        iv = _results.ToolResult.classify("error: 缺少必填参数 'path'")
+        self.assertEqual((iv.status, iv.error_code, iv.label),
+                         (_results.ERROR, _results.E_INVALID_ARGS, "参数错误"))
+        to = _results.ToolResult.classify("out\n[error: 命令超时 120s 被杀]")
+        self.assertEqual((to.status, to.error_code, to.label),
+                         (_results.ERROR, _results.E_TIMEOUT, "服务超时"))
+
+    def test_retry_ruling(self):
+        ro = _results.ToolResult.classify("…[error: 命令超时 120s 被杀]", readonly=True)
+        self.assertTrue(ro.may_retry)          # 超时 + 只读可重放 → 允许重试
+        wr = _results.ToolResult.classify("…[error: 命令超时 120s 被杀]", readonly=False)
+        self.assertFalse(wr.may_retry)         # 写操作不可安全重放 → 拒绝重试
+        nf = _results.ToolResult.classify("error: no such file", readonly=True)
+        self.assertFalse(nf.may_retry)         # 查无资料重试无意义
+
+    def test_str_subclass_compat_and_artifact(self):
+        r = _results.ToolResult.classify(
+            "前 2000 字…\n\n...[输出共 99000 字符，已截断；全量已落盘: /tmp/x.txt]")
+        self.assertIsInstance(r, str)
+        self.assertTrue(r.startswith("前 2000"))
+        self.assertEqual(r.artifact, "/tmp/x.txt")
+        ok = _results.ToolResult("已写入 a.py")
+        self.assertTrue(ok.ok and ok + "!" == "已写入 a.py!")
+        d = ok.to_dict()
+        self.assertEqual(d["status"], "ok")
+
+
+class TestIdentity(TmpDirCase):
+    def test_parse_users_and_roles(self):
+        users = identity.parse_users("alice:t1:admin;bob:t2:viewer")
+        self.assertTrue(users["t1"].can_write())
+        self.assertFalse(users["t2"].can_write())
+
+    def test_policy_denies_write_for_viewer(self):
+        calls = []
+        viewer = identity.User("bob", ("viewer",))
+        policy = identity.ToolPolicy(viewer, on_deny=lambda u, t, r: calls.append((u, t)))
+        self.assertEqual(policy.allows("read_file", True)[0], True)
+        ok, reason = policy.allows("write_file", False)
+        self.assertFalse(ok)
+        self.assertIn("permission denied", reason)
+        self.assertEqual(calls, [("bob", "write_file")])   # 拒绝留痕
+
+    def test_audit_log_tail_scoped_by_user(self):
+        path = os.path.join(self.workdir, "audit.jsonl")
+        log = identity.AuditLog(path)
+        log.append("run_start", user="alice", run_id="r1")
+        log.append("run_start", user="bob", run_id="r2")
+        self.assertEqual(len(log.tail(limit=10, user="bob")), 1)
+        self.assertEqual(log.tail(limit=10, user="bob")[0]["run_id"], "r2")
+        self.assertEqual(len(log.tail(limit=10, user="local")), 2)  # local 全见
+
+    def test_resolve_user_local_mode(self):
+        self.assertTrue(identity.resolve_user(None, {}).is_local)
+
+
+class TestLoopCancellation(TmpDirCase):
+    def _agent(self, llm, **kw):
+        return Agent(self.workdir, llm=llm, **kw)
+
+    def test_cancel_before_any_step(self):
+        llm = FakeLLM([text_resp("不应被调用")])
+        agent = self._agent(llm)
+        tok = runstate.CancelToken()
+        tok.request("user")
+        out = agent.run("做点事", cancel=tok)
+        self.assertIn("[已取消]", out)
+        self.assertEqual(llm.calls, [])    # 未发起任何模型调用
+        events = [e["type"] for e in agent.transcript.resume()]
+        self.assertIn("run_cancelled", events)
+
+    def test_cancel_mid_tool_batch_records_started_and_skips_rest(self):
+        llm = FakeLLM([tc_resp([make_tc("t1", "save_lesson", {"text": "第一条"}),
+                                make_tc("t2", "save_lesson", {"text": "第二条"})]),
+                       text_resp("不应到达")])
+        tok = runstate.CancelToken()
+
+        def after(payload):
+            if payload.get("structured", {}).get("tool") == "save_lesson":
+                tok.request("user")   # 第一个工具完成后请求取消
+        agent = self._agent(llm, on_event={"after_tool": after})
+        out = agent.run("记两条教训", cancel=tok)
+        self.assertIn("[已取消]", out)
+        self.assertEqual(len(llm.calls), 1)   # 取消后没有再发起第二次模型调用
+        msgs = agent.transcript.reconstruct_messages()
+        tool_msgs = [m for m in msgs if m.get("role") == "tool"]
+        self.assertEqual(len(tool_msgs), 2)              # 协议配对完整
+        self.assertNotIn("[cancelled]", tool_msgs[0]["content"])   # 已启动的记录结果
+        self.assertIn("[cancelled]", tool_msgs[1]["content"])      # 未启动的补占位
+        events = [e for e in agent.transcript.resume() if e["type"] == "run_cancelled"]
+        self.assertEqual(events[0]["phase"], "in_tool_batch")
+
+    def test_cancel_before_next_step_after_round(self):
+        llm = FakeLLM([tc_resp([make_tc("t1", "memory_search", {"keyword": "x"})]),
+                       text_resp("不应到达")])
+        tok = runstate.CancelToken()
+        agent = self._agent(llm, on_event={"after_tool": lambda p: tok.request("user")})
+        out = agent.run("搜一下", cancel=tok)
+        self.assertIn("[已取消]", out)          # 第一步工具完成后、下一步前取消
+        self.assertEqual(len(llm.calls), 1)     # 没有发起第二次模型调用
+        # 再跑一轮新 turn：入口即取消
+        out2 = agent.run("继续", cancel=tok)
+        self.assertIn("[已取消]", out2)
+
+    def test_tool_policy_blocks_write_for_viewer(self):
+        llm = FakeLLM([tc_resp([make_tc("t1", "write_file",
+                                         {"path": "x.txt", "content": "hi"})]),
+                       text_resp("好的")])
+        agent = self._agent(llm, tool_policy=identity.ToolPolicy(
+            identity.User("bob", ("viewer",))))
+        agent.run("写文件", cancel=None)
+        msgs = agent.transcript.reconstruct_messages()
+        tool_msg = [m for m in msgs if m.get("role") == "tool"][0]
+        self.assertIn("permission denied", tool_msg["content"])
+        self.assertFalse(os.path.exists(os.path.join(self.workdir, "x.txt")))
+
+
+
+
+# ---------------- C01–C04：维修角色 / 工单 / 手册 / 诊断追问 ----------------
+
+import miniagent.repair as _repair  # noqa: E402
+from miniagent import identity as _identity  # noqa: E402
+from miniagent import workorder as _wo  # noqa: E402
+from miniagent.manuals import ManualLibrary  # noqa: E402
+
+
+class TestRepairBusiness(TmpDirCase):
+    def setUp(self):
+        super().setUp()
+        self.sandbox = Sandbox(self.workdir, mode="auto")
+        tools.bind(sandbox=self.sandbox)
+        self.store = _wo.WorkOrderStore(self.workdir)
+
+    def _order(self, **kw):
+        fields = {"vehicle_id": "V001", "model": "A200", "year": 2021,
+                  "powertrain": "1.5T",
+                  "customer_desc": "冷车启动抖动，刹车偶尔发软"}
+        fields.update(kw)
+        return self.store.create_work_order(fields)
+
+    def test_workorder_lifecycle_and_transition_guard(self):
+        o = self._order()
+        self.assertEqual(o["status"], _wo.STATUS_OPEN)
+        self.store.add_measurement(o["id"], "燃油压力", "320", "kPa", "偏低")
+        self.assertEqual(self.store.get(o["id"])["status"], _wo.STATUS_IN_PROGRESS)
+        self.store.set_status(o["id"], _wo.STATUS_PENDING_REVIEW, reason="涉及制动")
+        self.assertEqual(len(self.store.review_queue()), 1)
+        with self.assertRaises(_wo.WorkOrderError):
+            self.store.set_status(o["id"], _wo.STATUS_OPEN)   # 终态方向不可回退
+
+    def test_completeness_and_safety_review(self):
+        o = self._order()
+        self.store.add_measurement(o["id"], "燃油压力", "320", "kPa", "偏低")
+        self.store.update(o["id"], {"dtcs": ["P0171"]})
+        missing = _repair.check_completeness(self.store.get(o["id"]))
+        labels = [label for _, label in missing]
+        self.assertTrue(any("故障发生条件" in x for x in labels))
+        self.assertTrue(any("候选原因" in x for x in labels))
+        review, reason = _repair.needs_review(self.store.get(o["id"]))
+        self.assertTrue(review)                       # 命中「刹车」安全关键词
+        self.assertIn("复核", reason)
+        nxt = _repair.suggest_next_check(self.store.get(o["id"]))
+        self.assertIn("追问建议", nxt)
+        # 车型年款缺失 → 最优先补齐
+        o2 = self._order(model="", year=None)
+        self.assertEqual(_repair.check_completeness(o2)[0][0], "vehicle")
+
+    def test_manuals_year_discrimination_and_citation(self):
+        lib = ManualLibrary(workdir=self.workdir)
+        r21 = lib.search("P0171 过稀", model="A200", year=2021)
+        r24 = lib.search("P0171 过稀", model="A200", year=2024, powertrain="2.0HEV")
+        self.assertTrue(r21 and all("v2021-Rev.B" in x["citation"] for x in r21))
+        self.assertTrue(r24 and all("v2024-Rev.C" in x["citation"] for x in r24))
+        self.assertIn("(p.", r21[0]["citation"])        # 引用带页码
+        self.assertTrue(all("A200" not in x["citation"]
+                            for x in lib.search("制动", model="B300", year=2022)))
+
+    def test_repair_tools_via_registry(self):
+        o = self._order()
+        r = tools.execute("query_workorder", {"workorder_id": o["id"]})
+        self.assertIn('"status"', r)
+        r = tools.execute("search_manuals",
+                          {"query": "冷启动 抖动", "model": "A200", "year": 2021})
+        self.assertIn("v2021-Rev.B", r)
+        self.assertIn("(p.4-08)", r)
+        r = tools.execute("suggest_next_check", {"workorder_id": o["id"]})
+        self.assertIn("追问建议", r)
+        r = tools.execute("record_test_result",
+                          {"workorder_id": o["id"], "item": "长时燃油修正",
+                           "value": "+18", "unit": "%", "conclusion": "过稀成立"})
+        self.assertIn("已记录", r)
+        self.assertEqual(len(self.store.get(o["id"])["measurements"]), 1)
+        r = tools.execute("query_workorder", {"workorder_id": "WO-DEADBEEF"})
+        self.assertTrue(r.startswith("error:"))
+
+    def test_viewer_cannot_record_measurement(self):
+        o = self._order()
+        llm = FakeLLM([tc_resp([make_tc("t1", "record_test_result",
+                                         {"workorder_id": o["id"], "item": "x",
+                                          "value": "1"})]),
+                       text_resp("好的")])
+        agent = Agent(self.workdir, llm=llm, system_prompt=_repair.REPAIR_PROMPT,
+                      tool_policy=_identity.ToolPolicy(
+                          _identity.User("bob", ("viewer",))))
+        agent.run("记录一项检测结果")
+        msgs = agent.transcript.reconstruct_messages()
+        tool_msg = [m for m in msgs if m.get("role") == "tool"][0]
+        self.assertIn("permission denied", tool_msg["content"])
+        self.assertEqual(self.store.get(o["id"])["measurements"], [])
+
+    def test_close_requires_verified_cause_and_case_flow(self):
+        o = self._order()
+        r = tools.execute("close_workorder",
+                          {"workorder_id": o["id"], "verified_cause": "",
+                           "retest_result": "", "confirmed_by": "李工"})
+        self.assertTrue(r.startswith("error:"))        # 猜测不得结单回流
+        r = tools.execute("close_workorder",
+                          {"workorder_id": o["id"],
+                           "verified_cause": "燃油泵压力不足",
+                           "repair_actions": "更换燃油泵总成",
+                           "retest_result": "怠速 400kPa，路试正常",
+                           "confirmed_by": "李工"})
+        self.assertIn("已结单", r)
+        cases = self.store.search_cases("燃油泵")
+        self.assertEqual(len(cases), 1)
+        self.assertEqual(cases[0]["from_workorder"], o["id"])
+
+    def test_import_diag_report_csv_and_json(self):
+        import shutil as _sh
+        o = self._order()
+        for fn in ("diag_report_sample.csv", "diag_report_sample.json"):
+            src = os.path.join(PROJECT_ROOT, "docs", "samples", fn)
+            _sh.copy(src, os.path.join(self.workdir, fn))
+        r = tools.execute("import_diag_report",
+                          {"path": "diag_report_sample.csv",
+                           "workorder_id": o["id"], "confirmed_by": "张工"})
+        self.assertIn("3 个故障码", r)
+        order = self.store.get(o["id"])
+        self.assertIn("P0171", order["dtcs"])
+        self.assertIn("P0300", order["dtcs"])
+        self.assertTrue(os.path.isdir(os.path.join(self.workdir, "attachments")))
+        r = tools.execute("import_diag_report",
+                          {"path": "diag_report_sample.json",
+                           "workorder_id": o["id"], "confirmed_by": "张工"})
+        self.assertIn("3 条数据流", r)
+        order = self.store.get(o["id"])
+        self.assertEqual(order["dtcs"].count("P0171"), 1)   # 合并去重
+        names = [m["item"] for m in order["measurements"]]
+        self.assertIn("长时燃油修正", names)
+        self.assertIn("燃油压力(怠速)", names)
+        self.assertEqual(order["status"], _wo.STATUS_IN_PROGRESS)
+        r = tools.execute("import_diag_report",
+                          {"path": "不存在.csv", "workorder_id": o["id"]})
+        self.assertTrue(r.startswith("error:"))
+
+    def test_generate_reports_technician_and_owner(self):
+        from miniagent import deliverables as _dl
+        o = self._order()
+        s = self.store
+        s.add_measurement(o["id"], "燃油压力", "322", "kPa", "低于标准",
+                          by="张工")
+        s.update(o["id"], {"dtcs": ["P0171"]})
+        r = tools.execute("generate_reports", {"workorder_id": o["id"]})
+        self.assertIn("技师版", r)
+        tech_path = os.path.join(self.workdir, "deliverables",
+                                 f"{o['id']}-technician.md")
+        owner_path = tech_path.replace("technician", "owner")
+        with open(tech_path, encoding="utf-8") as f:
+            tech = f.read()
+        with open(owner_path, encoding="utf-8") as f:
+            owner = f.read()
+        self.assertIn("燃油压力 = 322 kPa", tech)      # 技师版保留检测值与操作人
+        self.assertIn("张工", tech)
+        self.assertIn("P0171", tech)
+        self.assertIn("仍待确认的事项", owner)          # 车主版不隐藏待确认
+        self.assertIn("已发现的问题", owner)
+        self.assertNotIn("missing_fields", owner)      # 车主版不露内部字段名
 
 
 if __name__ == "__main__":

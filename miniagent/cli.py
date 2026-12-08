@@ -31,6 +31,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--task", help="一次性任务模式：跑完即退出")
     p.add_argument("--permission", choices=["ask", "auto", "yolo"],
                    help="权限模式（默认 env MINIAGENT_PERMISSION 或 auto）")
+    p.add_argument("--role", choices=["repair", "general"],
+                   default=os.environ.get("MINIAGENT_ROLE", "repair"),
+                   help="角色：repair=维修顾问（默认，含工单/手册工具），general=通用编码")
     p.add_argument("--resume", help="重放指定 transcript JSONL 继续会话")
     p.add_argument("--cleanup-days", type=int, metavar="N",
                    help="清理 N 天前的旧会话 transcript 后退出")
@@ -60,8 +63,14 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     ask_fn = _make_ask_fn() if args.permission == "ask" else None
+    system_prompt = None
+    if args.role == "repair":
+        from .repair import REPAIR_PROMPT
+        system_prompt = REPAIR_PROMPT
+    from .telemetry import TaskLedger
     agent = Agent(args.workdir, permission_mode=args.permission,
-                  ask_fn=ask_fn, transcript_path=args.resume)
+                  ask_fn=ask_fn, transcript_path=args.resume,
+                  system_prompt=system_prompt, ledger=TaskLedger())
 
     if args.task is not None:
         # 一次性模式
@@ -71,6 +80,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"任务失败: {e}", file=sys.stderr)
             return 1
         print(result)
+        if agent.ledger is not None:
+            print(f"\n[H05 任务账本] {agent.ledger.summary_text()}")
         return 0
 
     # 交互模式

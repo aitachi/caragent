@@ -14,6 +14,8 @@ import time
 
 import requests
 
+from .runstate import CancelledError as _CancelledError  # noqa: N813
+
 DEFAULT_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 DEFAULT_MODEL = "qwen3.7-max"
 TIMEOUT = 300
@@ -32,6 +34,97 @@ class LLM:
                          or DEFAULT_BASE_URL).rstrip("/")
         self.model = model or os.environ.get("MINIAGENT_MODEL") or DEFAULT_MODEL
         self._session = requests.Session()
+
+    def stream(self, messages: list[dict], tools: list[dict] | None = None,
+               on_delta=None, cancel=None) -> dict:
+        """SSE 流式 chat：文本增量经 on_delta 回调；返回与 chat 同构的规范化 dict。
+
+        - 工具参数按 index 拼装，只有完整收齐且可 JSON 解析才进入 tool_calls
+          （未收齐的半截参数绝不执行，M02 验收点）；
+        - cancel（CancelToken）在流中被请求 → 立即断流并抛 runstate.CancelledError
+          （在途 LLM 调用可中断，H01 的流式强化）；
+        - provider 不支持流式/任何 HTTP 错误 → 降级回非流式 chat()。
+        """
+        if not self.api_key:
+            raise LLMError("MINIAGENT_API_KEY 未设置")
+        body: dict = {"model": self.model, "messages": messages,
+                      "enable_thinking": False, "stream": True}
+        if tools:
+            body["tools"] = tools
+        url = self.base_url + "/chat/completions"
+        headers = {"Authorization": f"Bearer {self.api_key}",
+                   "Content-Type": "application/json"}
+        try:
+            resp = self._session.post(url, json=body, headers=headers,
+                                      timeout=TIMEOUT, stream=True)
+        except (requests.exceptions.Timeout,
+                requests.exceptions.ConnectionError):
+            return self.chat(messages, tools)
+        if resp.status_code >= 400:
+            resp.close()
+            return self.chat(messages, tools)
+
+        content_parts: list[str] = []
+        tool_frags: dict[int, dict] = {}
+        finish_reason = ""
+        usage: dict = {}
+        try:
+            for raw in resp.iter_lines(decode_unicode=True):
+                if cancel is not None and cancel.requested:
+                    raise _CancelledError("stream-abort: 取消在流中生效")
+                if not raw or not raw.startswith("data:"):
+                    continue
+                data = raw[5:].strip()
+                if data == "[DONE]":
+                    break
+                try:
+                    chunk = json.loads(data)
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(chunk.get("usage"), dict) and chunk["usage"]:
+                    usage = chunk["usage"]
+                choices = chunk.get("choices") or [{}]
+                choice = choices[0]
+                delta = choice.get("delta") or {}
+                piece = delta.get("content") or ""
+                if piece:
+                    content_parts.append(piece)
+                    if on_delta:
+                        try:
+                            on_delta(piece)
+                        except Exception:
+                            pass
+                for tc in delta.get("tool_calls") or []:
+                    idx = int(tc.get("index") or 0)
+                    frag = tool_frags.setdefault(idx, {"id": "", "name": "",
+                                                       "args": ""})
+                    if tc.get("id"):
+                        frag["id"] = tc["id"]
+                    fn = tc.get("function") or {}
+                    frag["name"] += fn.get("name") or ""
+                    frag["args"] += fn.get("arguments") or ""
+                if choice.get("finish_reason"):
+                    finish_reason = choice["finish_reason"]
+        except _CancelledError:
+            raise CancelledError("stream-abort: 用户取消在流中生效")
+        finally:
+            resp.close()
+
+        tool_calls = []
+        for idx in sorted(tool_frags):
+            frag = tool_frags[idx]
+            entry = {"id": frag["id"] or f"stream-{idx}", "name": frag["name"]}
+            try:
+                entry["arguments"] = json.loads(frag["args"]) if frag["args"] else {}
+            except (json.JSONDecodeError, TypeError):
+                # 半截参数：标记错误，绝不执行（loop 会作为工具错误回填）
+                entry["arguments"] = {}
+                entry["error"] = (f"流式参数未收齐/解析失败: "
+                                  f"{frag['args'][:200]}")
+            tool_calls.append(entry)
+        return {"content": "".join(content_parts), "tool_calls": tool_calls,
+                "finish_reason": finish_reason or "stop",
+                "usage": usage, "streamed": True}
 
     def chat(self, messages: list[dict], tools: list[dict] | None = None) -> dict:
         """返回规范化 dict：{content, tool_calls[{id,name,arguments}], finish_reason, usage}。"""

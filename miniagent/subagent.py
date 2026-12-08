@@ -22,17 +22,105 @@ DISTILL_LIMIT = 10_000
 AGENT_FACTORY = None
 
 
-def run_subagent(task: str, workdir: str, permission_mode: str | None = None) -> str:
-    """派生一个隔离子代理执行任务，只回传最终文本（distill）。"""
+def run_subagent(task: str, workdir: str, permission_mode: str | None = None,
+                 ledger=None) -> str:
+    """派生一个隔离子代理执行任务，只回传最终文本（distill）。
+
+    H05：ledger 不显式给时回卷当前任务账本（ContextVar）——子代理用量
+    计入父任务同一预算；上下文/步数仍然隔离。
+    """
+    from . import telemetry as _telemetry
     factory = AGENT_FACTORY
     if factory is None:
         from .loop import Agent  # 延迟导入，避免 tools → loop 循环依赖
         factory = Agent
 
-    child = factory(workdir, permission_mode=permission_mode)
+    ledger = ledger if ledger is not None else _telemetry.current_ledger()
+    try:
+        child = factory(workdir, permission_mode=permission_mode,
+                        ledger=ledger, ledger_source="subagent")
+    except TypeError:   # 测试注入的旧签名工厂
+        child = factory(workdir, permission_mode=permission_mode)
+    if ledger is not None:
+        ledger.record("subagent_start", detail=task[:120])
     # 独立预算（kimi 子代理默认 50 的最小对应物），不侵蚀父代理步数
     child.max_steps = int(os.environ.get("MINIAGENT_SUBAGENT_MAX_STEPS", "30"))
     result = child.run(task)
     if len(result) > DISTILL_LIMIT:
         result = result[:DISTILL_LIMIT] + "\n...[子代理报告已截断]"
     return result
+
+
+# ---- M05：受限并行子代理（只读调查） ----
+
+PARALLEL_LIMIT = 3
+PARALLEL_REPORT_LIMIT = 4_000
+
+
+def run_parallel_readonly(tasks: list[str], workdir: str,
+                          permission_mode: str | None = None,
+                          max_workers: int = PARALLEL_LIMIT) -> list[str]:
+    """并行运行**只读调查**子任务：每个子代理强制 viewer 工具策略（禁止一切
+    写工具），独立上下文与步数，报告截断回传；用量回卷当前任务账本。
+
+    边界（有意）：不做独立工作区与写入合并——并行写入的冲突与预算归属
+    是下一级演化；本版只放开只读探索。
+    """
+    from concurrent.futures import ThreadPoolExecutor
+    from .identity import ToolPolicy, User
+    from . import telemetry as _t
+
+    ledger = _t.current_ledger()
+    viewer = User("parallel-probe", ("viewer",))
+    policy = ToolPolicy(viewer)
+    factory = AGENT_FACTORY
+    if factory is None:
+        from .loop import Agent
+        factory = Agent
+
+    def one(task: str) -> str:
+        try:
+            child = factory(workdir, permission_mode=permission_mode or "auto",
+                            tool_policy=policy,
+                            ledger=ledger, ledger_source="subagent")
+        except TypeError:
+            child = factory(workdir, permission_mode=permission_mode)
+        if ledger is not None:
+            ledger.record("subagent_start", source="subagent",
+                          detail=f"[parallel] {task[:100]}")
+        child.max_steps = int(os.environ.get("MINIAGENT_SUBAGENT_MAX_STEPS", "30"))
+        prompt = ("[只读调查任务] 不得修改任何文件；只使用只读工具收集信息，"
+                  "输出简明调查报告。\n" + task)
+        result = child.run(prompt)
+        if len(result) > PARALLEL_REPORT_LIMIT:
+            result = result[:PARALLEL_REPORT_LIMIT] + "\n...[并行报告已截断]"
+        return result
+
+    tasks = [t for t in tasks if str(t).strip()][:10]   # 上限 10 防失控
+    with ThreadPoolExecutor(max_workers=max(1, max_workers)) as ex:
+        return list(ex.map(one, tasks))
+
+
+def register_parallel() -> str:
+    """注册 delegate_parallel 工具（宿主显式调用，核心注册表默认不变）。"""
+    from .tools import tool
+
+    @tool("delegate_parallel", "并行派生多个只读调查子代理（禁止写操作），"
+                               "适合分别梳理调用方/现有测试等独立调查。", {
+        "type": "object",
+        "properties": {
+            "tasks": {"type": "string", "description": "子任务列表，分号分隔"},
+        },
+        "required": ["tasks"],
+    }, readonly=True)
+    def delegate_parallel(tasks: str) -> str:
+        parts = [t for t in str(tasks).split("；") if t.strip()]
+        reports = run_parallel_readonly(parts, _cwd_workdir())
+        head = [f"[调查 {i+1}] {parts[i]}" for i in range(len(parts))]
+        return "\n".join(f"{h}\n{r}" for h, r in zip(head, reports))
+
+    def _cwd_workdir() -> str:
+        from .tools import _workdir
+        return _workdir()
+
+    return "delegate_parallel"

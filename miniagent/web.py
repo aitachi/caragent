@@ -1,13 +1,17 @@
 """Web 表面层（教程 Ch.8：CLI / ACP 之外的第三种表面）。
 
-GET  /                 查询表单页（对话 + 实时日志面板）
-POST /api/query        {"text": "..."} → 在线运行 agent，返回结果/工具轨迹/用量账本
-POST /api/run          {"text": "..."} → 启动带日志任务，返回 {"run_id"}
-GET  /api/stream/<id>  SSE 实时事件流（llm/tool/usage/耗时）
-GET  /api/run/<id>     任务最终状态 JSON
+GET  /                  查询表单页（对话 + 实时日志面板）
+POST /api/query         {"text": "..."} → 在线运行 agent，返回结果/工具轨迹/用量账本
+POST /api/run           {"text": ..., "session_id": ...} → 启动带日志任务，返回 {"run_id"}
+GET  /api/stream/<id>   SSE 实时事件流（llm/tool/usage/耗时；?t= 令牌鉴权）
+GET  /api/run/<id>      任务最终状态 JSON
+POST /api/cancel/<id>   请求取消（协作式：当前操作收尾后生效）
+GET  /api/audit         审计尾部（仅本地/管理员）
 
 安全边界：并发闸（默认 1，防 API 限速雪崩）+ 输入长度护栏（loop 层已有 20 万字符）
 + 每次请求独立 workdir + 后台 key 只走环境变量（绝不进页面/响应）。
+H01：取消令牌贯穿 Agent；H03：MINIAGENT_WEB_USERS 启用后按角色限工具、
+会话与运行按用户归属，越权访问拒绝并落审计；H04：工具事件携带结构化状态。
 """
 from __future__ import annotations
 
@@ -21,8 +25,22 @@ import threading
 import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit, parse_qs
 
+from . import identity as _identity
 from .loop import Agent
+from .runstate import CancelToken
+from .store import Store
+from .telemetry import TaskLedger
+
+# C01：默认维修角色（通用编码角色可用 MINIAGENT_ROLE=general 切换）。
+# import 即注册维修工具到全局 REGISTRY；Agent 创建时冻结快照。
+_ROLE = os.environ.get("MINIAGENT_ROLE", "repair")
+if _ROLE != "general":
+    from .repair import REPAIR_PROMPT as _ROLE_PROMPT
+    import miniagent.repair as _repair  # noqa: F401  注册工具
+else:
+    _ROLE_PROMPT = None
 
 MAX_CONCURRENT = int(os.environ.get("MINIAGENT_WEB_CONCURRENCY", "1"))
 TASK_TIMEOUT = int(os.environ.get("MINIAGENT_WEB_TIMEOUT", "600"))
@@ -31,15 +49,19 @@ WEB_ROOT = os.environ.get("MINIAGENT_WEB_ROOT",
 
 _sem = threading.Semaphore(MAX_CONCURRENT)
 
+_USERS = _identity.parse_users(os.environ.get("MINIAGENT_WEB_USERS", ""))
+_AUDIT = _identity.AuditLog(os.path.join(WEB_ROOT, "audit.jsonl"))
+_STORE = Store(os.path.join(WEB_ROOT, "state.db"))
+
 # ---- 带日志任务注册表：run_id -> RunState ----
 # run 结果与事件日志全部落在内存 + 独立 workdir 的 transcript；页面刷新后可回捞。
 _RUNS: dict[str, "RunState"] = {}
 _RUNS_LOCK = threading.Lock()
 _RUNS_MAX = 50  # 防内存无界：最多保留最近 50 个已完成任务
 
-# ---- 多轮会话注册表：session_id -> {"agent": Agent, "workdir": str} ----
+# ---- 多轮会话注册表：session_id -> {"agent": Agent, "workdir": str, "user": str} ----
 # 同一 session_id 的后续轮次复用同一 Agent 实例：消息列表连续（模型记得
-# 上文）、workdir 连续（上一轮创建的文件这一轮还在）。
+# 上文）、workdir 连续（上一轮创建的文件这一轮还在）。会话绑定创建者（H03）。
 _SESSIONS: dict[str, dict] = {}
 _SESSIONS_LOCK = threading.Lock()
 _SESSIONS_MAX = 20
@@ -56,18 +78,25 @@ class RunState:
     """一次后台任务的全部状态：事件队列(多消费者) + 终态。"""
 
     def __init__(self, run_id: str, workdir: str, text: str,
-                 session_id: str | None = None, turn: int = 1):
+                 session_id: str | None = None, turn: int = 1,
+                 user: str = "local",
+                 user_ref: "_identity.User | None" = None):
         self.run_id = run_id
         self.workdir = workdir
         self.text = text
         self.session_id = session_id or ""   # 非空=多轮复用会话
         self.turn = turn                     # 会话内第几轮
+        self.user = user                     # 归属用户（H03）
+        self.user_ref = user_ref             # User 对象（工具策略用）
+        self.cancel = CancelToken(deadline_s=float(
+            os.environ.get("MINIAGENT_WEB_RUN_DEADLINE", "0") or 0) or None)
         self.events: list[dict] = []          # 全量事件（回放用）
         self.subscribers: list[queue.Queue] = []  # SSE 订阅者
-        self.status = "pending"               # pending/running/done/error
+        self.status = "pending"   # pending/running/cancelling/done/error/cancelled
         self.result: str = ""
         self.error: str = ""
         self.usage: dict = {}
+        self.cost: dict = {}       # H05：用量/耗时分解（ledger.summary()）
         self.started = time.time()
         self.finished: float | None = None
         self._lock = threading.Lock()
@@ -98,6 +127,8 @@ class RunState:
 
     def finish(self, status: str, result: str = "", error: str = "",
                usage: dict | None = None) -> None:
+        if status == "done" and self.cancel.requested:
+            status = "cancelled"   # 取消先于正常完成判定时如实标注
         self.status = status
         self.result = result
         self.error = error
@@ -115,7 +146,9 @@ class RunState:
         return {"run_id": self.run_id, "status": self.status,
                 "text": self.text, "workdir": self.workdir,
                 "session_id": self.session_id, "turn": self.turn,
+                "user": self.user,
                 "usage": self.usage, "result": self.result, "error": self.error,
+                "cost": self.cost,
                 "elapsed": (round((self.finished or time.time()) - self.started, 2))}
 
 
@@ -150,6 +183,7 @@ def run_task_logged(run: RunState, session_id: str | None = None) -> None:
     """
     run.status = "running"
     step_counter = [0]   # 闭包可变：本轮工具调用序号（before/after 配对）
+    ledger = TaskLedger()   # H05：任务级预算与用量/耗时分解（子代理/压缩回卷）
 
     def ev_session_start(payload):
         run.publish({"type": "session_start", "ts": time.time(),
@@ -168,14 +202,27 @@ def run_task_logged(run: RunState, session_id: str | None = None) -> None:
 
     def ev_after_tool(payload):
         result = str(payload.get("result", ""))
-        run.publish({"type": "tool_end", "ts": time.time(),
-                     "step": step_counter[0],
-                     "tool": payload.get("tool", "?"),
-                     "ok": not (result.startswith("error:")
-                                or result.startswith("permission denied:")
-                                or result.startswith("blocked by hook:")),
-                     "result_preview": (result[:1500] + "…") if len(result) > 1500 else result,
-                     "result_len": len(result)})
+        st = payload.get("structured") or {}
+        ok = st.get("status", "ok") == "ok" if st else not (
+            result.startswith("error:")
+            or result.startswith("permission denied:")
+            or result.startswith("blocked by hook:"))
+        ev = {"type": "tool_end", "ts": time.time(),
+              "step": step_counter[0],
+              "tool": payload.get("tool", "?"),
+              "ok": ok,
+              "result_preview": (result[:1500] + "…") if len(result) > 1500 else result,
+              "result_len": len(result)}
+        if st:  # H04：结构化错误语义（界面四类 + 可重试 + 产物引用）
+            ev.update({"kind": st.get("label", ""),
+                       "error_code": st.get("error_code", ""),
+                       "retryable": bool(st.get("retryable")),
+                       "artifact": st.get("artifact", "")})
+        if ok and st and not st.get("replay_safe", True):
+            # H02：写操作登记核对队列（正常完成批量确认；中断/取消保持 open）
+            _STORE.record_write(run.run_id, session_id or "", run.workdir,
+                                payload.get("tool", "?"), payload.get("args") or {})
+        run.publish(ev)
 
     def ev_session_end(payload):
         run.publish({"type": "session_end", "ts": time.time(),
@@ -211,13 +258,23 @@ def run_task_logged(run: RunState, session_id: str | None = None) -> None:
                          "elapsed": round(time.time() - t, 2)})
             return resp
 
+    agent = None
     try:
-        # 多轮：同 session_id 复用 Agent 实例（消息列表连续 → 模型记得上文）
+        # 多轮：同 session_id 复用 Agent 实例（消息列表连续 → 模型记得上文）。
+        # H02：内存缓存未命中但 store 有会话（服务重启过）→ 用持久化 transcript
+        # 重建 Agent，续聊不丢上下文。
         agent = None
+        stored_transcript = ""
         if session_id:
             with _SESSIONS_LOCK:
                 entry = _SESSIONS.get(session_id)
                 agent = entry["agent"] if entry else None
+            if agent is None:
+                stored = _STORE.get_session(session_id)
+                if stored:
+                    stored_transcript = stored.get("transcript") or ""
+                    if not os.path.exists(stored_transcript):
+                        stored_transcript = ""
         if agent is not None:
             # 复用：换绑本轮 hook 与 LoggedLLM（事件发到本轮 run 的流），
             # 消息列表与 workdir 连续。注意必须换 llm —— 上一轮的 LoggedLLM
@@ -229,21 +286,28 @@ def run_task_logged(run: RunState, session_id: str | None = None) -> None:
                            ("session_end", ev_session_end)):
                 agent.hooks.on(ev, fn)
             agent.llm = LoggedLLM()
+            agent.ledger = ledger
         else:
             agent = Agent(run.workdir, permission_mode="auto", llm=LoggedLLM(),
+                          tool_policy=_identity.ToolPolicy(
+                              run.user_ref or _identity.LOCAL_USER),
+                          system_prompt=_ROLE_PROMPT,
+                          transcript_path=stored_transcript or None,
+                          ledger=ledger,
                           on_event={"session_start": ev_session_start,
                                     "before_tool": ev_before_tool,
                                     "after_tool": ev_after_tool,
                                     "session_end": ev_session_end})
 
-        result = agent.run(run.text)
+        result = agent.run(run.text, cancel=run.cancel)
         run.finish("done", result=result, usage=dict(agent.usage))
 
-        # 会话登记（首轮分配 sid；复用时刷新 LRU 位）
+        # 会话登记（首轮分配 sid；复用时刷新 LRU 位）；会话绑定创建者
         sid = session_id or uuid.uuid4().hex[:12]
         with _SESSIONS_LOCK:
             _SESSIONS.pop(sid, None)
-            _SESSIONS[sid] = {"agent": agent, "workdir": run.workdir}
+            _SESSIONS[sid] = {"agent": agent, "workdir": run.workdir,
+                              "user": run.user}
         run.session_id = sid
         run.publish({"type": "session_bound", "ts": time.time(),
                      "session_id": sid})
@@ -251,6 +315,21 @@ def run_task_logged(run: RunState, session_id: str | None = None) -> None:
     except Exception as e:
         run.finish("error", error=f"{type(e).__name__}: {e}")
     finally:
+        # H02：运行终态与会话映射落库（重启可恢复；写操作核对队列随终态处置）
+        try:
+            run.cost = ledger.summary()
+        except Exception:
+            pass
+        turn = run.turn
+        stored = _STORE.get_session(run.session_id) if run.session_id else None
+        _STORE.finish_run(run.run_id, run.status, run.result, run.error,
+                          run.usage)
+        if run.session_id:
+            _STORE.upsert_session(run.session_id, run.user, run.workdir,
+                                  agent.transcript.path if agent is not None else "",
+                                  max(turn, (stored or {}).get("turn", 0)))
+        _AUDIT.append("run_end", user=run.user, run_id=run.run_id,
+                      status=run.status, session_id=run.session_id)
         _trim_runs()
 
 
@@ -401,6 +480,8 @@ button.ghost.on{border-color:var(--green);color:var(--green)}
     <span>LLM <b id="h-calls">0</b></span>
     <span>工具 <b id="h-tools">0</b></span>
   </span>
+  <input id="uname" placeholder="用户名" title="共享部署时的用户名（本地模式可留空）" style="background:var(--code-bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:11.5px;width:90px">
+  <input id="utoken" placeholder="令牌" type="password" title="访问令牌" style="background:var(--code-bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:11.5px;width:90px">
   <button id="theme-toggle" class="icon-btn" title="切换亮/暗主题">🌙</button>
 </header>
 <div class="layout">
@@ -410,6 +491,7 @@ button.ghost.on{border-color:var(--green);color:var(--green)}
     <textarea id="t" placeholder="例如:创建 fib.py 实现斐波那契并写 unittest 跑通&#10;完成后继续追问:改成返回前 n 项列表（同会话记得上文与文件）"></textarea>
     <div class="row">
       <button id="go" onclick="run()">发送</button>
+      <button class="ghost" id="stopbtn" onclick="stopRun()" style="display:none">⏹ 停止</button>
       <button class="ghost" onclick="newSession()">⊕ 新会话</button>
       <button class="ghost" onclick="clearChat()">清空显示</button>
       <span class="status" id="status"><span class="dot"></span>空闲</span>
@@ -485,8 +567,17 @@ const chat=document.getElementById('chat'),status=document.getElementById('statu
 const views={stream:document.getElementById('v-stream'),timeline:document.getElementById('v-timeline'),
   stats:document.getElementById('v-stats'),raw:document.getElementById('v-raw')};
 const filters={tool:true,llm:true,other:true};
-let autoScroll=true,running=false,sessionId='',turn=0,timer=null,t0=null;
+let autoScroll=true,running=false,sessionId='',turn=0,timer=null,t0=null,curRunId=null;
 let events=[],llmCount=0,toolCount=0,toolUse={},promptTok=0,compTok=0;
+
+/* ---- 用户身份（H03）：localStorage 持久，随请求头发送；SSE 走查询参数 ---- */
+function auth(){try{return JSON.parse(localStorage.getItem('caragent-user')||'{}')}catch(_){return{}}}
+function persistAuth(){const a={u:$('uname').value.trim(),k:$('utoken').value.trim()};
+  try{localStorage.setItem('caragent-user',JSON.stringify(a))}catch(_){}}
+$('uname').addEventListener('change',persistAuth);$('utoken').addEventListener('change',persistAuth);
+(function(){const a=auth();if(a.u){$('uname').value=a.u;$('utoken').value=a.k||''}})();
+function headers(){const h={'Content-Type':'application/json'};const a=auth();
+  if(a.u)h['X-User']=a.u; if(a.k)h['X-Token']=a.k; return h}
 
 function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;')}
 function ts(t){const d=new Date((t||Date.now()/1000)*1000);return d.toTimeString().slice(0,8)}
@@ -554,8 +645,9 @@ function evNode(ev){
   else if(ev.type==='llm_error'){body=`<b>LLM 失败</b> <span class="ms">${ms(ev.elapsed)}</span>\\n<div class="detail">${esc(ev.error)}</div>`}
   else if(ev.type==='tool_start'){body=`<b>⚙ ${esc(ev.tool)}</b>\\n<div class="detail">${esc(ev.preview)}</div>`}
   else if(ev.type==='tool_end'){d.className='ev tool_end'+(ev.ok?'':' fail');
-    body=`<b>⚙ ${esc(ev.tool)} ${ev.ok?'✓':'✗'}</b> ${ev.result_len} 字符\\n${ev.result_preview?`<div class="out">${esc(ev.result_preview)}</div>`:''}`}
-  else if(ev.type==='session_end'){body=`<b>■ 本轮完成</b> ${ev.steps} 步`}
+    body=`<b>⚙ ${esc(ev.tool)} ${ev.ok?'✓':'✗'}</b>${(!ev.ok&&ev.kind)?` <span style="font-size:10.5px;color:var(--red);border:1px solid var(--err-line);border-radius:4px;padding:0 6px">${esc(ev.kind)}</span>`:''}${ev.retryable?' <span style="font-size:10.5px;color:var(--amber)">可重试</span>':''} ${ev.result_len} 字符\\n${ev.result_preview?`<div class="out">${esc(ev.result_preview)}</div>`:''}`}
+  else if(ev.type==='cancelling'){body=`<b>⏹ 已请求取消</b> 等待当前操作收尾（已启动的操作会记录结果）`}
+  else if(ev.type==='session_end'){body=`<b>■ 本轮完成</b> ${ev.steps} 步${ev.cancelled?' · 已取消':''}`}
   else if(ev.type==='session_bound'){body=`<b>⇄ 会话 ${ev.session_id} 已建立</b>（后续轮次复用）`}
   else if(ev.type==='end'){const u=ev.usage||{};
     body=`<b>■■ [${ev.status}] 结束</b> 本轮 ${ms(ev.elapsed)}\\n<div class="detail">累计 ↑${u.prompt_tokens||0} + ↓${u.completion_tokens||0} tok · LLM ${u.calls||0} 次</div>`}
@@ -644,8 +736,11 @@ function appendEv(ev){
     if(ev.status==='done'){setStatus('done','完成 · '+ms(ev.elapsed));
       addChat('assistant done',esc(ev.result||''),
         `↑${ev.usage.prompt_tokens||0}+↓${ev.usage.completion_tokens||0} tok · LLM ${ev.usage.calls||0} · 本轮 ${ms(ev.elapsed)}`)}
+    else if(ev.status==='cancelled'){setStatus('','已取消 · '+ms(ev.elapsed));
+      addChat('assistant',esc(ev.result||'（已取消）'),'任务已取消；已启动的操作结果均已记录')}
     else{setStatus('error','失败');addChat('err',esc(ev.error||'运行失败'));$('errtxt').textContent=ev.error||''}
-    running=false;const go=$('go');go.disabled=false;go.textContent='发送';
+    running=false;curRunId=null;$('stopbtn').style.display='none';
+    const go=$('go');go.disabled=false;go.textContent='发送';
     promptTok=ev.usage?.prompt_tokens??promptTok;compTok=ev.usage?.completion_tokens??compTok;
     llmCount=ev.usage?.calls??llmCount;renderFlow(4)}
   renderStats();
@@ -659,14 +754,21 @@ async function run(){
   setStatus('running','启动中…');renderFlow(0);
   try{
     const body={text:t};if(sessionId)body.session_id=sessionId;
-    const r=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const r=await fetch('/api/run',{method:'POST',headers:headers(),body:JSON.stringify(body)});
     const d=await r.json();
     if(!d.ok){addChat('err',esc(d.error||'启动失败'));setStatus('error','启动失败');running=false;btn.disabled=false;btn.textContent='发送';return}
-    const es=new EventSource('/api/stream/'+d.run_id);
+    curRunId=d.run_id;$('stopbtn').style.display='inline-block';
+    const a=auth();const qs=(a.u?'?u='+encodeURIComponent(a.u)+(a.k?'&t='+encodeURIComponent(a.k):''):'');
+    const es=new EventSource('/api/stream/'+d.run_id+qs);
     es.onmessage=e=>{const ev=JSON.parse(e.data);appendEv(ev);if(ev.type==='end')es.close()};
     es.onerror=()=>{es.close()};
   }catch(e){addChat('err','网络错误: '+esc(e));setStatus('error','网络错误');running=false;btn.disabled=false;btn.textContent='发送'}
   $('t').value='';
+}
+async function stopRun(){
+  if(!curRunId)return;
+  setStatus('running','已请求取消，等待当前操作收尾…');
+  try{await fetch('/api/cancel/'+curRunId,{method:'POST',headers:headers()})}catch(_){}
 }
 $('t').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))run()});
 </script>
@@ -708,19 +810,77 @@ class Handler(BaseHTTPRequestHandler):
         self._send(code, json.dumps(obj, ensure_ascii=False),
                    "application/json; charset=utf-8")
 
+    def _user(self) -> "_identity.User":
+        """鉴权：优先请求头 X-User/X-Token；SSE（EventSource 无法带自定义头）
+        支持 ?u=&t= 查询参数。未配置用户表 = 本地单用户。"""
+        parsed = urlsplit(self.path)
+        if parsed.query:
+            qs = parse_qs(parsed.query)
+            headers = {"X-User": (qs.get("u") or [""])[0],
+                       "X-Token": (qs.get("t") or [""])[0]}
+            return _identity.resolve_user(headers, _USERS)
+        return _identity.resolve_user(self.headers, _USERS)
+
+    def _owns(self, run: "RunState", user: "_identity.User") -> bool:
+        return user.is_local or run.user == user.name
+
+    def _deny_access(self, user: "_identity.User", action: str,
+                     run_id: str = "") -> None:
+        _AUDIT.append("access_denied", user=user.name, action=action, run_id=run_id)
+
     def do_GET(self) -> None:
-        if self.path in ("/", "/index.html"):
+        route = urlsplit(self.path).path
+        if route in ("/", "/index.html"):
             self._send(200, FORM)
             return
-        if self.path.startswith("/api/stream/"):
-            self._handle_stream(self.path[len("/api/stream/"):])
+        if route.startswith("/api/stream/"):
+            self._handle_stream(route[len("/api/stream/"):])
             return
-        if self.path.startswith("/api/run/"):
+        if route.startswith("/api/run/"):
+            run_id = route[len("/api/run/"):]
+            user = self._user()
             with _RUNS_LOCK:
-                run = _RUNS.get(self.path[len("/api/run/"):])
-            self._json(200, {"ok": bool(run), **(run.summary() if run else
-                                                  {"error": "run_id 不存在"})})
-            return
+                run = _RUNS.get(run_id)
+            if run is not None:
+                if not self._owns(run, user):
+                    self._deny_access(user, "read_run", run_id)
+                    return self._json(403, {"ok": False, "error": "无权访问该任务"})
+                return self._json(200, {"ok": True, **run.summary()})
+            stored = _STORE.get_run(run_id)   # H02：重启后从持久层回捞
+            if stored is None:
+                return self._json(404, {"ok": False, "error": "run_id 不存在"})
+            if not user.is_local and stored["user"] != user.name:
+                self._deny_access(user, "read_run", run_id)
+                return self._json(403, {"ok": False, "error": "无权访问该任务"})
+            return self._json(200, {"ok": True, "run_id": stored["id"],
+                                    "status": stored["status"],
+                                    "result": stored["result"],
+                                    "error": stored["error"],
+                                    "user": stored["user"],
+                                    "session_id": stored["session_id"],
+                                    "usage": json.loads(stored["usage_json"] or "{}")})
+        if route == "/api/sessions":
+            user = self._user()
+            return self._json(200, {"ok": True,
+                                    "sessions": _STORE.list_sessions(
+                                        user=user.name)})
+        if route == "/api/writes":
+            user = self._user()
+            if not user.is_local and "admin" not in user.roles:
+                return self._json(403, {"ok": False,
+                                        "error": "仅管理员可查看核对队列"})
+            status = "open"
+            if "status=" in self.path:
+                status = self.path.split("status=")[1].split("&")[0] or "open"
+            return self._json(200, {"ok": True,
+                                    "writes": _STORE.list_writes(status=status)})
+        if route == "/api/audit":
+            user = self._user()
+            if not user.is_local and "admin" not in user.roles:
+                return self._json(403, {"ok": False, "error": "仅管理员可读审计"})
+            return self._json(200, {"ok": True,
+                                    "events": _AUDIT.tail(limit=100,
+                                                          user=user.name)})
         self._send(404, "not found", "text/plain; charset=utf-8")
 
     def _handle_stream(self, run_id: str) -> None:
@@ -763,12 +923,17 @@ class Handler(BaseHTTPRequestHandler):
             run.unsubscribe(q)
 
     def do_POST(self) -> None:
-        if self.path == "/api/run":
+        route = urlsplit(self.path).path
+        if route == "/api/run":
             return self._handle_run()
-        if self.path == "/api/new_session":
+        if route == "/api/new_session":
             return self._json(200, {"ok": True,
                                     "session_id": uuid.uuid4().hex[:12]})
-        if self.path == "/api/query":
+        if route.startswith("/api/cancel/"):
+            return self._handle_cancel(route[len("/api/cancel/"):])
+        if route.startswith("/api/writes/"):
+            return self._handle_resolve_write(route[len("/api/writes/"):])
+        if route == "/api/query":
             return self._handle_query()
         self._send(404, "not found", "text/plain; charset=utf-8")
 
@@ -802,6 +967,19 @@ class Handler(BaseHTTPRequestHandler):
         if payload is None:
             return
         text = str(payload["text"])
+        user = self._user()
+        if _USERS and user.name == "unknown":
+            return self._json(401, {"ok": False,
+                                    "error": "服务已启用用户表，请提供有效的 X-User/X-Token"})
+        # H02 幂等：同一 request_id 重复提交 → 返回既有运行，不再新建
+        request_id = str(payload.get("request_id")
+                         or self.headers.get("Idempotency-Key") or "").strip()[:64]
+        if request_id:
+            existing = _STORE.find_run_by_request(request_id, user.name)
+            if existing:
+                return self._json(200, {"ok": True, "duplicate": True,
+                                        "run_id": existing["id"],
+                                        "status": existing["status"]})
         # session_id 只接受十六进制串，防注入
         session_id = payload.get("session_id") or None
         if session_id and not re.fullmatch(r"[0-9a-f]{6,32}", str(session_id)):
@@ -809,10 +987,26 @@ class Handler(BaseHTTPRequestHandler):
         turn = 1
         wd = None
         if session_id:
+            owner = None
             with _SESSIONS_LOCK:
                 entry = _SESSIONS.get(session_id)
-            if entry:
-                wd = entry["workdir"]  # 多轮沿用同一 workdir
+                if entry:
+                    owner = entry.get("user")
+                    wd = entry["workdir"]  # 多轮沿用同一 workdir
+            if wd is None:
+                stored = _STORE.get_session(session_id)
+                if stored:
+                    owner = stored["user"]
+                    wd = stored["workdir"]
+                    turn = int(stored.get("turn") or 0)
+            if wd is not None and not user.is_local and owner not in (user.name, None):
+                self._deny_access(user, "resume_session", "")
+                return self._json(403, {"ok": False, "error": "该会话不属于当前用户"})
+            # H02 同会话串行：有活跃任务时拒绝新提交（含重启前遗留的 interrupted 不算活跃）
+            active = _STORE.active_run_of_session(session_id)
+            if active:
+                return self._json(409, {"ok": False,
+                                        "error": "该会话有任务运行中，请等待完成（同会话写操作串行）"})
         if not _sem.acquire(blocking=False):
             return self._json(429, {"ok": False,
                                     "error": "当前有任务在运行，请稍后重试（并发闸=1）"})
@@ -826,13 +1020,20 @@ class Handler(BaseHTTPRequestHandler):
                 turn = (sum(1 for r in _RUNS.values()
                             if session_id and r.session_id == session_id) + 1
                         if session_id else 1)
-                run = RunState(run_id, wd, text, session_id=session_id, turn=turn)
+                run = RunState(run_id, wd, text, session_id=session_id, turn=turn,
+                               user=user.name, user_ref=user)
                 _RUNS[run_id] = run
+            _STORE.create_run(run_id, session_id or "", request_id, user.name,
+                              wd, text)
+            _AUDIT.append("run_start", user=user.name, run_id=run_id,
+                          session_id=session_id or "", turn=turn,
+                          roles=sorted(user.roles), text_len=len(text))
 
             def work() -> None:
                 try:
                     run_task_logged(run, session_id=session_id)
                 finally:
+                    # H01：并发名额在任务真实结束（含取消收尾）后才释放
                     _sem.release()
 
             threading.Thread(target=work, daemon=True).start()
@@ -841,6 +1042,49 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             _sem.release()
             self._json(500, {"ok": False, "error": f"{type(e).__name__}: {e}"})
+
+    def _handle_cancel(self, run_id: str) -> None:
+        """H01：请求取消。cancelling = 已请求、等待当前操作收尾；真实终态
+        由后台线程在收尾后置为 cancelled/error。"""
+        user = self._user()
+        with _RUNS_LOCK:
+            run = _RUNS.get(run_id)
+        if run is None:
+            return self._json(404, {"ok": False, "error": "run_id 不存在"})
+        if not self._owns(run, user):
+            self._deny_access(user, "cancel_run", run_id)
+            return self._json(403, {"ok": False, "error": "无权取消该任务"})
+        run.cancel.request("user")
+        if run.status in ("pending", "running"):
+            run.status = "cancelling"
+            _STORE.update_run_status(run_id, "cancelling")
+            run.publish({"type": "cancelling", "ts": time.time(),
+                         "run_id": run.run_id})
+        _AUDIT.append("run_cancel", user=user.name, run_id=run_id)
+        self._json(200, {"ok": True, "status": run.status})
+
+    def _handle_resolve_write(self, tail: str) -> None:
+        """H02 核对队列处置：{"status": "confirmed" | "rolled_back"}。"""
+        user = self._user()
+        if not user.is_local and "admin" not in user.roles:
+            return self._json(403, {"ok": False, "error": "仅管理员可处置核对项"})
+        try:
+            write_id = int(tail.split("/")[0])
+        except ValueError:
+            return self._json(400, {"ok": False, "error": "非法 write id"})
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            payload = json.loads(self.rfile.read(n).decode("utf-8")) if n else {}
+        except (ValueError, json.JSONDecodeError, UnicodeDecodeError):
+            payload = {}
+        status = str(payload.get("status") or "").strip()
+        if status not in ("confirmed", "rolled_back"):
+            return self._json(400, {"ok": False,
+                                    "error": "status 须为 confirmed/rolled_back"})
+        _STORE.resolve_write(write_id, status)
+        _AUDIT.append("write_resolved", user=user.name, write_id=write_id,
+                      status=status)
+        self._json(200, {"ok": True})
 
     def _handle_query(self) -> None:
         """旧接口：同步阻塞跑完返回（保留兼容）。"""
@@ -879,6 +1123,10 @@ class Handler(BaseHTTPRequestHandler):
 def main() -> None:
     port = int(os.environ.get("MINIAGENT_WEB_PORT", "19120"))
     os.makedirs(WEB_ROOT, exist_ok=True)
+    orphans = _STORE.recover_interrupted()   # H02：重启恢复中断运行
+    if orphans:
+        print(f"[web] 重启恢复：{len(orphans)} 个中断运行已标记 interrupted，"
+              f"其写操作进入核对队列", file=sys.stderr)
     print(f"[web] miniagent web listening on :{port}, workroot={WEB_ROOT}",
           file=sys.stderr)
     ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()

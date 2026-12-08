@@ -82,7 +82,8 @@ def _is_boundary_ok(messages: list[dict], cut: int) -> bool:
 
 
 def maybe_compact(messages: list[dict], llm, max_context: int,
-                  force: bool = False, estimator=None) -> list[dict]:
+                  force: bool = False, estimator=None,
+                  on_usage=None) -> list[dict]:
     """未超阈值原样返回（保前缀缓存）；超阈值做 头+摘要+尾。
     force=True 跳过阈值检查（供溢出自愈在 provider 报窗口超限时强制压缩）。
     estimator 可传 DriftCalibrator.estimate（锚点校准后的估算），None 退化为纯 chars/4。"""
@@ -128,10 +129,18 @@ def maybe_compact(messages: list[dict], llm, max_context: int,
         return messages
 
     try:
-        summary = llm.chat([{
+        import time as _time
+        _t0 = _time.time()
+        _resp = llm.chat([{
             "role": "user",
             "content": _SUMMARY_PROMPT + _render_plain(middle),
-        }])["content"]
+        }])
+        if on_usage is not None:
+            try:
+                on_usage(_resp.get("usage") or {}, _time.time() - _t0)
+            except Exception:
+                pass
+        summary = _resp["content"]
     except Exception as e:
         print(f"[context] 摘要调用失败，fail-open 不压缩: {e}", file=sys.stderr)
         return messages
