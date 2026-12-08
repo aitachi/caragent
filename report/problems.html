@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>问题与解决 — 815agent</title>
+<title>问题与解决 — CarAgent</title>
 <style>
 :root{--bg:#f6f8fa;--panel:#ffffff;--line:#d8e0e8;--fg:#1f2a37;--dim:#5a6672;--acc:#0b62a2;--ok:#1b7f4b;--warn:#b25e09;--bad:#c0392b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.75 "Microsoft YaHei",system-ui,sans-serif}
@@ -44,11 +44,11 @@ html.dark{--codebg:#0a0e12;--codefg:#9fd3ff;--prefg:#c9d6e2;--thbg:#22303d;--thf
 <a href="compare.html">对比报告</a>
 <a href="problems.html" class="here">问题与解决</a>
 <a href="interview.html">工程问答</a>
-<a href="815agent_report_full.html">合并完整版</a>
+<a href="CarAgent_report_full.html">合并完整版</a>
 </nav>
 
 <h2>问题一：多子代理上下文压缩污染</h2>
-<div class="verdict no">结论：815agent 不存在该污染 —— 加固前因为没有子代理；新增 delegate_task 后因为"物理隔离"设计。</div>
+<div class="verdict no">结论：CarAgent 不存在该污染 —— 加固前因为没有子代理；新增 delegate_task 后因为"物理隔离"设计。</div>
 <h3>这类污染是什么</h3>
 <div class="card">教程记载的原型事故是 <strong>Hermes #38727</strong>：父 agent 与后台 fork <strong>共享同一个 session</strong>，两边同时触发压缩 → 各自写出一套压缩后历史 → 双 sibling 会话分叉。推而广之，凡"多执行体共享可变上下文/共享持久化"的子代理设计，都会踩三个坑：
 <ul>
@@ -62,11 +62,11 @@ html.dark{--codebg:#0a0e12;--codefg:#9fd3ff;--prefg:#c9d6e2;--thbg:#22303d;--thf
 <li><strong>只回传 distillSummary</strong>：子代理探索过程不进主线，回传的摘要有 minChars/重试纪律；</li>
 <li><strong>historySafeToCompact</strong>：压缩应用前做前缀逐引用相等校验，发现历史被并发篡改就放弃应用；</li>
 <li><strong>swarm 限速</strong>：突发 5 + 700ms/个，防并行派生触发 provider 限速雪崩。</li></ul></div>
-<h3>815agent 的落地（subagent.py，47 行）</h3>
+<h3>CarAgent 的落地（subagent.py，47 行）</h3>
 <pre>delegate_task(task)
   ├─ 全新 Agent 实例：独立 messages（物理隔离 → 父压缩永远碰不到子上下文）
   ├─ 独立 transcript 文件（kimi 的"每 agent 一个 wire.jsonl"等价物）
-  ├─ 独立预算 AGENT815_SUBAGENT_MAX_STEPS=30（不侵蚀父步数）
+  ├─ 独立预算 MINIAGENT_SUBAGENT_MAX_STEPS=30（不侵蚀父步数）
   ├─ 独立 stop 闩锁
   ├─ system prompt 与父同前缀（暖缓存，kimi fork 继承 _cached_system_prompt 同思路）
   └─ 只回传最终文本（distill，10K 截断）——探索日志不灌主线</pre>
@@ -75,7 +75,7 @@ html.dark{--codebg:#0a0e12;--codefg:#9fd3ff;--prefg:#c9d6e2;--thbg:#22303d;--thf
 <h2>问题二：多会话记忆（memory）压缩污染</h2>
 <div class="verdict risk">结论：加固前存在两类真实风险（并发写竞态、带毒注入），一类天然免疫（摘要劫持）；已全部修复并测试。</div>
 <h3>形态 A：压缩把记忆卷进摘要 → 摘要劫持 <span class="fix">（设计天然免疫）</span></h3>
-<div class="card">记忆快照位于 <code>messages[0]</code>（system），压缩的 head 保护（<code>messages[:2]</code>）保证它<strong>永不进入被摘要的中段</strong>；摘要输出又带 <code>[REFERENCE ONLY] + 最新用户消息优先</code> 免疫包裹。两条防线叠加，Hermes #11475/#35344 类事故在 815agent 结构上不成立。</div>
+<div class="card">记忆快照位于 <code>messages[0]</code>（system），压缩的 head 保护（<code>messages[:2]</code>）保证它<strong>永不进入被摘要的中段</strong>；摘要输出又带 <code>[REFERENCE ONLY] + 最新用户消息优先</code> 免疫包裹。两条防线叠加，Hermes #11475/#35344 类事故在 CarAgent 结构上不成立。</div>
 <h3>形态 B：并发会话写 MEMORY.md → 截断竞态 <span class="fix">（已修复）</span></h3>
 <div class="card"><span class="bug">原风险</span>：两个会话同 workdir 同时超限截断 → 读-改-写竞态，丢教训甚至写出半文件；教训无时间戳，无法溯源是谁写的。<br>
 <span class="fix">修复</span>：① 追加写带 UTC provenance（<code>- [2026-08-15T07:30:12Z] ...</code>），保持行级原子；② 截断重写改 <strong>tmp+rename 原子替换</strong>（kimi AppendLogStore 的 cutover 思路最小化）。</div>
@@ -84,7 +84,7 @@ html.dark{--codebg:#0a0e12;--codefg:#9fd3ff;--prefg:#c9d6e2;--thbg:#22303d;--thf
 <span class="fix">修复</span>：快照加载时逐行<strong>注入安检</strong>（指令覆盖/角色冒充/系统标签/压缩围栏回显等模式），命中条目替换为占位符 <code>[已过滤：疑似注入内容的记忆条目]</code> —— Hermes threat_patterns 扫描的最小对应物。<br>
 <span class="fix">验证</span>：单测 <code>test_injection_scan_on_load</code> 确认毒条目被过滤、正常条目不受影响。</div>
 <h3>为什么不干脆学 kimi 不要记忆？</h3>
-<div class="card">kimi-code 的答案是"会话即记忆 + 用户声明规则"，把跨会话学习整体外包——零污染面，但也零自学习。815agent 保留轻量自产记忆（agent 现场两次主动 save_lesson 都写出了有价值的教训），代价是必须支付上述 B/C 两项防御——这是教程第 5 章"自学习固定税"的最小缴纳方式。</div>
+<div class="card">kimi-code 的答案是"会话即记忆 + 用户声明规则"，把跨会话学习整体外包——零污染面，但也零自学习。CarAgent 保留轻量自产记忆（agent 现场两次主动 save_lesson 都写出了有价值的教训），代价是必须支付上述 B/C 两项防御——这是教程第 5 章"自学习固定税"的最小缴纳方式。</div>
 
 <h2>实测发现的全部问题与修复（时间序）</h2>
 <table>

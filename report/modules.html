@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>模块设计 — 815agent</title>
+<title>模块设计 — CarAgent</title>
 <style>
 :root{--bg:#0f1419;--panel:#1a222b;--line:#2b3744;--fg:#d7e0e8;--dim:#8b9aab;--acc:#4fb3ff;--ok:#3fd68f}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.75 "Microsoft YaHei",system-ui,sans-serif}
@@ -53,7 +53,7 @@ html.dark{--codebg:#0a0e12;--codefg:#9fd3ff;--prefg:#c9d6e2;--thbg:#22303d;--thf
 <a href="compare.html">对比报告</a>
 <a href="problems.html">问题与解决</a>
 <a href="interview.html">工程问答</a>
-<a href="815agent_report_full.html">合并完整版</a>
+<a href="CarAgent_report_full.html">合并完整版</a>
 </nav>
 
 <h2>总览：模块分级表</h2>
@@ -76,7 +76,7 @@ html.dark{--codebg:#0a0e12;--codefg:#9fd3ff;--prefg:#c9d6e2;--thbg:#22303d;--thf
 
 <h2>整体工作流(知识图谱)</h2>
 <div class="kg">
-<svg viewBox="0 0 1180 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="815agent 整体工作流知识图谱">
+<svg viewBox="0 0 1180 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CarAgent 整体工作流知识图谱">
   <defs>
     <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#8b9aab"/>
@@ -200,7 +200,7 @@ html.dark{--codebg:#0a0e12;--codefg:#9fd3ff;--prefg:#c9d6e2;--thbg:#22303d;--thf
   <text x="970" y="620" text-anchor="middle" fill="#8b9aab" font-size="11.5">session_end 事件 → 下个会话记忆生效</text>
   <line x1="740" y1="606" x2="820" y2="606" stroke="#3fd68f" stroke-width="1.4" marker-end="url(#ar)"/>
 </svg>
-<div class="cap">815agent 整体工作流:蓝=主线数据流 · 绿=上下文/结果治理 · 橙=安全裁决链 · 红=拒绝路径 · 虚线紫=会话边界机制 · 虚线蓝=循环回边。矢量图,浏览器缩放不糊,可右键另存。</div>
+<div class="cap">CarAgent 整体工作流:蓝=主线数据流 · 绿=上下文/结果治理 · 橙=安全裁决链 · 红=拒绝路径 · 虚线紫=会话边界机制 · 虚线蓝=循环回边。矢量图,浏览器缩放不糊,可右键另存。</div>
 </div>
 
 <h2>逐模块详述</h2>
@@ -209,14 +209,14 @@ html.dark{--codebg:#0a0e12;--codefg:#9fd3ff;--prefg:#c9d6e2;--thbg:#22303d;--thf
 <div class="meta">教程 Ch.1 · ask → act → append</div>
 <ul>
 <li><strong>四条不变量</strong>：消息列表是唯一状态；终止由模型决定（不调工具即结束）；工具错误作为文本回填让模型自愈；一切变更只追加（缓存宪法）。</li>
-<li><strong>演化级 2/5</strong>：<code>AGENT815_MAX_STEPS</code>（默认 60）预算硬墙兜底，耗尽后给一次 grace 收尾调用；重试下沉到 llm.py。</li>
+<li><strong>演化级 2/5</strong>：<code>MINIAGENT_MAX_STEPS</code>（默认 60）预算硬墙兜底，耗尽后给一次 grace 收尾调用；重试下沉到 llm.py。</li>
 <li><strong>装配点</strong>：<code>Agent.__init__</code> 绑定 sandbox/memory/skills/hooks/transcript，其余模块全部挂在这个类的边上。</li>
 </ul></div>
 
 <div class="mod"><h3>2. 上下文 <code>context.py</code>(118 行)<span class="lv lv2">L2</span></h3>
 <div class="meta">教程 Ch.2 · 阈值触发 + 头尾保留 + 中段摘要</div>
 <ul>
-<li>chars/4 粗估；超 85% <code>AGENT815_MAX_CONTEXT</code>（默认 30 万）触发，未触发原样返回（缓存安全）。</li>
+<li>chars/4 粗估；超 85% <code>MINIAGENT_MAX_CONTEXT</code>（默认 30 万）触发，未触发原样返回（缓存安全）。</li>
 <li>head = system + 首条 user；tail 从尾部倒走 ≤20% 预算；<strong>不切 tool_call/result 对</strong>；最后一条 user 必须在 tail（且已修复"单 user 会话被守护规则误杀"的边界，见问题页）。</li>
 <li>中段 LLM 摘要以 <code>[CONTEXT COMPACTION — REFERENCE ONLY]</code> 免疫包裹 + "最新用户消息优先"；摘要失败 fail-open 不阻塞主循环。</li>
 </ul></div>

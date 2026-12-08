@@ -1,5 +1,5 @@
 \documentclass[10pt,a4paper]{article}
-% 815agent 工程问答 16 题 — 由 interview.html 整理, XeLaTeX 中文排版
+% CarAgent 工程问答 16 题 — 由 interview.html 整理, XeLaTeX 中文排版
 % 小五 (9pt) 正文字号
 \usepackage{fontspec}
 \usepackage[UTF8,fontset=none]{ctex}
@@ -45,7 +45,7 @@
 % ---------- 页眉页脚 ----------
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\footnotesize\sffamily\color{dimc}815agent 实战报告 · 工程问答(面试题提取 × 16 题)}
+\fancyhead[L]{\footnotesize\sffamily\color{dimc}CarAgent 实战报告 · 工程问答(面试题提取 × 16 题)}
 \fancyhead[R]{\footnotesize\sffamily\color{dimc}\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\headrule}{\color{linec}\hrule width\headwidth height\headrulewidth}
@@ -67,7 +67,7 @@
 \begin{document}
 
 \begin{center}
-  {\Large\bfseries\sffamily 工程问答 --- 面试题提取 $\times$ 815agent 实战回答}\\[4pt]
+  {\Large\bfseries\sffamily 工程问答 --- 面试题提取 $\times$ CarAgent 实战回答}\\[4pt]
   {\small\color{dimc}题目来自 DeepSeek Agent 岗三面连环追问(工程细节/系统设计/赛道认知)。共 16 题,每题标注:
   \textcolor{okc}{\textbf{〔已有机制〕}}现场验证过 \quad
   \textcolor{addc}{\textbf{〔针对性补全〕}}本轮新增 \quad
@@ -79,7 +79,7 @@
 \section{一面 · 工程细节题}
 
 \begin{qa}{Q1}{上下文用的是 message window 还是 token window?线上为什么这么选?}
-\taghave{} \textbf{token window}。\texttt{context.py} 以估算 token 数(chars/4)对 30 万窗口设 85\% 触发线,message window 无法表达``10 条消息里有一条 240KB 的工具输出''这种真实分布---T5 实测单条 read\_file 结果就是 25 万字符。选 token window 的代价是估算漂移,工业解法是 kimi 的``实测锚点+估算尾部''双层计量,815agent 停在单层粗估 + 85\% 保守阈值 + 溢出自愈兜底(Q4)。\tagref{kimi: 双层计量 · Hermes: 三套信号协调}
+\taghave{} \textbf{token window}。\texttt{context.py} 以估算 token 数(chars/4)对 30 万窗口设 85\% 触发线,message window 无法表达``10 条消息里有一条 240KB 的工具输出''这种真实分布---T5 实测单条 read\_file 结果就是 25 万字符。选 token window 的代价是估算漂移,工业解法是 kimi 的``实测锚点+估算尾部''双层计量,CarAgent 停在单层粗估 + 85\% 保守阈值 + 溢出自愈兜底(Q4)。\tagref{kimi: 双层计量 · Hermes: 三套信号协调}
 \end{qa}
 
 \begin{qa}{Q2}{会话持久化的过期策略怎么定?遇到过并发会话冲突吗?}
@@ -88,7 +88,7 @@
 \end{qa}
 
 \begin{qa}{Q3}{长期记忆用向量库吗?记忆越来越多、检索越来越不准怎么办?}
-\tagadded{} \textbf{不用向量库}---815agent 的记忆是有 8000 字符硬上限的平文件(容量即精度:上限强制淘汰旧条目,检索域永远小到关键词足够准)。本轮补了 \texttt{memory\_search} 工具(关键词检索,只读)。真正的防线在写入侧:provenance 时间戳溯源 + 注入安检,毒条目不进检索域。什么时候该上向量库:记忆条目破千、跨项目复用时---教程里 Hermes 用 SQLite FTS5(含 CJK trigram)也是先 BM25 后向量,且曾砍掉摘要 LLM 路径回归纯 BM25。\tagref{Hermes: FTS5+trigram,``session 霸榜''教训}
+\tagadded{} \textbf{不用向量库}---CarAgent 的记忆是有 8000 字符硬上限的平文件(容量即精度:上限强制淘汰旧条目,检索域永远小到关键词足够准)。本轮补了 \texttt{memory\_search} 工具(关键词检索,只读)。真正的防线在写入侧:provenance 时间戳溯源 + 注入安检,毒条目不进检索域。什么时候该上向量库:记忆条目破千、跨项目复用时---教程里 Hermes 用 SQLite FTS5(含 CJK trigram)也是先 BM25 后向量,且曾砍掉摘要 LLM 路径回归纯 BM25。\tagref{Hermes: FTS5+trigram,``session 霸榜''教训}
 \end{qa}
 
 \begin{qa}{Q4}{上下文 token 溢出的兜底方案是什么?}
@@ -100,7 +100,7 @@
 \end{qa}
 
 \begin{qa}{Q6}{调用拦截:用户恶意刷长文本怎么限制?}
-\tagadded{} 三层拦截:① 入口---\texttt{AGENT815\_MAX\_INPUT\_CHARS}(默认 20 万字符)超限直接拒绝,\textbf{不消耗任何 LLM 调用}(单测验证 FakeLLM 零调用);② 工具侧---bash 120s 超时、输出 30K 截断、大结果 50K 落盘;③ 循环侧---max\_steps 硬墙 + stop hook 一次性闩锁防``永不结束''。
+\tagadded{} 三层拦截:① 入口---\texttt{MINIAGENT\_MAX\_INPUT\_CHARS}(默认 20 万字符)超限直接拒绝,\textbf{不消耗任何 LLM 调用}(单测验证 FakeLLM 零调用);② 工具侧---bash 120s 超时、输出 30K 截断、大结果 50K 落盘;③ 循环侧---max\_steps 硬墙 + stop hook 一次性闩锁防``永不结束''。
 \end{qa}
 
 \begin{qa}{Q7}{为什么用基座模型不用微调?拿什么数据做判断?}
@@ -119,7 +119,7 @@
 \end{qa}
 
 \begin{qa}{Q10}{怎么判断单工具简单任务 vs 多步拆解复杂任务?拆解粒度?}
-\taghave{} 815agent 走 kimi 路线:\textbf{拆解权交给模型,工程层只设边界}---模型自主决定是否连续调工具(终止由模型决定),工程层的控制是:max\_steps 硬墙(60)、子代理独立预算(30)、\texttt{delegate\_task} 让模型把``探索性子任务''显式派生出去(粒度信号:会污染主线上下文的活就派生,探索日志只回蒸馏报告)。Hermes 路线是预算 refund(模型写代码循环调工具不侵蚀预算)---两种都验证了``不要在工程层替模型做拆解判断'',那会变成永远追不上模型能力的启发式。
+\taghave{} CarAgent 走 kimi 路线:\textbf{拆解权交给模型,工程层只设边界}---模型自主决定是否连续调工具(终止由模型决定),工程层的控制是:max\_steps 硬墙(60)、子代理独立预算(30)、\texttt{delegate\_task} 让模型把``探索性子任务''显式派生出去(粒度信号:会污染主线上下文的活就派生,探索日志只回蒸馏报告)。Hermes 路线是预算 refund(模型写代码循环调工具不侵蚀预算)---两种都验证了``不要在工程层替模型做拆解判断'',那会变成永远追不上模型能力的启发式。
 \end{qa}
 
 \begin{qa}{Q11}{任务执行一半失败:重试、回滚还是重新规划?触发条件?}
@@ -151,7 +151,7 @@
 \end{qa}
 
 \begin{qa}{Q14}{和普通大模型开发者比,核心竞争力?}
-能从``事故''反推架构。815agent 每个模块都能回答``防什么事故、对应演化阶梯第几级、kimi/Hermes 怎么解''---demo 开发者堆框架,工程师管爆炸半径(hardline 先于 yolo)、管成本(缓存宪法)、管最坏情况下限(fail-open 方向都是显式决策)。
+能从``事故''反推架构。CarAgent 每个模块都能回答``防什么事故、对应演化阶梯第几级、kimi/Hermes 怎么解''---demo 开发者堆框架,工程师管爆炸半径(hardline 先于 yolo)、管成本(缓存宪法)、管最坏情况下限(fail-open 方向都是显式决策)。
 \end{qa}
 
 \begin{qa}{Q15}{1-2 年内最大瓶颈是模型能力还是工程能力?ToB 还是 ToC 先跑通?}
@@ -164,6 +164,6 @@
 
 \vspace{6pt}
 {\footnotesize\color{dimc}\rule{\textwidth}{0.4pt}\\
-本页为 815agent 实战报告独立附页(源:interview.html)。完整版见 815agent\_report\_full.pdf(六大板块合并)。}
+本页为 CarAgent 实战报告独立附页(源:interview.html;对外品牌 CarAgent,内部包名沿用 miniagent 代号)。完整版见 caragent\_report\_full.pdf(六大板块合并)。}
 
 \end{document}

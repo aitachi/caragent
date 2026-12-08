@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>如何运行 — 815agent</title>
+<title>如何运行 — CarAgent</title>
 <style>
 :root{--bg:#0f1419;--panel:#1a222b;--line:#2b3744;--fg:#d7e0e8;--dim:#8b9aab;--acc:#4fb3ff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.75 "Microsoft YaHei",system-ui,sans-serif}
@@ -38,24 +38,24 @@ html.dark{--codebg:#0a0e12;--codefg:#9fd3ff;--prefg:#c9d6e2;--thbg:#22303d;--thf
 <a href="compare.html">对比报告</a>
 <a href="problems.html">问题与解决</a>
 <a href="interview.html">工程问答</a>
-<a href="815agent_report_full.html">合并完整版</a>
+<a href="CarAgent_report_full.html">合并完整版</a>
 </nav>
 
 <h2>1. 安装</h2>
-<pre>cd 815agent
+<pre>cd CarAgent
 pip install -r requirements.txt   # 只有 requests</pre>
 
 <h2>2. 配置（环境变量）</h2>
 <table>
 <tr><th>变量</th><th>说明</th><th>默认</th></tr>
-<tr><td><code>AGENT815_API_KEY</code></td><td>LLM API key（必填，运行时注入）</td><td>—</td></tr>
-<tr><td><code>AGENT815_BASE_URL</code></td><td>OpenAI 兼容接口</td><td>https://dashscope.aliyuncs.com/compatible-mode/v1</td></tr>
-<tr><td><code>AGENT815_MODEL</code></td><td>模型名</td><td>qwen3.7-max</td></tr>
-<tr><td><code>AGENT815_WORKDIR</code></td><td>沙盒围栏根目录</td><td>当前目录</td></tr>
-<tr><td><code>AGENT815_PERMISSION</code></td><td>ask / auto / yolo</td><td>auto</td></tr>
-<tr><td><code>AGENT815_MAX_CONTEXT</code></td><td>上下文窗口 tokens（压缩阈值=85%）</td><td>300000</td></tr>
-<tr><td><code>AGENT815_MAX_STEPS</code></td><td>每 turn 步数预算</td><td>60</td></tr>
-<tr><td><code>AGENT815_SUBAGENT_MAX_STEPS</code></td><td>子代理独立步数预算</td><td>30</td></tr>
+<tr><td><code>MINIAGENT_API_KEY</code></td><td>LLM API key（必填，运行时注入）</td><td>—</td></tr>
+<tr><td><code>MINIAGENT_BASE_URL</code></td><td>OpenAI 兼容接口</td><td>https://dashscope.aliyuncs.com/compatible-mode/v1</td></tr>
+<tr><td><code>MINIAGENT_MODEL</code></td><td>模型名</td><td>qwen3.7-max</td></tr>
+<tr><td><code>MINIAGENT_WORKDIR</code></td><td>沙盒围栏根目录</td><td>当前目录</td></tr>
+<tr><td><code>MINIAGENT_PERMISSION</code></td><td>ask / auto / yolo</td><td>auto</td></tr>
+<tr><td><code>MINIAGENT_MAX_CONTEXT</code></td><td>上下文窗口 tokens（压缩阈值=85%）</td><td>300000</td></tr>
+<tr><td><code>MINIAGENT_MAX_STEPS</code></td><td>每 turn 步数预算</td><td>60</td></tr>
+<tr><td><code>MINIAGENT_SUBAGENT_MAX_STEPS</code></td><td>子代理独立步数预算</td><td>30</td></tr>
 </table>
 
 <h2>3. 本机运行</h2>
@@ -71,14 +71,14 @@ python -m agent815 --workdir ./proj --resume ./proj/.agent815/sessions/&lt;ts&gt
   --task "继续：把刚才的测试再补两个边界用例"</pre>
 
 <h2>4. Docker（dev-server 已验证）</h2>
-<pre>docker build -t 815agent:latest .
+<pre>docker build -t miniagent:latest .
 docker run --rm -v /tmp/ws:/workspace \
-  -e AGENT815_API_KEY=$KEY -e AGENT815_MODEL=qwen3.7-max \
-  -e AGENT815_PERMISSION=auto \
-  815agent:latest --task "写一个记账 CLI 并跑通 unittest"
+  -e MINIAGENT_API_KEY=$KEY -e MINIAGENT_MODEL=qwen3.7-max \
+  -e MINIAGENT_PERMISSION=auto \
+  miniagent:latest --task "写一个记账 CLI 并跑通 unittest"
 
 # 容器内跑离线测试
-docker run --rm --entrypoint python 815agent:latest -m unittest discover -s /app/tests</pre>
+docker run --rm --entrypoint python miniagent:latest -m unittest discover -s /app/tests</pre>
 
 <h2>5. ACP 宿主模式</h2>
 <pre>python -m agent815 --acp

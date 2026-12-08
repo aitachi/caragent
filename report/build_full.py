@@ -1,4 +1,4 @@
-"""合并 report/ 子页面为单个完整报告 815agent_report_full.html。
+"""合并 report/ 子页面为单个完整报告 caragent_report_full.html。
 
 从各子页面提取 <div class="wrap"> 内的正文（去掉自身 nav），
 合并到带锚点导航的单文件。运行：python report/build_full.py
@@ -81,20 +81,20 @@ def main():
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>815agent 完整报告 — 模块·设计·运行·对比·问题</title>
+<title>CarAgent 完整报告 — 模块·设计·运行·对比·问题</title>
 <style>{CSS}</style>
 </head>
 <body>
 <button id="themeToggle" onclick="var d=document.documentElement.classList.toggle('dark');localStorage.setItem('theme815',d?'dark':'light');this.textContent=d?'🌙 深色':'☀ 亮色'">☀ 亮色</button>
 <script>if(localStorage.getItem('theme815')==='dark'){{document.documentElement.classList.add('dark');document.getElementById('themeToggle').textContent='🌙 深色'}}</script>
 <div class="wrap">
-<h1>815agent 完整报告</h1>
-<div class="sub">最小完备 Coding Agent · 模块设计 / 如何运行 / 与 kimi-code & Hermes 对比 / 污染分析与问题修复 · 2026-08-15</div>
+<h1>CarAgent 完整报告</h1>
+<div class="sub">汽车维修问答 Harness 框架 · 模块设计 / 如何运行 / 与 kimi-code &amp; Hermes 对比 / 污染分析与问题修复 · 基线 2026-08-15 · 增补 2026-12-09</div>
 <nav class="tabs">{nav}</nav>
 {''.join(sections)}
 </div></body></html>
 """
-    path = os.path.join(HERE, "815agent_report_full.html")
+    path = os.path.join(HERE, "caragent_report_full.html")
     with open(path, "w", encoding="utf-8") as f:
         f.write(out)
     print(f"merged -> {path} ({len(out)} bytes)")

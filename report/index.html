@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>815agent 概览 — 最小完备 Coding Agent</title>
+<title>CarAgent 概览 — 汽车维修问答 Harness 框架</title>
 <style>
 :root{--bg:#f6f8fa;--panel:#ffffff;--line:#d8e0e8;--fg:#1f2a37;--dim:#5a6672;--acc:#0b62a2;--ok:#1b7f4b;--warn:#b25e09;--bad:#c0392b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.75 "Microsoft YaHei",system-ui,sans-serif}
@@ -35,7 +35,7 @@ html.dark{--codebg:#0a0e12;--codefg:#9fd3ff;--prefg:#c9d6e2;--thbg:#22303d;--thf
 <body>
 <button id="themeToggle" style="position:fixed;top:14px;right:16px;z-index:99;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:5px 12px;font-size:13px;cursor:pointer" onclick="var d=document.documentElement.classList.toggle('dark');localStorage.setItem('theme815',d?'dark':'light');this.textContent=d?'🌙 深色':'☀ 亮色'">☀ 亮色</button>
 <script>if(localStorage.getItem('theme815')==='dark'){document.documentElement.classList.add('dark');document.getElementById('themeToggle').textContent='🌙 深色'}</script><div class="wrap">
-<h1>815agent</h1>
+<h1>CarAgent</h1>
 <div class="sub">最小但模块齐全的 Coding Agent · 依据《Agent 模块化设计教程》（kimi-code × Hermes 对照）9 章最小设计落地 · Python 3.10+ / 仅依赖 requests</div>
 <nav class="tabs">
 <a href="Agent模块化设计教程_v2.pdf" style="border-color:#ff6b6b;color:#ff6b6b">教程 PDF(v2)</a>
@@ -45,14 +45,14 @@ html.dark{--codebg:#0a0e12;--codefg:#9fd3ff;--prefg:#c9d6e2;--thbg:#22303d;--thf
 <a href="compare.html">对比报告</a>
 <a href="problems.html">问题与解决</a>
 <a href="interview.html">工程问答</a>
-<a href="815agent_report_full.html">合并完整版</a>
+<a href="CarAgent_report_full.html">合并完整版</a>
 </nav>
 
 <div class="card" style="border-color:#ff6b6b">
 <strong>📕 设计依据原文:</strong><a href="Agent模块化设计教程_v2.pdf" style="color:var(--acc)">《Agent 模块化设计教程 v2》</a>(52 页,kimi-code × Hermes 双 codebase 全模块对照)—— 本项目的每个模块都对应其中一章的最小设计。
 </div>
 <h2>这是什么</h2>
-<div class="card">815agent 是一个<strong>能自动写代码的 Agent Harness</strong>：把一个只会生成 token 的模型（默认 qwen3.7-max，30 万上下文），变成一个能读文件、跑命令、记教训、守边界的工程实体。核心哲学来自教程的两条设计宪法：
+<div class="card">CarAgent 是一个<strong>面向汽车维修问答的 Agent Harness</strong>：把一个只会生成 token 的模型（默认 qwen3.7-max，30 万上下文），变成一个能查工单、检索适配手册、记录实测值、守边界、可取消可恢复的维修顾问。其核心继承自最小完备 Coding Agent 基座（本报告正文记录该基线，文末增补章记录维修业务化演进）。核心哲学来自教程的两条设计宪法：
 <p><span class="tag">宪法一 · Prompt Cache 神圣</span> 前缀只追加不修改；动态内容（记忆、steer）一律注入消息尾部。</p>
 <p><span class="tag">宪法二 · 窄腰核心</span> 核心 = 一个循环 + 一个消息列表 + 一个工具调用协议；沙盒/记忆/技能/Hooks/ACP 全部挂在边上。</p></div>
 
@@ -88,7 +88,7 @@ Harness  loop.py（窄腰核心 Agent：while ask→act→append）
 
 <h2>项目位置</h2>
 <div class="card">
-<p>本地：<code>D:\Users\liu.liu\Desktop\815agent\</code>（源码 + DESIGN.md + 本报告 report/）</p>
-<p>dev-server：Docker 镜像 <code>815agent:latest</code>（构建于 /tmp/815agent_build/，现场产物 /tmp/815agent_ws/）</p>
+<p>仓库：<code>https://github.com/aitachi/caragent</code>（源码 + DESIGN.md + 本报告 report/）</p>
+<p>dev-server：Docker 镜像 <code>miniagent:latest</code>（内部包名沿用 miniagent 代号，见命名说明）</p>
 </div>
 </div></body></html>

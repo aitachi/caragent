@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>工程问答 — 815agent 实战回答</title>
+<title>工程问答 — CarAgent 实战回答</title>
 <style>
 :root{--bg:#0f1419;--panel:#1a222b;--line:#2b3744;--fg:#d7e0e8;--dim:#8b9aab;--acc:#4fb3ff;--ok:#3fd68f;--warn:#ffb454}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.75 "Microsoft YaHei",system-ui,sans-serif}
@@ -35,7 +35,7 @@ html.dark{--codebg:#0a0e12;--codefg:#9fd3ff;--prefg:#c9d6e2;--thbg:#22303d;--thf
 <body>
 <button id="themeToggle" style="position:fixed;top:14px;right:16px;z-index:99;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:5px 12px;font-size:13px;cursor:pointer" onclick="var d=document.documentElement.classList.toggle('dark');localStorage.setItem('theme815',d?'dark':'light');this.textContent=d?'🌙 深色':'☀ 亮色'">☀ 亮色</button>
 <script>if(localStorage.getItem('theme815')==='dark'){document.documentElement.classList.add('dark');document.getElementById('themeToggle').textContent='🌙 深色'}</script><div class="wrap">
-<h1>工程问答（面试题提取 × 815agent 实战回答）</h1>
+<h1>工程问答（面试题提取 × CarAgent 实战回答）</h1>
 <div class="sub">题目来自 DeepSeek Agent 岗三面连环追问（工程细节/系统设计/赛道认知）。每题标注：<span class="tag have">已有机制</span> 现场验证过 · <span class="tag added">针对性补全</span> 本轮新增 · <span class="tag ref">kimi/Hermes 参照</span></div>
 <nav class="tabs">
 <a href="Agent模块化设计教程_v2.pdf" style="border-color:#ff6b6b;color:#ff6b6b">教程 PDF(v2)</a>
@@ -45,20 +45,20 @@ html.dark{--codebg:#0a0e12;--codefg:#9fd3ff;--prefg:#c9d6e2;--thbg:#22303d;--thf
 <a href="compare.html">对比报告</a>
 <a href="problems.html">问题与解决</a>
 <a href="interview.html" class="here">工程问答</a>
-<a href="815agent_report_full.html">合并完整版</a>
+<a href="CarAgent_report_full.html">合并完整版</a>
 </nav>
 
 <h2>一面 · 工程细节题</h2>
 
 <div class="qa"><div class="q"><span class="no">Q1</span>上下文用的是 message window 还是 token window？线上为什么这么选？</div>
-<div class="a"><span class="tag have">已有机制</span><strong>token window</strong>。<code>context.py</code> 以估算 token 数（chars/4）对 30 万窗口设 85% 触发线，message window 无法表达"10 条消息里有一条 240KB 的工具输出"这种真实分布——T5 实测单条 read_file 结果就是 25 万字符。选 token window 的代价是估算漂移，工业解法是 kimi 的"实测锚点+估算尾部"双层计量，815agent 停在单层粗估 + 85% 保守阈值 + 溢出自愈兜底（Q4）。<span class="tag ref">kimi: 双层计量 · Hermes: 三套信号协调</span></div></div>
+<div class="a"><span class="tag have">已有机制</span><strong>token window</strong>。<code>context.py</code> 以估算 token 数（chars/4）对 30 万窗口设 85% 触发线，message window 无法表达"10 条消息里有一条 240KB 的工具输出"这种真实分布——T5 实测单条 read_file 结果就是 25 万字符。选 token window 的代价是估算漂移，工业解法是 kimi 的"实测锚点+估算尾部"双层计量，CarAgent 停在单层粗估 + 85% 保守阈值 + 溢出自愈兜底（Q4）。<span class="tag ref">kimi: 双层计量 · Hermes: 三套信号协调</span></div></div>
 
 <div class="qa"><div class="q"><span class="no">Q2</span>会话持久化的过期策略怎么定？遇到过并发会话冲突吗？</div>
 <div class="a"><span class="tag added">针对性补全</span>存储选型是 <strong>JSONL 文件而非 Redis</strong>（教程准则四：只要恢复→追加日志够用，要上检索才换库）。过期策略：<code>session.cleanup_old_sessions(workdir, ttl_days=30)</code>，按文件 mtime TTL 清理，CLI <code>--cleanup-days N</code>。<br>
 并发冲突遇到过，分两处解决：① 多会话同 workdir 写 MEMORY.md → 行级原子追加 + tmp+rename 原子替换截断；② 多子代理共享上下文压缩 → 物理隔离（各自独立 transcript），参考 Hermes #38727 的尸检。<span class="tag ref">kimi: AppendLogStore tmp+rename cutover · Hermes: SQLite 压缩锁 TTL 300s</span></div></div>
 
 <div class="qa"><div class="q"><span class="no">Q3</span>长期记忆用向量库吗？记忆越来越多、检索越来越不准怎么办？</div>
-<div class="a"><span class="tag added">针对性补全</span><strong>不用向量库</strong>——815agent 的记忆是有 8000 字符硬上限的平文件（容量即精度：上限强制淘汰旧条目，检索域永远小到关键词足够准）。本轮补了 <code>memory_search</code> 工具（关键词检索，只读）。真正的防线在写入侧：provenance 时间戳溯源 + 注入安检，毒条目不进检索域。什么时候该上向量库：记忆条目破千、跨项目复用时——教程里 Hermes 用 SQLite FTS5（含 CJK trigram）也是先 BM25 后向量，且曾砍掉摘要 LLM 路径回归纯 BM25。<span class="tag ref">Hermes: FTS5+trigram，"session 霸榜"教训</span></div></div>
+<div class="a"><span class="tag added">针对性补全</span><strong>不用向量库</strong>——CarAgent 的记忆是有 8000 字符硬上限的平文件（容量即精度：上限强制淘汰旧条目，检索域永远小到关键词足够准）。本轮补了 <code>memory_search</code> 工具（关键词检索，只读）。真正的防线在写入侧：provenance 时间戳溯源 + 注入安检，毒条目不进检索域。什么时候该上向量库：记忆条目破千、跨项目复用时——教程里 Hermes 用 SQLite FTS5（含 CJK trigram）也是先 BM25 后向量，且曾砍掉摘要 LLM 路径回归纯 BM25。<span class="tag ref">Hermes: FTS5+trigram，"session 霸榜"教训</span></div></div>
 
 <div class="qa"><div class="q"><span class="no">Q4</span>上下文 token 溢出的兜底方案是什么？</div>
 <div class="a"><span class="tag added">针对性补全</span>三层：① 预防——每步 preflight 估算超 85% 即压缩；② <strong>自愈（本轮新增）</strong>——provider 报 context/overflow/length 错误时 <code>_chat()</code> 捕获，<code>force=True</code> 强制压缩后重试，连续 3 次放弃（对齐 kimi 溢出自愈上限）；③ 兜死——摘要调用失败 fail-open 保原会话，预算耗尽还有 grace 收尾。单测 <code>TestOverflowHeal</code> ×2 覆盖成功与放弃两条路径。<span class="tag ref">kimi: 错误处理器认领 413，下调有效窗口 ×0.85</span></div></div>
@@ -67,7 +67,7 @@ html.dark{--codebg:#0a0e12;--codefg:#9fd3ff;--prefg:#c9d6e2;--thbg:#22303d;--thf
 <div class="a"><span class="tag added">针对性补全</span>可测才能答：本轮给每步 LLM 调用加了<strong>用量账本</strong>（prompt/completion/calls 累加，turn 结束落 transcript usage 事件）。现场实测：一次"建文件+运行+查记忆"的轻任务 = <strong>5,838 prompt + 189 completion / 4 次调用</strong>；一次完整项目任务（T1，39 测试项目）约 14 次工具调用、~10 次 LLM 调用。百万级控制三板斧全在架构里：① 缓存宪法（前缀只追加，DashScope 命中缓存约 1/10 价）；② 结果治理（50K 落盘只回 2K，T5 实测 25.6 万字符→2,130）；③ 预算硬墙（max_steps + 子代理独立预算）。<span class="tag ref">kimi: 分段缓存+末尾注入 · Hermes: 4 断点+冻结快照</span></div></div>
 
 <div class="qa"><div class="q"><span class="no">Q6</span>调用拦截：用户恶意刷长文本怎么限制？</div>
-<div class="a"><span class="tag added">针对性补全</span>三层拦截：① 入口——<code>AGENT815_MAX_INPUT_CHARS</code>（默认 20 万字符）超限直接拒绝，<strong>不消耗任何 LLM 调用</strong>（单测验证 FakeLLM 零调用）；② 工具侧——bash 120s 超时、输出 30K 截断、大结果 50K 落盘；③ 循环侧——max_steps 硬墙 + stop hook 一次性闩锁防"永不结束"。</div></div>
+<div class="a"><span class="tag added">针对性补全</span>三层拦截：① 入口——<code>MINIAGENT_MAX_INPUT_CHARS</code>（默认 20 万字符）超限直接拒绝，<strong>不消耗任何 LLM 调用</strong>（单测验证 FakeLLM 零调用）；② 工具侧——bash 120s 超时、输出 30K 截断、大结果 50K 落盘；③ 循环侧——max_steps 硬墙 + stop hook 一次性闩锁防"永不结束"。</div></div>
 
 <div class="qa"><div class="q"><span class="no">Q7</span>为什么用基座模型不用微调？拿什么数据做判断？</div>
 <div class="a"><span class="tag have">设计决策</span>选基座（qwen3.7-max）因为 Harness 架构把行为约束都放在了<strong>工程层</strong>（system prompt 纪律 + 工具协议 + 权限链），这些不需要权重级定制；微调的适用面是输出格式/领域风格稳定且高频的场景，coding agent 的需求是通用推理 + 工具调用可靠性。判断数据：① 工具调用成功率（实测 73 次调用 0 协议错误）；② 任务完成率（8 个现场任务 8/8 exit 0）；③ 失败自愈率（T1/T3 测试失败→edit_file 修复→复测通过）；④ 单任务 token 成本（Q5 账本）。微调唯一可能值回票价的点是把 BASE_PROMPT 的纪律烧进权重省 system prompt token——但会损失迭代速度，不划算。</div></div>
@@ -81,7 +81,7 @@ html.dark{--codebg:#0a0e12;--codefg:#9fd3ff;--prefg:#c9d6e2;--thbg:#22303d;--thf
 <div class="a"><span class="tag have">已有机制</span>11 个模块按"窄腰核心 + 边上插拔"拆（见模块设计页）：loop 是唯一有状态核心，其余模块通过三个窄接口通信——① 工具协议（schema+handler 字典）；② 事件表（hooks 5 事件）；③ 消息列表（唯一共享状态，只追加）。拆分依据是教程两条宪法：核心小到可以穷举测试（loop 168 行），换 provider/换存储/换表面不动核心。通信不走消息总线而共享不可变前缀的消息列表，是为了缓存宪法——任何总线式动态注入都会打碎前缀缓存。</div></div>
 
 <div class="qa"><div class="q"><span class="no">Q10</span>怎么判断单工具简单任务 vs 多步拆解复杂任务？拆解粒度？</div>
-<div class="a"><span class="tag have">已有机制</span>815agent 走 kimi 路线：<strong>拆解权交给模型，工程层只设边界</strong>——模型自主决定是否连续调工具（终止由模型决定），工程层的控制是：max_steps 硬墙（60）、子代理独立预算（30）、<code>delegate_task</code> 让模型把"探索性子任务"显式派生出去（粒度信号：会污染主线上下文的活就派生，探索日志只回蒸馏报告）。Hermes 路线是预算 refund（模型写代码循环调工具不侵蚀预算）——两种都验证了"不要在工程层替模型做拆解判断"，那会变成永远追不上模型能力的启发式。</div></div>
+<div class="a"><span class="tag have">已有机制</span>CarAgent 走 kimi 路线：<strong>拆解权交给模型，工程层只设边界</strong>——模型自主决定是否连续调工具（终止由模型决定），工程层的控制是：max_steps 硬墙（60）、子代理独立预算（30）、<code>delegate_task</code> 让模型把"探索性子任务"显式派生出去（粒度信号：会污染主线上下文的活就派生，探索日志只回蒸馏报告）。Hermes 路线是预算 refund（模型写代码循环调工具不侵蚀预算）——两种都验证了"不要在工程层替模型做拆解判断"，那会变成永远追不上模型能力的启发式。</div></div>
 
 <div class="qa"><div class="q"><span class="no">Q11</span>任务执行一半失败：重试、回滚还是重新规划？触发条件？</div>
 <div class="a"><span class="tag have">已有机制</span>分四层，每层触发条件显式：
@@ -101,7 +101,7 @@ html.dark{--codebg:#0a0e12;--codefg:#9fd3ff;--prefg:#c9d6e2;--thbg:#22303d;--thf
 <div class="a">长期。论据：模型能力每代跃迁，但教程里两个工业 codebase 的厚度证明<strong>工程表现的上下限由 Harness 决定</strong>——同一模型接不同 Harness，安全性/成本/长任务存活率差一个数量级，这层工程不会随模型变强而消失（缓存宪法、权限纵深、状态可恢复都是模型外问题）。落地方向：有人值守的编程 CLI（kimi 型）先跑通，无人值守的多表面平台（Hermes 型）跟随，自学习闭环（记忆/技能双闭环）是拉开差距的下半场。</div></div>
 
 <div class="qa"><div class="q"><span class="no">Q14</span>和普通大模型开发者比，核心竞争力？</div>
-<div class="a">能从"事故"反推架构。815agent 每个模块都能回答"防什么事故、对应演化阶梯第几级、kimi/Hermes 怎么解"——demo 开发者堆框架，工程师管爆炸半径（hardline 先于 yolo）、管成本（缓存宪法）、管最坏情况下限（fail-open 方向都是显式决策）。</div></div>
+<div class="a">能从"事故"反推架构。CarAgent 每个模块都能回答"防什么事故、对应演化阶梯第几级、kimi/Hermes 怎么解"——demo 开发者堆框架，工程师管爆炸半径（hardline 先于 yolo）、管成本（缓存宪法）、管最坏情况下限（fail-open 方向都是显式决策）。</div></div>
 
 <div class="qa"><div class="q"><span class="no">Q15</span>1-2 年内最大瓶颈是模型能力还是工程能力？ToB 还是 ToC 先跑通？</div>
 <div class="a">工程能力。模型已经"够用"（实测 qwen3.7-max 零协议错误完成 8 个完整项目），卡脖子的是：长会话成本（压缩与缓存的博弈）、无人值守安全（纵深防御）、状态可恢复（断点续跑）。ToB 先跑通——容错预算高、场景边界清晰、权限模型可预先声明；ToC 的越权风险面不可控。</div></div>

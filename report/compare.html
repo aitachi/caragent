@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>对比报告 — 815agent vs kimi-code vs Hermes</title>
+<title>对比报告 — CarAgent vs kimi-code vs Hermes</title>
 <style>
 :root{--bg:#0f1419;--panel:#1a222b;--line:#2b3744;--fg:#d7e0e8;--dim:#8b9aab;--acc:#4fb3ff;--ok:#3fd68f;--warn:#ffb454}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.75 "Microsoft YaHei",system-ui,sans-serif}
@@ -31,7 +31,7 @@ html.dark{--codebg:#0a0e12;--codefg:#9fd3ff;--prefg:#c9d6e2;--thbg:#22303d;--thf
 <button id="themeToggle" style="position:fixed;top:14px;right:16px;z-index:99;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:5px 12px;font-size:13px;cursor:pointer" onclick="var d=document.documentElement.classList.toggle('dark');localStorage.setItem('theme815',d?'dark':'light');this.textContent=d?'🌙 深色':'☀ 亮色'">☀ 亮色</button>
 <script>if(localStorage.getItem('theme815')==='dark'){document.documentElement.classList.add('dark');document.getElementById('themeToggle').textContent='🌙 深色'}</script><div class="wrap">
 <h1>对比报告</h1>
-<div class="sub">815agent vs kimi-code v0.34 vs Hermes 0.18 —— 同一套演化阶梯，三种爬法（素材：《Agent 模块化设计教程》）</div>
+<div class="sub">CarAgent vs kimi-code v0.34 vs Hermes 0.18 —— 同一套演化阶梯，三种爬法（素材：《Agent 模块化设计教程》）</div>
 <nav class="tabs">
 <a href="Agent模块化设计教程_v2.pdf" style="border-color:#ff6b6b;color:#ff6b6b">教程 PDF(v2)</a>
 <a href="index.html">概览</a>
@@ -40,17 +40,17 @@ html.dark{--codebg:#0a0e12;--codefg:#9fd3ff;--prefg:#c9d6e2;--thbg:#22303d;--thf
 <a href="compare.html" class="here">对比报告</a>
 <a href="problems.html">问题与解决</a>
 <a href="interview.html">工程问答</a>
-<a href="815agent_report_full.html">合并完整版</a>
+<a href="CarAgent_report_full.html">合并完整版</a>
 </nav>
 
 <div class="note">名称说明：教程对照的两个工业 codebase 是 <strong>kimi-code</strong> 与 <strong>Hermes</strong>（hermes-agent 0.18）。任务描述中的 "deepseek-harness" 在教程素材中不存在，本报告按 Hermes 对照；若指其他 DeepSeek 系 harness，下表维度（主循环形态/压缩策略/安全模型/记忆路线/状态模型）同样可直接套用。</div>
 
 <h2>定位：演化阶梯爬到哪一级</h2>
-<div class="card">教程的方法论：每个模块从 50 行最小设计出发，每一级演化对应一类真实事故。<strong>815agent 刻意停在"最小 + 第 1~2 级"</strong>——它的价值不是功能齐全，而是标定出"一个能自动写代码的 agent 的最小完备集"，并且每个模块都被真实负载验证过（35 单测 + 8 个现场任务）。kimi-code 爬到"做对 + 做安全"，Hermes 爬到"做进系统"。</div>
+<div class="card">教程的方法论：每个模块从 50 行最小设计出发，每一级演化对应一类真实事故。<strong>CarAgent 刻意停在"最小 + 第 1~2 级"</strong>——它的价值不是功能齐全，而是标定出"一个能自动写代码的 agent 的最小完备集"，并且每个模块都被真实负载验证过（35 单测 + 8 个现场任务）。kimi-code 爬到"做对 + 做安全"，Hermes 爬到"做进系统"。</div>
 
 <h2>全模块对照表</h2>
 <table>
-<tr><th style="width:90px">模块</th><th style="width:27%">815agent</th><th>kimi-code</th><th>Hermes</th></tr>
+<tr><th style="width:90px">模块</th><th style="width:27%">CarAgent</th><th>kimi-code</th><th>Hermes</th></tr>
 <tr><td>主循环</td><td class="a815">while ask→act→append；max_steps 硬墙 + grace 收尾；工具错误回填</td><td>turn/step 队列 + 错误处理器插件链（核心四行语义，重试/续跑全插件化）</td><td>预算驱动 while（90 迭代 + refund 记账 + grace call）+ prologue/epilogue 分层</td></tr>
 <tr><td>上下文</td><td class="a815">chars/4 估算；85% 单阈值；头尾保留 + 免疫包裹摘要；fail-open</td><td>锚点实测+估算双层计量；0.85 触发阻塞式 job；溢出三级收缩自愈</td><td>四阶段压缩 + 三重反抖动（-1 哨兵/无效计数/600s 冷却）+ 压缩锁 + in-place 保会话 id</td></tr>
 <tr><td>工具</td><td class="a815">10 工具字典注册表；参数校验；50K 落盘治理</td><td>三层折叠注册表 + toolPolicy×permissionPolicy 双正交平面 + select_tools 渐进披露</td><td>AST 自动发现 + 核心/bundle + 足迹 6 级阶梯 + tool_search 桥接</td></tr>
@@ -64,7 +64,7 @@ html.dark{--codebg:#0a0e12;--codefg:#9fd3ff;--prefg:#c9d6e2;--thbg:#22303d;--thf
 
 <h2>行为差异（可观测）</h2>
 <table>
-<tr><th>维度</th><th>815agent</th><th>kimi-code</th><th>Hermes</th></tr>
+<tr><th>维度</th><th>CarAgent</th><th>kimi-code</th><th>Hermes</th></tr>
 <tr><td>代码量</td><td class="a815">核心 ~1,300 行（11 文件）</td><td>agent-core-v2 数万行（loopService 单文件 1,222 行）</td><td>更大（conversation_loop 5,294 行 / SessionDB 6,322 行）</td></tr>
 <tr><td>单次交互延迟</td><td class="a815">非流式，整段返回（最小实现代价）</td><td>流式优先，首 token 延迟是一等指标</td><td>事件回调外发，按表面桥接</td></tr>
 <tr><td>失控兜底</td><td class="a815">max_steps 硬墙 + stop 闩锁</td><td>插件链（信任注册齐全）</td><td>预算硬墙 + refund + 显式退出诊断</td></tr>
@@ -75,7 +75,7 @@ html.dark{--codebg:#0a0e12;--codefg:#9fd3ff;--prefg:#c9d6e2;--thbg:#22303d;--thf
 
 <h2>结论：什么时候选谁</h2>
 <div class="card">
-<p><strong>815agent</strong>：教学/二次开发基座。每个模块一眼看完，每行代码都能回答"防什么事故"；能力缺口（流式、子代理调度、反抖动、MCP）是有意留白，按教程演化阶梯"痛了再加"。</p>
+<p><strong>CarAgent</strong>：教学/二次开发基座。每个模块一眼看完，每行代码都能回答"防什么事故"；能力缺口（流式、子代理调度、反抖动、MCP）是有意留白，按教程演化阶梯"痛了再加"。</p>
 <p><strong>kimi-code 型</strong>：有人盯着的编程 CLI。延迟与确定性优先，复杂度投在"把功能做对/做安全"，记忆与学习外包给用户。</p>
 <p><strong>Hermes 型</strong>：无人值守多表面平台。安全边界与状态可恢复优先，每个模块都要"做进系统"，代价是数倍代码量。</p>
 </div>

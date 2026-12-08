@@ -12,10 +12,10 @@ CarAgent 面向汽车维修问答。接待人员或维修技师可以把车型�
 
 核心 23 模块约 3,760 行（另含 1,136 行 Web 表面层），Python 3.10+，唯一第三方依赖 `requests`，零编译，Docker 可跑。
 
-> **命名说明**：本仓库对外名称为 **CarAgent**；内部 Python 包名沿用早期代号 `miniagent`（代码目录 `miniagent/`、`MINIAGENT_*` 环境变量、`.miniagent/` 运行时目录及随附 PDF 文档均沿用该名），二者指同一项目。
+> **命名说明**：本仓库对外名称为 **CarAgent**；内部 Python 包名沿用早期代号 `miniagent`（代码目录 `miniagent/`、`MINIAGENT_*` 环境变量、`.miniagent/` 运行时目录均沿用该名），二者指同一项目。随附报告已按 CarAgent 品牌整理。
 
-> 📄 **[完整技术报告（PDF，13 页）](docs/miniagent_report_full.pdf)** — 概览 · 模块设计 · 如何运行 · 对比报告 · 问题与解决 · 工程问答（16 题）· 压力测试
-> 📄 **[工程问答独立 PDF](docs/miniagent_interview.pdf)** — DeepSeek Agent 岗三面连环追问 × 实战回答
+> 📄 **[完整技术报告（PDF，16 页）](docs/caragent_report_full.pdf)** — 概览 · 模块设计 · 如何运行 · 对比报告 · 问题与解决 · 工程问答（16 题）· 压力测试 + 2026-12 增补（运行可控性八模块 + 维修业务五模块）
+> 📄 **[工程问答独立 PDF](docs/caragent_interview.pdf)** — DeepSeek Agent 岗三面连环追问 × 实战回答
 >
 > 每个模块 = 一个文件 = 一个"最小设计" + 必要的第 1~2 级演化；**每份复杂性都对应一个真实痛点**。
 
@@ -847,4 +847,4 @@ tests/                # 87 个离线模块测试 + 2 个端到端回归
 report/               # 报告源文件（XeLaTeX + HTML）
 ```
 
-设计与决策详情见 `DESIGN.md`；完整论证见[技术报告 PDF](docs/miniagent_report_full.pdf)。素材来源：《Agent 模块化设计教程 v2》· kimi-code v0.34 · hermes-agent 0.18.0。
+设计与决策详情见 `DESIGN.md`；完整论证见[技术报告 PDF](docs/caragent_report_full.pdf)。素材来源：《Agent 模块化设计教程 v2》· kimi-code v0.34 · hermes-agent 0.18.0。

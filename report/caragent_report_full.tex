@@ -1,6 +1,6 @@
 \documentclass[10pt,a4paper]{article}
-% 815agent 完整报告(六大板块) — XeLaTeX 中文排版, 小五(9pt), 白底
-% 编译: xelatex 815agent_report_full.tex (跑两遍出目录/页码引用)
+% CarAgent 完整报告(六大板块) — XeLaTeX 中文排版, 小五(9pt), 白底
+% 编译: xelatex caragent_report_full.tex (跑两遍出目录/页码引用)
 \usepackage{fontspec}
 \usepackage[UTF8,fontset=none]{ctex}
 \setCJKmainfont{Microsoft YaHei}[BoldFont={Microsoft YaHei Bold}]
@@ -54,7 +54,7 @@
 % ---------- 页眉页脚 ----------
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\footnotesize\sffamily\color{dimc}815agent 完整报告 · 最小完备 Coding Agent}
+\fancyhead[L]{\footnotesize\sffamily\color{dimc}CarAgent 完整报告 · 汽车维修问答 Harness 框架}
 \fancyhead[R]{\footnotesize\sffamily\color{dimc}\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\headrule}{\color{linec}\hrule width\headwidth height\headrulewidth}
@@ -85,9 +85,9 @@
 
 % ================= 封面区 =================
 \begin{center}
-  {\LARGE\bfseries\sffamily 815agent 完整报告}\\[5pt]
-  {\small\color{dimc}最小但模块齐全的 Coding Agent · 概览 / 模块设计 / 如何运行 / 对比报告 / 问题与解决 / 工程问答}\\[3pt]
-  {\footnotesize\color{dimc}依据《Agent 模块化设计教程》(kimi-code $\times$ Hermes 对照)落地 · Python 3.10+ / 仅依赖 requests · 2026-08-15}
+  {\LARGE\bfseries\sffamily CarAgent 完整技术报告}\\[5pt]
+  {\small\color{dimc}汽车维修问答 Harness 框架 · 概览 / 模块设计 / 如何运行 / 对比报告 / 问题与解决 / 工程问答}\\[3pt]
+  {\footnotesize\color{dimc}依据《Agent 模块化设计教程》(kimi-code $\times$ Hermes 对照)落地 · Python 3.10+ / 仅依赖 requests · 基线 2026-08-15 · 增补 2026-12-09}
 \end{center}
 \vspace{-2pt}
 {\small\tableofcontents}
@@ -96,7 +96,7 @@
 % ================= 1 概览 =================
 \section{概览}
 
-815agent 是一个\textbf{能自动写代码的 Agent Harness}:把一个只会生成 token 的模型(默认 qwen3.7-max,30 万上下文),变成一个能读文件、跑命令、记教训、守边界的工程实体。核心哲学来自教程的两条设计宪法:
+CarAgent 是一个\textbf{面向汽车维修问答的 Agent Harness}:把一个只会生成 token 的模型(默认 qwen3.7-max,30 万上下文),变成一个能查工单、检索适配手册、记录实测值、守边界、可取消可恢复的维修顾问。它的核心继承自\textbf{最小完备 Coding Agent 基座}---本报告正文完整记录该基线的设计与验证,文末增补章记录维修业务化与运行可控性的演进。核心哲学来自教程的设计宪法:
 
 \begin{infobox}
 \textbf{宪法一 · Prompt Cache 神圣} --- 前缀只追加不修改;动态内容(记忆、steer)一律注入消息尾部。\\
@@ -223,16 +223,16 @@ delegate\_task 子代理 & \textcolor{okc}{父子 transcript 分离;子代理 11
 {\footnotesize\color{dimc}蓝=主线数据流 · 绿=上下文/结果治理 · 橙=安全裁决链 · 红虚=拒绝路径 · 紫虚=会话边界机制 · 蓝虚=循环回边/子代理派生}
 \end{center}
 
-\textbf{如何读这张图}:主线是中间纵列的一次 turn --- 用户任务进来后,每一步都先过 context.py 的 preflight(窗口没超就原样放行,\textbf{前缀不动即缓存命中}),再把消息列表发给模型;模型要么回文本(不调工具 $\to$ 循环结束),要么回 tool\_calls。每次工具调用必须穿过橙色的裁决链(hardline $\to$ 去混淆 $\to$ 三分级 $\to$ before\_tool hook),任何一环说``不''都走红虚线:错误文本回填给模型,让它自己换路 --- 这是 815agent 最核心的自愈语义。工具结果以 result 消息 append 回列表(绿线),回到循环顶部进入下一轮,直到终止判定。左翼紫虚线是\textbf{会话边界}机制:只在 session\_start(读记忆快照)和会话中追加教训时活动,不参与 turn 内循环 --- 这是``冻结快照''设计的直观体现。右侧蓝虚线是子代理:模型在 turn 内可以调用 delegate\_task 把探索性子任务派生出去,子代理在自己的隔离环境里跑完整 mini-loop,只把蒸馏报告送回主线。
+\textbf{如何读这张图}:主线是中间纵列的一次 turn --- 用户任务进来后,每一步都先过 context.py 的 preflight(窗口没超就原样放行,\textbf{前缀不动即缓存命中}),再把消息列表发给模型;模型要么回文本(不调工具 $\to$ 循环结束),要么回 tool\_calls。每次工具调用必须穿过橙色的裁决链(hardline $\to$ 去混淆 $\to$ 三分级 $\to$ before\_tool hook),任何一环说``不''都走红虚线:错误文本回填给模型,让它自己换路 --- 这是 CarAgent 最核心的自愈语义。工具结果以 result 消息 append 回列表(绿线),回到循环顶部进入下一轮,直到终止判定。左翼紫虚线是\textbf{会话边界}机制:只在 session\_start(读记忆快照)和会话中追加教训时活动,不参与 turn 内循环 --- 这是``冻结快照''设计的直观体现。右侧蓝虚线是子代理:模型在 turn 内可以调用 delegate\_task 把探索性子任务派生出去,子代理在自己的隔离环境里跑完整 mini-loop,只把蒸馏报告送回主线。
 
 \textbf{一个真实 turn 的走读}(T5 压力任务,30 万窗口被真实逼近):模型先 read\_file 一个 240KB 日志 $\to$ 结果治理触发,全量 255,935 字符落盘,模型只见 2,130 字符 preview + 文件路径 $\to$ 模型按 preview 判断再 grep 定位 $\to$ 若干步后 preflight 估算超 85\%,中段被摘要压缩(免疫包裹注入,system 与首条 user 原样保留) $\to$ 任务继续直到模型给出最终总结。全程 transcript 每步落一行 JSONL,崩溃后 --resume 可从任意一步重放。
 
 \subsection{逐模块详述}
 
-\textbf{1. 主循环 loop.py(210 行)\lv{okc}{L2}} --- 教程 Ch.1 · ask→act→append。四条不变量:消息列表是唯一状态;终止由模型决定(不调工具即结束);工具错误作为文本回填让模型自愈;一切变更只追加(缓存宪法)。演化级 2/5:AGENT815\_MAX\_STEPS(默认 60)预算硬墙兜底,耗尽后给一次 grace 收尾调用;重试下沉到 llm.py。装配点:Agent.\_\_init\_\_ 绑定 sandbox/memory/skills/hooks/transcript,其余模块全部挂在这个类的边上。\\
+\textbf{1. 主循环 loop.py(210 行)\lv{okc}{L2}} --- 教程 Ch.1 · ask→act→append。四条不变量:消息列表是唯一状态;终止由模型决定(不调工具即结束);工具错误作为文本回填让模型自愈;一切变更只追加(缓存宪法)。演化级 2/5:MINIAGENT\_MAX\_STEPS(默认 60)预算硬墙兜底,耗尽后给一次 grace 收尾调用;重试下沉到 llm.py。装配点:Agent.\_\_init\_\_ 绑定 sandbox/memory/skills/hooks/transcript,其余模块全部挂在这个类的边上。\\
 {\color{dimc}为什么这样设计:}把``循环''本身压缩到能穷举测试的体量,所有策略(压缩/安全/记忆)都以 preflight 或事件的形式插在循环的固定点上,而不是散落在循环体内 --- 换 provider、换存储、换表面都不需要动 loop.py,这是``窄腰''的具体含义。
 
-\textbf{2. 上下文 context.py(118 行)\lv{okc}{L2}} --- 教程 Ch.2。chars/4 粗估;超 85\% AGENT815\_MAX\_CONTEXT(默认 30 万)触发,未触发原样返回(缓存安全)。head = system + 首条 user;tail 从尾部倒走 $\leq$20\% 预算;\textbf{不切 tool\_call/result 对};最后一条 user 必须在 tail(已修复``单 user 会话被守护规则误杀''边界)。中段 LLM 摘要以 [CONTEXT COMPACTION --- REFERENCE ONLY] 免疫包裹;摘要失败 fail-open 不阻塞主循环。\\
+\textbf{2. 上下文 context.py(118 行)\lv{okc}{L2}} --- 教程 Ch.2。chars/4 粗估;超 85\% MINIAGENT\_MAX\_CONTEXT(默认 30 万)触发,未触发原样返回(缓存安全)。head = system + 首条 user;tail 从尾部倒走 $\leq$20\% 预算;\textbf{不切 tool\_call/result 对};最后一条 user 必须在 tail(已修复``单 user 会话被守护规则误杀''边界)。中段 LLM 摘要以 [CONTEXT COMPACTION --- REFERENCE ONLY] 免疫包裹;摘要失败 fail-open 不阻塞主循环。\\
 {\color{dimc}为什么这样设计:}不切协议对是因为 OpenAI 协议里 tool\_call 与其 result 必须成对出现,从中间切断直接 400 报错;免疫包裹是防``摘要里的旧指令被模型当成现行指令执行''--- 摘要明确标注 [REFERENCE ONLY] 且声明最新用户消息优先。85\% 阈值留出的 15\% 余量,正是给单条大工具结果(最坏 2K preview + 若干条消息)的缓冲。
 
 \textbf{3. 工具 tools.py(298 行)\lv{okc}{L2}} --- 教程 Ch.3 · schema+handler 字典注册表。11 个内置工具:read\_file / list\_dir / grep / glob / write\_file / edit\_file / bash / skill\_view / save\_lesson / delegate\_task / memory\_search。execute() 做 required/类型校验,异常不外抛。结果治理(演化级 2):输出超 50K 字符全量落盘 .agent815/tool\_results/,模型只见 2K preview + 路径;bash 输出 30K 截断。
@@ -267,15 +267,15 @@ delegate\_task 子代理 & \textcolor{okc}{父子 transcript 分离;子代理 11
 \begin{longtable}{L{0.30\textwidth}L{0.44\textwidth}L{0.20\textwidth}}
 \hline
 \rowcolor{headc}\textbf{变量} & \textbf{说明} & \textbf{默认}\\\hline\endhead
-AGENT815\_API\_KEY & LLM API key(必填,运行时注入) & ---\\\hline
-AGENT815\_BASE\_URL & OpenAI 兼容接口 & dashscope compatible-mode\\\hline
-AGENT815\_MODEL & 模型名 & qwen3.7-max\\\hline
-AGENT815\_WORKDIR & 沙盒围栏根目录 & 当前目录\\\hline
-AGENT815\_PERMISSION & ask / auto / yolo & auto\\\hline
-AGENT815\_MAX\_CONTEXT & 上下文窗口 tokens(阈值 85\%) & 300000\\\hline
-AGENT815\_MAX\_STEPS & 每 turn 步数预算 & 60\\\hline
-AGENT815\_SUBAGENT\_MAX\_STEPS & 子代理独立步数预算 & 30\\\hline
-AGENT815\_MAX\_INPUT\_CHARS & 入口最大输入字符(超限拒) & 200000\\\hline
+MINIAGENT\_API\_KEY & LLM API key(必填,运行时注入) & ---\\\hline
+MINIAGENT\_BASE\_URL & OpenAI 兼容接口 & dashscope compatible-mode\\\hline
+MINIAGENT\_MODEL & 模型名 & qwen3.7-max\\\hline
+MINIAGENT\_WORKDIR & 沙盒围栏根目录 & 当前目录\\\hline
+MINIAGENT\_PERMISSION & ask / auto / yolo & auto\\\hline
+MINIAGENT\_MAX\_CONTEXT & 上下文窗口 tokens(阈值 85\%) & 300000\\\hline
+MINIAGENT\_MAX\_STEPS & 每 turn 步数预算 & 60\\\hline
+MINIAGENT\_SUBAGENT\_MAX\_STEPS & 子代理独立步数预算 & 30\\\hline
+MINIAGENT\_MAX\_INPUT\_CHARS & 入口最大输入字符(超限拒) & 200000\\\hline
 \end{longtable}}
 
 \subsection{三种形态}
@@ -287,7 +287,7 @@ python -m agent815 --workdir ./proj --permission auto --task "创建 utils.py �
 \# 恢复会话(重放 transcript 继续)\\
 python -m agent815 --workdir ./proj --resume .agent815/sessions/<ts>.jsonl\\[3pt]
 \# Docker\\
-docker run --rm -v /tmp/ws:/workspace -e AGENT815\_API\_KEY=\$KEY 815agent:latest\\
+docker run --rm -v /tmp/ws:/workspace -e MINIAGENT\_API\_KEY=\$KEY miniagent:latest\\
 \ \ --task "写一个记账 CLI 并跑通 unittest"\\[3pt]
 \# ACP 宿主(stdout 只走协议帧,日志全在 stderr)\\
 python -m agent815 --acp\\[3pt]
@@ -306,19 +306,19 @@ python tests/test\_all.py
 \end{longtable}}
 
 % ================= 4 对比报告 =================
-\section{对比报告:815agent vs kimi-code vs Hermes}
+\section{对比报告:CarAgent vs kimi-code vs Hermes}
 
 教程对照的两个工业 codebase 是 kimi-code(v0.34)与 Hermes(hermes-agent 0.18)。
 
 \begin{notebox}
-\textbf{定位}:教程的方法论是每个模块从 50 行最小设计出发,每一级演化对应一类真实事故。\textbf{815agent 刻意停在``最小 + 第 1$\sim$2 级''}--- 价值不是功能齐全,而是标定``一个能自动写代码的 agent 的最小完备集'',且每个模块都被真实负载验证过。kimi-code 爬到``做对 + 做安全'',Hermes 爬到``做进系统''。
+\textbf{定位}:教程的方法论是每个模块从 50 行最小设计出发,每一级演化对应一类真实事故。\textbf{CarAgent 刻意停在``最小 + 第 1$\sim$2 级''}--- 价值不是功能齐全,而是标定``一个能自动写代码的 agent 的最小完备集'',且每个模块都被真实负载验证过。kimi-code 爬到``做对 + 做安全'',Hermes 爬到``做进系统''。
 \end{notebox}
 
 \subsection{全模块对照表}
 {\small
 \begin{longtable}{|L{0.09\textwidth}|L{0.28\textwidth}|L{0.28\textwidth}|L{0.26\textwidth}|}
 \hline
-\rowcolor{headc}\textbf{模块} & \textbf{815agent} & \textbf{kimi-code} & \textbf{Hermes}\\\hline\endhead
+\rowcolor{headc}\textbf{模块} & \textbf{CarAgent} & \textbf{kimi-code} & \textbf{Hermes}\\\hline\endhead
 主循环 & \cellcolor{a815c}while ask→act→append;max\_steps 硬墙+grace;错误回填 & turn/step 队列+错误处理器插件链 & 预算驱动 while(90 迭代+refund)+prologue/epilogue\\\hline
 上下文 & \cellcolor{a815c}chars/4 估算;85\% 单阈值;头尾保留+免疫包裹;fail-open & 锚点实测+估算双层;0.85 阻塞式 job;溢出三级收缩 & 四阶段压缩+三重反抖动+压缩锁+in-place 保会话 id\\\hline
 工具 & \cellcolor{a815c}11 工具字典注册表;校验;50K 落盘 & 三层折叠注册表+toolPolicy×permissionPolicy+渐进披露 & AST 自动发现+核心/bundle+足迹 6 级+tool\_search 桥接\\\hline
@@ -334,7 +334,7 @@ ACP & \cellcolor{a815c}stdio JSON-RPC 分发;stdout 纯协议 & 双包双宿主+
 {\small
 \begin{longtable}{|L{0.14\textwidth}|L{0.26\textwidth}|L{0.26\textwidth}|L{0.24\textwidth}|}
 \hline
-\rowcolor{headc}\textbf{维度} & \textbf{815agent} & \textbf{kimi-code} & \textbf{Hermes}\\\hline\endhead
+\rowcolor{headc}\textbf{维度} & \textbf{CarAgent} & \textbf{kimi-code} & \textbf{Hermes}\\\hline\endhead
 代码量 & \cellcolor{a815c}核心 $\sim$1,300 行(12 文件) & 数万行(loopService 1,222 行) & 更大(conversation\_loop 5,294 行)\\\hline
 延迟 & \cellcolor{a815c}非流式整段返回 & 流式优先,首 token 一等指标 & 事件回调外发\\\hline
 失控兜底 & \cellcolor{a815c}max\_steps 硬墙+stop 闩锁 & 插件链 & 预算硬墙+refund+退出诊断\\\hline
@@ -343,19 +343,19 @@ ACP & \cellcolor{a815c}stdio JSON-RPC 分发;stdout 纯协议 & 双包双宿主+
 可审计 & \cellcolor{a815c}JSONL 全量可查 & wire.jsonl 事件溯源 & SQLite+FTS5 全文检索\\\hline
 \end{longtable}}
 
-\textbf{什么时候选谁}:\textbf{815agent} 教学与二次开发基座,每个模块一眼看完;能力缺口(流式、swarm 调度、反抖动、MCP)是有意留白。\textbf{kimi-code 型} 有人盯着的编程 CLI,延迟与确定性优先。\textbf{Hermes 型} 无人值守多表面平台,安全边界与状态可恢复优先,代价是数倍代码量。
+\textbf{什么时候选谁}:\textbf{CarAgent} 维修/领域问答基座(工单、适配资料、人工复核闭环),每个模块一眼看完;能力缺口(流式、swarm 调度、反抖动、MCP)是有意留白。\textbf{kimi-code 型} 有人盯着的编程 CLI,延迟与确定性优先。\textbf{Hermes 型} 无人值守多表面平台,安全边界与状态可恢复优先,代价是数倍代码量。
 
 % ================= 5 问题与解决 =================
 \section{问题与解决}
 
 \subsection{问题一:多子代理上下文压缩污染 --- 不存在,且从设计上免疫}
-教程原型事故是 Hermes \#38727:父 agent 与后台 fork 共享同一 session,两边同时触发压缩 $\to$ 历史分叉。815agent 加固前没有子代理机制,该污染无从发生但也是能力缺口;本轮参照 kimi-code 扁平子代理补齐:delegate\_task 派生\textbf{全新 Agent 实例}(独立 messages / 独立 transcript / 独立 30 步预算 / 独立 stop 闩锁),父压缩物理上碰不到子上下文;只回传 distill 报告(10K 截断);system prompt 同前缀暖缓存。现场验证 T7:父 transcript 只有 delegate\_task$\to$write\_file$\to$bash$\times$2,子代理 11 次探索调用记录在自己独立 transcript 里,主线零污染。
+教程原型事故是 Hermes \#38727:父 agent 与后台 fork 共享同一 session,两边同时触发压缩 $\to$ 历史分叉。CarAgent 加固前没有子代理机制,该污染无从发生但也是能力缺口;本轮参照 kimi-code 扁平子代理补齐:delegate\_task 派生\textbf{全新 Agent 实例}(独立 messages / 独立 transcript / 独立 30 步预算 / 独立 stop 闩锁),父压缩物理上碰不到子上下文;只回传 distill 报告(10K 截断);system prompt 同前缀暖缓存。现场验证 T7:父 transcript 只有 delegate\_task$\to$write\_file$\to$bash$\times$2,子代理 11 次探索调用记录在自己独立 transcript 里,主线零污染。
 
 \subsection{问题二:多会话记忆压缩污染 --- 一种天然免疫,两种已修复}
 \textbf{形态 A(摘要劫持):天然免疫} --- 记忆快照在 messages[0](system),head 保护永不进中段;摘要带 [REFERENCE ONLY] 免疫包裹。\\
 \textbf{形态 B(并发写截断竞态):已修} --- 追加写带 UTC provenance(行级原子);截断改 tmp+rename 原子替换(kimi AppendLogStore cutover 最小化)。\\
 \textbf{形态 C(毒条目带毒注入):已修} --- 快照加载逐行注入安检(指令覆盖/角色冒充/系统标签等模式),命中条目替换占位符;单测确认毒条目被过滤、正常条目不受影响。\\
-为什么不学 kimi 不要记忆:kimi 把跨会话学习整体外包 --- 零污染面但也零自学习。815agent 保留轻量自产记忆(现场两次主动 save\_lesson 都写出有价值教训),代价是支付 B/C 两项防御。
+为什么不学 kimi 不要记忆:kimi 把跨会话学习整体外包 --- 零污染面但也零自学习。CarAgent 保留轻量自产记忆(现场两次主动 save\_lesson 都写出有价值教训),代价是支付 B/C 两项防御。
 
 \subsection{实测问题与修复清单(时间序)}
 {\small
@@ -378,7 +378,7 @@ ACP & \cellcolor{a815c}stdio JSON-RPC 分发;stdout 纯协议 & 双包双宿主+
 题目来自 DeepSeek Agent 岗三面连环追问。标注:\textcolor{okc}{\textbf{〔已有机制〕}}现场验证过 · \textcolor{acc}{\textbf{〔针对性补全〕}}本轮新增 · \textcolor{dimc}{\{kimi/Hermes 参照\}}。
 
 \subsection{一面 · 工程细节题}
-\textbf{Q1 上下文用 message window 还是 token window?} \textcolor{okc}{\textbf{〔已有机制〕}}\textbf{token window}。context.py 以估算 token 数(chars/4)对 30 万窗口设 85\% 触发线;message window 无法表达``10 条消息里有一条 240KB 工具输出''的真实分布(T5 实测单条 read\_file 结果 25 万字符)。代价是估算漂移,工业解法是 kimi 双层计量;815agent 停在单层粗估+85\% 保守阈值+溢出自愈兜底(Q4)。\tagref{kimi: 双层计量 · Hermes: 三套信号协调}
+\textbf{Q1 上下文用 message window 还是 token window?} \textcolor{okc}{\textbf{〔已有机制〕}}\textbf{token window}。context.py 以估算 token 数(chars/4)对 30 万窗口设 85\% 触发线;message window 无法表达``10 条消息里有一条 240KB 工具输出''的真实分布(T5 实测单条 read\_file 结果 25 万字符)。代价是估算漂移,工业解法是 kimi 双层计量;CarAgent 停在单层粗估+85\% 保守阈值+溢出自愈兜底(Q4)。\tagref{kimi: 双层计量 · Hermes: 三套信号协调}
 
 \textbf{Q2 会话持久化过期策略?并发会话冲突?} \textcolor{acc}{\textbf{〔针对性补全〕}}存储选型 \textbf{JSONL 而非 Redis}(教程准则四:只要恢复$\to$追加日志够用,要检索才上库)。过期:cleanup\_old\_sessions(ttl\_days=30) 按 mtime TTL 清理。并发冲突两处:多会话同 workdir 写 MEMORY.md $\to$ 行级原子追加+tmp+rename;多子代理共享上下文压缩 $\to$ 物理隔离(独立 transcript)。\tagref{kimi: AppendLogStore cutover · Hermes: SQLite 压缩锁 TTL 300s}
 
@@ -388,7 +388,7 @@ ACP & \cellcolor{a815c}stdio JSON-RPC 分发;stdout 纯协议 & 双包双宿主+
 
 \textbf{Q5 单用户日均 token 成本?百万级怎么控制?} \textcolor{acc}{\textbf{〔针对性补全〕}}加了\textbf{用量账本}(prompt/completion/calls 累加,turn 结束落 transcript)。现场实测:轻任务 = \textbf{5,838 prompt + 189 completion / 4 次调用};完整项目任务(T1)约 14 次工具调用、$\sim$10 次 LLM 调用。三板斧:① 缓存宪法(前缀只追加,命中缓存约 1/10 价);② 结果治理(50K 落盘只回 2K);③ 预算硬墙。\tagref{kimi: 分段缓存 · Hermes: 4 断点+冻结快照}
 
-\textbf{Q6 恶意刷长文本怎么限制?} \textcolor{acc}{\textbf{〔针对性补全〕}}三层:入口 AGENT815\_MAX\_INPUT\_CHARS(默认 20 万)超限直接拒,\textbf{零 LLM 消耗}(单测 FakeLLM 零调用);工具侧 bash 120s/30K 截断/50K 落盘;循环侧 max\_steps 硬墙+stop 闩锁。
+\textbf{Q6 恶意刷长文本怎么限制?} \textcolor{acc}{\textbf{〔针对性补全〕}}三层:入口 MINIAGENT\_MAX\_INPUT\_CHARS(默认 20 万)超限直接拒,\textbf{零 LLM 消耗}(单测 FakeLLM 零调用);工具侧 bash 120s/30K 截断/50K 落盘;循环侧 max\_steps 硬墙+stop 闩锁。
 
 \textbf{Q7 为什么基座不微调?拿什么数据判断?} \textcolor{okc}{\textbf{〔设计决策〕}}行为约束都在工程层(system prompt 纪律+工具协议+权限链),不需要权重级定制。判断数据:工具调用成功率(73 次 0 协议错误)、任务完成率(8/8 exit 0)、失败自愈率(T1/T3)、单任务成本(Q5 账本)。微调唯一值回票价的是把 BASE\_PROMPT 烧进权重省 token --- 但损失迭代速度,不划算。
 
@@ -423,8 +423,35 @@ ACP & \cellcolor{a815c}stdio JSON-RPC 分发;stdout 纯协议 & 双包双宿主+
 
 \textbf{Q16 从 0--1 带 Agent 业务线,第一步?} 先定形态再写代码:有人值守还是无人值守?这决定主循环形状(插件链 vs 预算硬墙)、安全厚度(规则链 vs 纵深栈)、存储选型(JSONL vs SQLite+FTS5)。招人按模块招,评审标准就是``每份复杂性答得出防什么事故''。
 
+
+\section{增补(2026-12):运行可控性与维修业务}
+
+本报告正文记录 2026-08-15 基线(13 模块 / 57 项离线测试)。2026-12-09 起仓库演进为 CarAgent:共用 Harness 补齐``运行可控、会话可恢复、结果可核对''八模块,维修业务新增五模块,测试扩展至 \textbf{89 项(87 单元 + 2 端到端)全绿}。完整架构图、流程图与模块表以 \texttt{README.md} 为准,本节只给增量速览。
+
+\begin{infobox}
+\textbf{命名说明} --- 本仓库对外名称为 \textbf{CarAgent};内部 Python 包名沿用早期代号 miniagent(代码目录 \texttt{miniagent/}、\texttt{MINIAGENT\_*} 环境变量、\texttt{.miniagent/} 运行时目录),二者指同一项目。
+\end{infobox}
+
+\subsection{共用 Harness 增量(与姊妹仓 miniagent 保持同步)}
+{\small
+\begin{longtable}{|L{0.20\textwidth}|L{0.50\textwidth}|L{0.24\textwidth}|}
+\hline
+\rowcolor{headc}\textbf{模块} & \textbf{最小设计} & \textbf{防的事故}\\\hline\endhead
+runstate.py & 状态机 pending$\to$running$\to$cancelling$\to$终态;CancelToken 协作式取消(下一步前/工具启动前/流式中三检查点;已启动操作记录结果后收尾) & 超时后后台失控;取消请求与终态不分\\\hline
+results.py & ToolResult = \textbf{str 子类}(模型侧协议文本不变)+ 状态/错误码/可重试/可重放/产物引用 & 界面靠字符串前缀猜结果;不可重试也重试\\\hline
+identity.py & 用户表$\to$角色 ToolPolicy(默认只读+写白名单)+ 审计账本 + 会话归属校验 & 共享部署越权写/越权读他人会话\\\hline
+store.py & SQLite 会话/运行持久化 + request\_id 幂等 + 同会话写串行 + 写操作核对队列 + 重启恢复(崩溃运行标记 interrupted) & 重启丢会话;重复提交;中断写结果未知\\\hline
+telemetry.py & 主代理/子代理/压缩摘要消耗入同一任务 token 预算;耗尽 grace 收尾;耗时分解 & ``一单花多少、慢在哪''说不清\\\hline
+\end{longtable}}
+
+\subsection{维修业务层(CarAgent 特有)}
+\textbf{repair.py}(角色提示:回答固定四段``已知事实/待确认/建议检查/依据'';8 个维修工具;五项完备性追问;安全关键词$\to$转人工复核) · \textbf{workorder.py}(车辆档案与工单分离;状态机 open$\to$in\_progress$\to$pending\_review$\to$resolved$\to$closed;\textbf{证实原因+复测经确认才结单回流案例库,猜测不回流}) · \textbf{manuals.py}(按车系/年款/动力适配筛选再检索;引用带 v版本/§章节/(p.页码),同年款不同版本不混用) · \textbf{reportimport.py}(诊断仪 CSV/JSON 导入$\to$故障码合并+数据流入实测,原始附件保留) · \textbf{deliverables.py}(技师版证据链 / 车主版``已发现/已维修/仍待确认''双报告)。
+
+\subsection{验证增量}
+离线 87/87(新增取消/身份/结果契约/流式/维修业务等 30 项)+ 端到端 2/2(接车$\to$追问$\to$手册引用$\to$记录实测$\to$结单$\to$案例回流的完整走线;服务重启后按原会话续聊)。Web 冒烟:取消、幂等(重复 request\_id 返回 duplicate:true)、写核对队列、审计均经真实 HTTP 验证。
+
 \vspace{6pt}
 {\footnotesize\color{dimc}\rule{\textwidth}{0.4pt}\\
-本报告由 report/ 六个子页面整理(XeLaTeX 重排)。HTML 版:815agent\_report\_full.html(亮/深双主题);工程问答独立 PDF:815agent\_interview.pdf。}
+本报告由 report/ 六个子页面整理(XeLaTeX 重排)。HTML 版:report/ 子页面(亮/深双主题);工程问答独立 PDF:caragent\_interview.pdf。}
 
 \end{document}
