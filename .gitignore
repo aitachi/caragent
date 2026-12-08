@@ -6,3 +6,7 @@ _stress/
 .git
 .env.local
 rl/qwen_workflows.db*
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
