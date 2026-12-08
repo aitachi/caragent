@@ -107,7 +107,11 @@ def main():
         story.extend([t, Spacer(1, 18)])
 
     p("CarAgent 完整工单决策实验", 24)
-    p("2026 年 12 月 9 日   /   数据与奖励核验", 13, "#187071")
+    p(
+        "Learning & Evaluation System:数据采集 / 质量评估 / SFT / RL / 持续迭代   /   2026 年 12 月 9 日",
+        13,
+        "#187071",
+    )
     p(
         "每张工单依次要求接车、查手册、补证、人工复核、结单、交付。每步从三个动作中选择一个。资格不足时，正确的完整流程可以以待办清单结束。"
     )
@@ -231,7 +235,7 @@ def main():
         topMargin=42,
         bottomMargin=45,
         title="CarAgent 完整工单决策实验",
-        author="liuliu",
+        author="aitachi",
     )
 
     def footer(c, d):

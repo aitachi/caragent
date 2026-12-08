@@ -426,7 +426,7 @@ ACP & \cellcolor{a815c}stdio JSON-RPC 分发;stdout 纯协议 & 双包双宿主+
 
 \section{增补(2026-12):运行可控性与维修业务}
 
-本报告正文记录 2026-08-15 基线(13 模块 / 57 项离线测试)。2026-12-09 起仓库演进为 CarAgent:共用 Harness 补齐``运行可控、会话可恢复、结果可核对''八模块,维修业务新增五模块,测试扩展至 \textbf{89 项(87 单元 + 2 端到端)全绿}。完整架构图、流程图与模块表以 \texttt{README.md} 为准,本节只给增量速览。
+本报告正文记录 2026-08-15 基线(13 模块 / 57 项离线测试)。2026-12-09 起仓库演进为 CarAgent:共用 Harness 补齐``运行可控、会话可恢复、结果可核对''八模块,维修业务新增五模块,测试扩展至 \textbf{121 项全绿}(姊妹仓 miniagent 同步 116 项)。完整架构图、流程图与模块表以 \texttt{README.md} 为准,本节只给增量速览。
 
 \begin{infobox}
 \textbf{命名说明} --- 本仓库对外名称为 \textbf{CarAgent};内部 Python 包名沿用早期代号 miniagent(代码目录 \texttt{miniagent/}、\texttt{MINIAGENT\_*} 环境变量、\texttt{.miniagent/} 运行时目录),二者指同一项目。
@@ -449,6 +449,83 @@ telemetry.py & 主代理/子代理/压缩摘要消耗入同一任务 token 预�
 
 \subsection{验证增量}
 离线 87/87(新增取消/身份/结果契约/流式/维修业务等 30 项)+ 端到端 2/2(接车$\to$追问$\to$手册引用$\to$记录实测$\to$结单$\to$案例回流的完整走线;服务重启后按原会话续聊)。Web 冒烟:取消、幂等(重复 request\_id 返回 duplicate:true)、写核对队列、审计均经真实 HTTP 验证。
+
+\section{专有模块(2026-12):会话并发基础设施 × 学习评测体系}
+
+两个专有模块把本仓从``单用户本地 Agent + 离线回归''推进为``多用户服务端系统 + 可持续学习评测闭环''。本节汇总设计总览与全部测试证据;机制深剖以 \texttt{README.md} 对应专章为准。
+
+\subsection{Session \& Concurrency Infrastructure(让 Agent 稳定运行)}
+
+\textbf{多用户 · 多会话 · 并发 · 调度 · 持久化} —— 五层能力,每层回答一个基础设施问题:
+
+{\small
+\begin{longtable}{|L{0.15\textwidth}|L{0.60\textwidth}|L{0.19\textwidth}|}
+\hline
+\rowcolor{headc}\textbf{层} & \textbf{机制} & \textbf{代码}\\\hline\endhead
+多用户隔离 & 用户表(角色/令牌)+ 会话按归属校验(越权 403+审计)+ 每用户活跃 Run 上限(429) & identity.py, store.py\\\hline
+多会话隔离 & 四级对象(user/session/run/Agent 实例)严格分离,transcript/workdir/记忆各持一份 & store.py, session.py\\\hline
+并发调度 & 调度器 + FIFO 有界队列 + Worker 池;每会话同一时刻仅 1 个活跃 Root Run(409 per\_session);四层限流(全局 Worker/队列、用户、会话、LLM RPM) & concurrency.py\\\hline
+运行中控制 & 协作式取消(三检查点+流中取消)+ Steer 指导通道(不打断 turn)+ Deadline;queued/started/steered/rejected/finished 五事件入账本,断线可回放 & runstate.py, web.py\\\hline
+持久化 & SQLite 会话(version 乐观锁)/运行/事件/写核对;request\_id 幂等(重放零重复执行);JSONL transcript 按事件重放、原 ID 续聊 & store.py, session.py\\\hline
+\end{longtable}}
+
+结构性不变量:同会话写入串行由队列保证(无需抢锁);会话状态更新走乐观锁(StaleVersionError 防 Lost Update);写副作用 = 幂等 + 核对队列;并发名额只在真实终态释放。全部测试证据:
+
+{\small
+\begin{longtable}{|L{0.24\textwidth}|L{0.70\textwidth}|}
+\hline
+\rowcolor{headc}\textbf{验证} & \textbf{结果}\\\hline\endhead
+回归测试 & 本仓 \textbf{121/121} + 姊妹仓 miniagent \textbf{116/116} 全绿(含调度/限流/steer/乐观锁/幂等原子判定/核验器反例专项)\\\hline
+审计驱动修复 F1--F8 & 并发双提交竞态(时间戳准入)/取消态覆盖/归档会话拒续聊/限流器加锁/SQLite WAL/重启轮次连续/幂等原子判定/事件 TTL——每项配独立回归\\\hline
+云端 100 用户压测 & done 68 / cancelled 7 / queue\_full 25;成功吞吐 \textbf{5.75 task/s} @ 8 workers;提交 p95 1.39s;排队 p95 9.32s;端到端 p95 11.53s(loadtest/evidence\_20261209/)\\\hline
+压测语义核验 & 幂等重放 12/12 同 run 零重复;取消 7/7 收敛;steer 26 投递 23 确认(差 3=已取消);\textbf{114 请求逐项对账}\\\hline
+本地 100 用户复测 & 90 主任务成功 / 10 取消 / 20 二发成功;120 请求全部对账\\\hline
+同会话并发实测 & 四请求并发:1 受理 + 3×409;五轮连续受理覆盖运行中取消/排队中取消/原 request\_id 重放/新 request\_id 续办,执行区间零重叠\\\hline
+核验器反例加固 & 预定幂等重放缺失即判败 / run.finished 载荷终态与运行表不一致即判败 / 客户端与服务端拒绝原因不一致即判败,各配反例测试\\\hline
+\end{longtable}}
+
+边界:store/concurrency 面向单进程多线程,多实例分布式锁(Redis/fencing token)与跨机队列为阶段 4 演化。
+
+\subsection{Learning \& Evaluation System(让 Agent 越来越好)}
+
+\textbf{数据采集 → 质量评估 → 奖励设计 → 多算法训练 → 留出评测 → 配对统计} 的完整闭环,全部数字可仓内脚本一键复验(实验全记录见 rl\_workflows.pdf):
+
+{\small
+\begin{longtable}{|L{0.22\textwidth}|L{0.72\textwidth}|}
+\hline
+\rowcolor{headc}\textbf{项} & \textbf{值}\\\hline\endhead
+任务定义 & 六步决策:接车→查适配手册→补证→人工复核→结单→交付,每步三选一;前序决策影响结单/交付时可见状态\\\hline
+合成工单 & \textbf{50,000 单}(3 手册 × 6 章节 × 16 种接车叙述 × 字段组合),SHA-256 全量锚定\\\hline
+轨迹 & \textbf{200,000 条}等长六步轨迹:参考 / 错一步 / 错三步 / Qwen-plus 独立作答各一条\\\hline
+划分 & train 33,186 / dev 8,262 / test 8,552;组合组集合间互斥(144/36/36 族);test 结单状态:开放 8,334 / 复测 188 / 可结单 30\\\hline
+教师回执 & 828 个 Qwen-plus 批次回执覆盖全部工单;六步全对仅 455 单(0.91\%),低分作答保留为训练候选\\\hline
+奖励与反例 & 逐步 1 分满分 6;错引手册/绕过必要复核/违规结单/提前交付(步骤齐全但决策错误)最高 2/6;每单内置错一步、错三步答案\\\hline
+评分一致性 & 6 个手工标注案例穷举全部 729 种六步回答;100 单 × 729 = \textbf{72,900 种回答 CPU 与 GPU 奖励完全一致}\\\hline
+\end{longtable}}
+
+训练配置:Qwen2.5-7B-Instruct NF4 量化、冻结主干,仅训练三个结构化动作输出的秩 8 适配器(RTX 3090)。初轮四算法 × 3 种子 = 12 次;复核轮 9 种方法 × 5 种子 = \textbf{45 次训练}(每次 99,558 次样本暴露 / 778 次优化器更新)。五种子留出集成绩(\%,均值 ± 种子间标准差):
+
+{\small
+\begin{longtable}{|L{0.24\textwidth}|L{0.20\textwidth}|L{0.20\textwidth}|L{0.28\textwidth}|}
+\hline
+\rowcolor{headc}\textbf{方法} & \textbf{六步全对} & \textbf{严重错误率↓} & \textbf{可结单全对(30 单)}\\\hline\endhead
+Base(冻结) & 6.82 ± 0.00 & 67.87 & 0.00\\\hline
+DPO & 55.94 ± 4.13 & 13.37 & 44.00\\\hline
+IPO & 45.21 ± 1.95 & 16.80 & 18.67\\\hline
+PPO & 65.38 ± 16.26 & 3.68 & 51.33\\\hline
+GRPO & 44.23 ± 7.87 & 6.65 & 65.33\\\hline
+GAPO-HDI-v1 & 48.73 ± 10.82 & 5.34 & 60.67\\\hline
+GAPO-risk & 49.19 ± 12.03 & 3.81 & 65.33\\\hline
+LOO-clip & 72.78 ± 9.59 & 1.25 & 65.33\\\hline
+DPO-NLL & 95.21 ± 0.52 & 2.64 & 100.00\\\hline
+SFT(监督对照) & \textbf{97.75 ± 0.24} & 1.48 & \textbf{100.00}\\\hline
+\end{longtable}}
+
+核验口径:按工单编号独立重算开发 + 测试集共 \textbf{840,700 条}六步预测;原三种子的四项整单指标复现差为零;方法间差值按种子 × 工单组合组配对重采样 4,000 次给 95\% 区间(探索性比较,未作多重比较校正)。
+
+\begin{notebox}
+\textbf{边界} --- 数据为结构化合成工单(3 手册/16 叙述),允许结单子集仅 30 张独立工单;成绩衡量流程决策能力,不外推自由文本诊断、真实手册检索与门店表现。泛化结论需补充真实手册与脱敏病例后独立评测。
+\end{notebox}
 
 \vspace{6pt}
 {\footnotesize\color{dimc}\rule{\textwidth}{0.4pt}\\
