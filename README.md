@@ -609,6 +609,23 @@ flowchart TD
 
 Steer 与 Cancel 互补：「等等，先别拆那个件」应该 steer（模型看得见、turn 继续）；「停下，换张工单」才 interrupt。验收：`tests/test_all.py::TestSteerChannel / TestTaskScheduler / TestStoreV2 / TestRateLimiter` + `tests/test_e2e.py::TestE2EMultiUserConcurrency`（双用户双会话屏障并行证明 + 同会话二次提交 per_session 拒绝 + 跨用户会话解析隔离）。
 
+### 100 用户真实并发压测（腾讯云部署 + 双机加压）
+
+部署：caragent 部署于腾讯云（4 vCPU/7GB，nginx 443 Host 路由反代，安全组零新增端口）；
+wen02+wen03 各 50 并发模拟 100 用户突发在线（`MINIAGENT_LOADTEST=1` 确定性 LLM，
+~600ms/步模拟模型延迟，不触网不耗 token）。完整证据与复验脚本：`loadtest/evidence_20261209/`。
+
+| 指标 | 值 | 指标 | 值 |
+|---|---|---|---|
+| 终态（主任务） | done 68 / cancelled 7 / queue_full 25 | 完成吞吐 | ≈5.95 task/s @ 8 workers |
+| 提交延迟 | p50 461ms · p95 1.39s · p99 1.48s | 排队等待(事件口径 n=85) | p50 5.27s · p95 9.32s · p99 9.55s |
+| 端到端延迟(n=75) | p50 6.54s · p95 11.53s · p99 11.85s | steer 投递 26 | 模型确认看到 23（差 3=已取消，符合语义） |
+| 幂等重放 | 12/12 duplicate 同 run，0 重复执行 | 取消 | 7/7 收敛 cancelled |
+| per_session 409 | 活跃窗口探针 PASS | 不变量核验 | INV1-INV5 ALL-PASS |
+
+审计驱动修复（压测前置）：F1 并发双提交竞态（时间戳准入·早创建者胜）/ F2 取消态被覆盖 /
+F3 归档会话拒续聊 / F4 限流器加锁 / F5 WAL / F6 重启轮次连续 / F7 幂等原子判定 / F8 事件 TTL——每项配回归测试。
+
 ### 事件账本（Event Store）
 
 关键生命周期事件（`run.queued / run.started / run.steered / run.rejected / run.finished`）随 run 落入 `events` 表——不依赖 SSE 实时连接，断线后 `GET /api/run/<id>/events` 可回放；实时通道是 SSE 事件流（llm/tool/queued/steered/cancelling/end）。
@@ -718,6 +735,7 @@ flowchart TD
 | 本次离线模块回归（FakeLLM/Mock，覆盖 24 个模块） | **98/98 OK**（新增调度/限流/steer/乐观锁 11 项） |
 | 本次端到端回归（接车→追问→手册→记录→结单→案例；重启续聊；多用户并发） | **3/3 OK**（`tests/test_e2e.py`） |
 | 修复的旧失败 | Web 表单测试断言旧入口 `/api/query`（现提交 `/api/run`）——已随本次回归修正 |
+| 100 用户真实并发压测（腾讯云 + wen02/03 双机） | **ALL-PASS**：吞吐 ≈5.95 task/s；排队 p95 9.32s；幂等/取消/steer/per_session 全通过；INV1-INV5 不变量核验通过（`loadtest/evidence_20261209/`） |
 | 手册年款区分（同车系 2021 vs 2024 不混版；引用带页码） | 通过 |
 | 诊断追问（五项完备性/安全关键词→复核/单凭故障码不确诊） | 通过 |
 | 报告导入（CSV 3 码 + JSON 3 数据流；附件保留；合并去重） | 通过 |

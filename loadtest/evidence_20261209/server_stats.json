@@ -1,0 +1,1 @@
+{"ok": true, "store": {"sessions": 85, "runs": 114, "writes": 0, "runs_by_status": {"cancelled": 7, "done": 78, "rejected": 29}, "writes_by_status": {}}, "scheduler": {"workers": 8, "queued": 0, "queue_maxlen": 64, "per_user_runs": 2, "subagent_concurrency": 3}, "runs_in_memory": 50}

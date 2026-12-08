@@ -1,0 +1,203 @@
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u035", "run_id": "40aff7b6a904", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u009", "run_id": "c4af6caf9ae8", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u042", "run_id": "84939d9aee8d", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u019", "run_id": "b1f553202249", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u027", "run_id": "2ae04ff5a30f", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u037", "run_id": "c064dd5a1489", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u031", "run_id": "f5abaed65111", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u011", "run_id": "5daab4ede58f", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u050", "run_id": "9955a880863f", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u045", "run_id": "0eda33219b9d", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u029", "run_id": "b4008893f2d7", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u044", "run_id": "2b6977b1ed65", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u048", "run_id": "522861a9c403", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u004", "run_id": "6558b3e1bcc1", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u039", "run_id": "32928147fc94", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u023", "run_id": "68ce8e4a585e", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u003", "run_id": "22507d1f401e", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u025", "run_id": "d43edc8eeb68", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u021", "run_id": "7ad9d0c1cc44", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u014", "run_id": "dbf281d35c0b", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u036", "run_id": "c7661e5b83d9", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u010", "run_id": "a6eb75d647dd", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u046", "run_id": "3419bdeed3a0", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u028", "run_id": "3027b1aa3966", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_steer", "user": "u019", "run_id": "b1f553202249", "text_len": 12}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u024", "run_id": "39f4d4c3ec92", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u049", "run_id": "9f21c0f72b4f", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u047", "run_id": "16d8da6cbccd", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u017", "run_id": "7ee2a49efd51", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u022", "run_id": "41dd7b77fc58", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u006", "run_id": "0935a3110d0c", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u043", "run_id": "612a807227be", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u007", "run_id": "3dbe67e05d0c", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u013", "run_id": "3b031b6397ba", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u002", "run_id": "0f74da519c00", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u034", "run_id": "7da9f705c722", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u038", "run_id": "fa08af731949", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u012", "run_id": "af1874022696", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u030", "run_id": "bf99e1392ce2", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u020", "run_id": "4ca2b5427b9f", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u008", "run_id": "a65de3a268a3", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u031", "run_id": "853b6b4c0bc7", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 9, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u011", "run_id": "c59529fc6873", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 9, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_steer", "user": "u037", "run_id": "c064dd5a1489", "text_len": 12}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u021", "run_id": "ee20a1f40546", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 9, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u046", "run_id": "f0113e5b81e0", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 9, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_start", "user": "u036", "run_id": "d969b06aed0e", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 9, "status": "queued"}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_steer", "user": "u025", "run_id": "d43edc8eeb68", "text_len": 12}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_steer", "user": "u028", "run_id": "3027b1aa3966", "text_len": 12}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_steer", "user": "u010", "run_id": "a6eb75d647dd", "text_len": 12}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_steer", "user": "u049", "run_id": "9f21c0f72b4f", "text_len": 12}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_steer", "user": "u007", "run_id": "3dbe67e05d0c", "text_len": 12}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_steer", "user": "u031", "run_id": "f5abaed65111", "text_len": 12}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_steer", "user": "u034", "run_id": "7da9f705c722", "text_len": 12}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_steer", "user": "u046", "run_id": "3419bdeed3a0", "text_len": 12}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_steer", "user": "u043", "run_id": "612a807227be", "text_len": 12}
+{"ts": "2026-12-08T20:31:33Z", "event": "run_steer", "user": "u022", "run_id": "41dd7b77fc58", "text_len": 12}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_start", "user": "u015", "run_id": "786e5ad7e389", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_start", "user": "u001", "run_id": "76fd08dbb94e", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_start", "user": "u016", "run_id": "06c53962a3d9", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_start", "user": "u032", "run_id": "b01e1ca1eecb", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_start", "user": "u018", "run_id": "6b695c605e71", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_start", "user": "u005", "run_id": "f58e65a19712", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_start", "user": "u026", "run_id": "9f55f979fd93", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_start", "user": "u041", "run_id": "c1da8ad5ef85", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_start", "user": "u033", "run_id": "8fad34e0a94f", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_end", "user": "u042", "run_id": "84939d9aee8d", "status": "done", "session_id": "cad086665fdc"}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_end", "user": "u019", "run_id": "b1f553202249", "status": "done", "session_id": "92a1179ca5e8"}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_start", "user": "u016", "run_id": "7c3df710d6eb", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 9, "status": "queued"}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_start", "user": "u026", "run_id": "a75b656c03d2", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 9, "status": "queued"}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_start", "user": "u001", "run_id": "6f3aa81aa1c1", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 9, "status": "queued"}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_start", "user": "u041", "run_id": "fe90fd7688cb", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 9, "status": "queued"}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_end", "user": "u037", "run_id": "c064dd5a1489", "status": "done", "session_id": "9e151f2e845d"}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_start", "user": "u040", "run_id": "ca4eefd2a7dd", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_end", "user": "u027", "run_id": "2ae04ff5a30f", "status": "done", "session_id": "5dabc1e641a4"}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_steer", "user": "u016", "run_id": "06c53962a3d9", "text_len": 12}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_steer", "user": "u001", "run_id": "76fd08dbb94e", "text_len": 12}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_steer", "user": "u040", "run_id": "ca4eefd2a7dd", "text_len": 12}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_cancel", "user": "u050", "run_id": "9955a880863f"}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_steer", "user": "u004", "run_id": "6558b3e1bcc1", "text_len": 12}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_start", "user": "u006", "run_id": "3bd2355fa2d5", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 9, "status": "queued"}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_start", "user": "u069", "run_id": "7fe6ccbd562c", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_steer", "user": "u013", "run_id": "3b031b6397ba", "text_len": 12}
+{"ts": "2026-12-08T20:31:34Z", "event": "run_end", "user": "u031", "run_id": "f5abaed65111", "status": "done", "session_id": "26eb058f2ca9"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u059", "run_id": "2dd3edffa566", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u051", "run_id": "659b94ba652a", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u063", "run_id": "4837a3eee43f", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u058", "run_id": "9849b8e11c4e", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u075", "run_id": "d83a9d35dc5b", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u061", "run_id": "f10d608e50ff", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u053", "run_id": "0e9d938a8ff3", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u079", "run_id": "7aa749da3bf1", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u091", "run_id": "2ab8e69faf61", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_steer", "user": "u069", "run_id": "7fe6ccbd562c", "text_len": 12}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u071", "run_id": "42fb05cac5db", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u088", "run_id": "9c96b97f35e2", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_end", "user": "u035", "run_id": "40aff7b6a904", "status": "done", "session_id": "4b9ae789b2af"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u072", "run_id": "fed00c9c60a1", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u064", "run_id": "8d505037ff6d", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u070", "run_id": "86098553ac6b", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u054", "run_id": "fc9a49f142e2", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_end", "user": "u009", "run_id": "c4af6caf9ae8", "status": "done", "session_id": "a1280444bbbc"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u055", "run_id": "f03e45a04441", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u082", "run_id": "f82a903237e5", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u085", "run_id": "a43fef94ac19", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_steer", "user": "u063", "run_id": "4837a3eee43f", "text_len": 12}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_end", "user": "u011", "run_id": "5daab4ede58f", "status": "done", "session_id": "a6c8abdc4f81"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_steer", "user": "u075", "run_id": "d83a9d35dc5b", "text_len": 12}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u084", "run_id": "2e3e36416f8e", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_steer", "user": "u054", "run_id": "fc9a49f142e2", "text_len": 12}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_end", "user": "u050", "run_id": "9955a880863f", "status": "cancelled", "session_id": "902c86c3c317"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_steer", "user": "u072", "run_id": "fed00c9c60a1", "text_len": 12}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_steer", "user": "u084", "run_id": "2e3e36416f8e", "text_len": 12}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_steer", "user": "u051", "run_id": "659b94ba652a", "text_len": 12}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_end", "user": "u029", "run_id": "b4008893f2d7", "status": "done", "session_id": "85f309020a65"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_end", "user": "u044", "run_id": "2b6977b1ed65", "status": "done", "session_id": "e426dc09eda5"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_end", "user": "u045", "run_id": "0eda33219b9d", "status": "done", "session_id": "b25b2f5a9994"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_end", "user": "u004", "run_id": "6558b3e1bcc1", "status": "done", "session_id": "d857adecc303"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u067", "run_id": "aa4225a42c54", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u052", "run_id": "076119c76b6f", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u087", "run_id": "e7f998aca274", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u074", "run_id": "ed41e2d1d6ae", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:35Z", "event": "run_start", "user": "u090", "run_id": "39443794df4d", "session_id": "", "turn": 1, "roles": ["operator"], "text_len": 26, "status": "queued"}
+{"ts": "2026-12-08T20:31:36Z", "event": "run_steer", "user": "u087", "run_id": "e7f998aca274", "text_len": 12}
+{"ts": "2026-12-08T20:31:36Z", "event": "run_steer", "user": "u090", "run_id": "39443794df4d", "text_len": 12}
+{"ts": "2026-12-08T20:31:36Z", "event": "run_end", "user": "u003", "run_id": "22507d1f401e", "status": "done", "session_id": "b71989302ea0"}
+{"ts": "2026-12-08T20:31:36Z", "event": "run_end", "user": "u023", "run_id": "68ce8e4a585e", "status": "done", "session_id": "eb460b0ba10e"}
+{"ts": "2026-12-08T20:31:36Z", "event": "run_end", "user": "u048", "run_id": "522861a9c403", "status": "done", "session_id": "e323c70a6b10"}
+{"ts": "2026-12-08T20:31:36Z", "event": "run_end", "user": "u039", "run_id": "32928147fc94", "status": "done", "session_id": "8078e59e5472"}
+{"ts": "2026-12-08T20:31:36Z", "event": "run_cancel", "user": "u010", "run_id": "a6eb75d647dd"}
+{"ts": "2026-12-08T20:31:36Z", "event": "run_end", "user": "u021", "run_id": "7ad9d0c1cc44", "status": "done", "session_id": "3f013ff48a58"}
+{"ts": "2026-12-08T20:31:36Z", "event": "run_end", "user": "u025", "run_id": "d43edc8eeb68", "status": "done", "session_id": "2e61573ab09a"}
+{"ts": "2026-12-08T20:31:37Z", "event": "run_end", "user": "u010", "run_id": "a6eb75d647dd", "status": "cancelled", "session_id": "cc5bd8c9544e"}
+{"ts": "2026-12-08T20:31:37Z", "event": "run_end", "user": "u036", "run_id": "c7661e5b83d9", "status": "done", "session_id": "b69a89464d6c"}
+{"ts": "2026-12-08T20:31:37Z", "event": "run_end", "user": "u014", "run_id": "dbf281d35c0b", "status": "done", "session_id": "3fe3ce32661e"}
+{"ts": "2026-12-08T20:31:37Z", "event": "run_end", "user": "u046", "run_id": "3419bdeed3a0", "status": "done", "session_id": "6a3f88674a9b"}
+{"ts": "2026-12-08T20:31:37Z", "event": "run_end", "user": "u028", "run_id": "3027b1aa3966", "status": "done", "session_id": "93e9a0d49492"}
+{"ts": "2026-12-08T20:31:37Z", "event": "run_end", "user": "u024", "run_id": "39f4d4c3ec92", "status": "done", "session_id": "c77bcf71b843"}
+{"ts": "2026-12-08T20:31:37Z", "event": "run_end", "user": "u047", "run_id": "16d8da6cbccd", "status": "done", "session_id": "62246215f022"}
+{"ts": "2026-12-08T20:31:38Z", "event": "run_end", "user": "u049", "run_id": "9f21c0f72b4f", "status": "done", "session_id": "197cb0b42007"}
+{"ts": "2026-12-08T20:31:38Z", "event": "run_end", "user": "u006", "run_id": "0935a3110d0c", "status": "done", "session_id": "9dbcd352158b"}
+{"ts": "2026-12-08T20:31:38Z", "event": "run_end", "user": "u043", "run_id": "612a807227be", "status": "done", "session_id": "e8f0290f3c07"}
+{"ts": "2026-12-08T20:31:38Z", "event": "run_end", "user": "u022", "run_id": "41dd7b77fc58", "status": "done", "session_id": "f4cbc6f1ec3b"}
+{"ts": "2026-12-08T20:31:38Z", "event": "run_end", "user": "u017", "run_id": "7ee2a49efd51", "status": "done", "session_id": "44c7922f0967"}
+{"ts": "2026-12-08T20:31:38Z", "event": "run_cancel", "user": "u030", "run_id": "bf99e1392ce2"}
+{"ts": "2026-12-08T20:31:38Z", "event": "run_end", "user": "u007", "run_id": "3dbe67e05d0c", "status": "done", "session_id": "0cff6c322756"}
+{"ts": "2026-12-08T20:31:38Z", "event": "run_cancel", "user": "u020", "run_id": "4ca2b5427b9f"}
+{"ts": "2026-12-08T20:31:38Z", "event": "run_end", "user": "u030", "run_id": "bf99e1392ce2", "status": "cancelled", "session_id": "e11cf5b4f933"}
+{"ts": "2026-12-08T20:31:38Z", "event": "run_end", "user": "u013", "run_id": "3b031b6397ba", "status": "done", "session_id": "606678c1b32f"}
+{"ts": "2026-12-08T20:31:39Z", "event": "run_end", "user": "u002", "run_id": "0f74da519c00", "status": "done", "session_id": "5476c8a29a35"}
+{"ts": "2026-12-08T20:31:39Z", "event": "run_end", "user": "u034", "run_id": "7da9f705c722", "status": "done", "session_id": "192b89321f9a"}
+{"ts": "2026-12-08T20:31:39Z", "event": "run_end", "user": "u020", "run_id": "4ca2b5427b9f", "status": "cancelled", "session_id": "2bcb8871ab98"}
+{"ts": "2026-12-08T20:31:39Z", "event": "run_end", "user": "u038", "run_id": "fa08af731949", "status": "done", "session_id": "b1fd3f5a5c19"}
+{"ts": "2026-12-08T20:31:39Z", "event": "run_end", "user": "u012", "run_id": "af1874022696", "status": "done", "session_id": "a6c782fa67fd"}
+{"ts": "2026-12-08T20:31:40Z", "event": "run_end", "user": "u021", "run_id": "ee20a1f40546", "status": "done", "session_id": "b25d4433ad32"}
+{"ts": "2026-12-08T20:31:40Z", "event": "run_end", "user": "u011", "run_id": "c59529fc6873", "status": "done", "session_id": "08a8614d6d7b"}
+{"ts": "2026-12-08T20:31:40Z", "event": "run_end", "user": "u008", "run_id": "a65de3a268a3", "status": "done", "session_id": "819eec91b55f"}
+{"ts": "2026-12-08T20:31:40Z", "event": "run_end", "user": "u031", "run_id": "853b6b4c0bc7", "status": "done", "session_id": "1a3476f29e38"}
+{"ts": "2026-12-08T20:31:40Z", "event": "run_end", "user": "u046", "run_id": "f0113e5b81e0", "status": "done", "session_id": "88cad90c3921"}
+{"ts": "2026-12-08T20:31:40Z", "event": "run_end", "user": "u036", "run_id": "d969b06aed0e", "status": "done", "session_id": "ab53b55ca08a"}
+{"ts": "2026-12-08T20:31:40Z", "event": "run_end", "user": "u001", "run_id": "76fd08dbb94e", "status": "done", "session_id": "4628612cd489"}
+{"ts": "2026-12-08T20:31:40Z", "event": "run_end", "user": "u015", "run_id": "786e5ad7e389", "status": "done", "session_id": "d2226fb2925c"}
+{"ts": "2026-12-08T20:31:41Z", "event": "run_end", "user": "u018", "run_id": "6b695c605e71", "status": "done", "session_id": "382bfed2a848"}
+{"ts": "2026-12-08T20:31:41Z", "event": "run_end", "user": "u016", "run_id": "06c53962a3d9", "status": "done", "session_id": "8398de4259b2"}
+{"ts": "2026-12-08T20:31:41Z", "event": "run_end", "user": "u032", "run_id": "b01e1ca1eecb", "status": "done", "session_id": "332fc596dfa4"}
+{"ts": "2026-12-08T20:31:41Z", "event": "run_end", "user": "u026", "run_id": "9f55f979fd93", "status": "done", "session_id": "e11c3ce0cad6"}
+{"ts": "2026-12-08T20:31:41Z", "event": "run_end", "user": "u041", "run_id": "c1da8ad5ef85", "status": "done", "session_id": "6051f7b0c269"}
+{"ts": "2026-12-08T20:31:41Z", "event": "run_cancel", "user": "u040", "run_id": "ca4eefd2a7dd"}
+{"ts": "2026-12-08T20:31:41Z", "event": "run_end", "user": "u033", "run_id": "8fad34e0a94f", "status": "done", "session_id": "ac11cd162f20"}
+{"ts": "2026-12-08T20:31:41Z", "event": "run_end", "user": "u005", "run_id": "f58e65a19712", "status": "done", "session_id": "45e9a368f209"}
+{"ts": "2026-12-08T20:31:42Z", "event": "run_end", "user": "u026", "run_id": "a75b656c03d2", "status": "done", "session_id": "0602a3d069dd"}
+{"ts": "2026-12-08T20:31:42Z", "event": "run_end", "user": "u016", "run_id": "7c3df710d6eb", "status": "done", "session_id": "dddf3ccb44a8"}
+{"ts": "2026-12-08T20:31:42Z", "event": "run_end", "user": "u001", "run_id": "6f3aa81aa1c1", "status": "done", "session_id": "72c4add3d871"}
+{"ts": "2026-12-08T20:31:42Z", "event": "run_end", "user": "u040", "run_id": "ca4eefd2a7dd", "status": "cancelled", "session_id": "f6a7068d8efa"}
+{"ts": "2026-12-08T20:31:42Z", "event": "run_end", "user": "u006", "run_id": "3bd2355fa2d5", "status": "done", "session_id": "e1ecb15fce8c"}
+{"ts": "2026-12-08T20:31:42Z", "event": "run_end", "user": "u041", "run_id": "fe90fd7688cb", "status": "done", "session_id": "00914b9dac93"}
+{"ts": "2026-12-08T20:31:43Z", "event": "run_end", "user": "u059", "run_id": "2dd3edffa566", "status": "done", "session_id": "ed1adad68bad"}
+{"ts": "2026-12-08T20:31:43Z", "event": "run_end", "user": "u069", "run_id": "7fe6ccbd562c", "status": "done", "session_id": "ebf4df54d63b"}
+{"ts": "2026-12-08T20:31:43Z", "event": "run_end", "user": "u051", "run_id": "659b94ba652a", "status": "done", "session_id": "cd525ed7bf80"}
+{"ts": "2026-12-08T20:31:43Z", "event": "run_end", "user": "u063", "run_id": "4837a3eee43f", "status": "done", "session_id": "6ffbbb6d6e81"}
+{"ts": "2026-12-08T20:31:43Z", "event": "run_end", "user": "u058", "run_id": "9849b8e11c4e", "status": "done", "session_id": "4b5cbd6d7bf3"}
+{"ts": "2026-12-08T20:31:43Z", "event": "run_end", "user": "u053", "run_id": "0e9d938a8ff3", "status": "done", "session_id": "6cfa23395229"}
+{"ts": "2026-12-08T20:31:43Z", "event": "run_end", "user": "u061", "run_id": "f10d608e50ff", "status": "done", "session_id": "c4e5fda4b554"}
+{"ts": "2026-12-08T20:31:44Z", "event": "run_cancel", "user": "u070", "run_id": "86098553ac6b"}
+{"ts": "2026-12-08T20:31:44Z", "event": "run_end", "user": "u075", "run_id": "d83a9d35dc5b", "status": "done", "session_id": "24be537cf33f"}
+{"ts": "2026-12-08T20:31:44Z", "event": "run_end", "user": "u091", "run_id": "2ab8e69faf61", "status": "done", "session_id": "206e8a17d38b"}
+{"ts": "2026-12-08T20:31:44Z", "event": "run_end", "user": "u071", "run_id": "42fb05cac5db", "status": "done", "session_id": "a2a1d7cc95b8"}
+{"ts": "2026-12-08T20:31:44Z", "event": "run_end", "user": "u070", "run_id": "86098553ac6b", "status": "cancelled", "session_id": "18a6647f8dd0"}
+{"ts": "2026-12-08T20:31:44Z", "event": "run_end", "user": "u072", "run_id": "fed00c9c60a1", "status": "done", "session_id": "296bacec861f"}
+{"ts": "2026-12-08T20:31:44Z", "event": "run_end", "user": "u079", "run_id": "7aa749da3bf1", "status": "done", "session_id": "7894d513c324"}
+{"ts": "2026-12-08T20:31:45Z", "event": "run_end", "user": "u064", "run_id": "8d505037ff6d", "status": "done", "session_id": "0c2541497bdf"}
+{"ts": "2026-12-08T20:31:45Z", "event": "run_end", "user": "u088", "run_id": "9c96b97f35e2", "status": "done", "session_id": "c2506cd80464"}
+{"ts": "2026-12-08T20:31:45Z", "event": "run_end", "user": "u055", "run_id": "f03e45a04441", "status": "done", "session_id": "d828988aacec"}
+{"ts": "2026-12-08T20:31:45Z", "event": "run_end", "user": "u082", "run_id": "f82a903237e5", "status": "done", "session_id": "845ce4de109b"}
+{"ts": "2026-12-08T20:31:45Z", "event": "run_end", "user": "u054", "run_id": "fc9a49f142e2", "status": "done", "session_id": "ac8245452fc2"}
+{"ts": "2026-12-08T20:31:45Z", "event": "run_cancel", "user": "u090", "run_id": "39443794df4d"}
+{"ts": "2026-12-08T20:31:45Z", "event": "run_end", "user": "u085", "run_id": "a43fef94ac19", "status": "done", "session_id": "9ef2144ceecf"}
+{"ts": "2026-12-08T20:31:45Z", "event": "run_end", "user": "u090", "run_id": "39443794df4d", "status": "cancelled", "session_id": "207fab7301da"}
+{"ts": "2026-12-08T20:31:46Z", "event": "run_end", "user": "u067", "run_id": "aa4225a42c54", "status": "done", "session_id": "340efe6cb3d6"}
+{"ts": "2026-12-08T20:31:46Z", "event": "run_end", "user": "u084", "run_id": "2e3e36416f8e", "status": "done", "session_id": "16a8b34e11f3"}
+{"ts": "2026-12-08T20:31:46Z", "event": "run_end", "user": "u052", "run_id": "076119c76b6f", "status": "done", "session_id": "7879e1362b9b"}
+{"ts": "2026-12-08T20:31:46Z", "event": "run_end", "user": "u087", "run_id": "e7f998aca274", "status": "done", "session_id": "2856ddde6a85"}
+{"ts": "2026-12-08T20:31:46Z", "event": "run_end", "user": "u074", "run_id": "ed41e2d1d6ae", "status": "done", "session_id": "49997de02e7c"}

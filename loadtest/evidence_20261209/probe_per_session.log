@@ -1,0 +1,5 @@
+A: 200 sid= fd6c58ff8d7d final= done
+B: 200 queued
+C: 409 reason= per_session err= 会话 fd6c58ff8d7d 已有活跃任务（同会话 Root Run 串行）
+B final: done | result: [loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 8 条消息。
+PROBE-VERDICT: PASS

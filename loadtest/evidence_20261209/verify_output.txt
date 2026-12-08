@@ -1,0 +1,18 @@
+=== 客户端合并（100 用户在线突发）===
+finals: {'done': 68, 'cancelled': 7, 'reject:queue_full': 25}
+wall_s: max=12.567
+submit_ms: p50=461.2 p95=1389.3 p99=1479.7
+client_e2e_s: p50=6.539 p95=11.534 p99=11.847 max=12.451
+invariants: {'steer_sent': 26, 'steer_seen_by_model': 23, 'steer_pass': 2, 'dup_ok': 12, 'dup_total': 12, 'second_409_ok': 0, 'second_total': 14, 'cancel_ok': 7, 'cancel_total': 7}
+
+=== 服务端 DB：runs=114 sessions=85 events=310 ===
+server runs_by_status: {'done': 78, 'cancelled': 7, 'rejected': 29}
+server_queue_wait_s: n=85 p50=5.267 p95=9.317 p99=9.549 max=9.601
+
+=== 不变量核验 ===
+PASS INV1_request_id_unique
+PASS INV2_no_same_session_overlap
+PASS INV3_events_monotonic
+PASS INV4_session_single_owner
+PASS INV5_client_server_done_match
+VERDICT: ALL-PASS

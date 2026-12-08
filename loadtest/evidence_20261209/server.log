@@ -1,0 +1,17 @@
+[web] miniagent web listening on :19120, workroot=/home/ubuntu/caragent_webdata
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/runpy.py", line 196, in _run_module_as_main
+    return _run_code(code, main_globals, None,
+  File "/usr/lib/python3.10/runpy.py", line 86, in _run_code
+    exec(code, run_globals)
+  File "/home/ubuntu/caragent/miniagent/web.py", line 1243, in <module>
+    main()
+  File "/home/ubuntu/caragent/miniagent/web.py", line 1239, in main
+    ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()
+  File "/usr/lib/python3.10/socketserver.py", line 452, in __init__
+    self.server_bind()
+  File "/usr/lib/python3.10/http/server.py", line 137, in server_bind
+    socketserver.TCPServer.server_bind(self)
+  File "/usr/lib/python3.10/socketserver.py", line 466, in server_bind
+    self.socket.bind(self.server_address)
+OSError: [Errno 98] Address already in use

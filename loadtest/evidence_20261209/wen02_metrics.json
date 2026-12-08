@@ -1,0 +1,913 @@
+{
+ "summary": {
+  "tag": "wen02",
+  "users": 50,
+  "wall_s": 9.561,
+  "finals": {
+   "done": 45,
+   "cancelled": 5
+  },
+  "completed": 45,
+  "cancelled": 5,
+  "errors": 0,
+  "throughput_per_s": 5.23,
+  "submit_ms": {
+   "p50": 428.3,
+   "p95": 1221.6,
+   "p99": 1389.3
+  },
+  "queue_wait_s": {
+   "p50": 2.774,
+   "p95": 5.992,
+   "p99": 7.099,
+   "max": 7.099,
+   "n": 50
+  },
+  "e2e_s": {
+   "p50": 4.708,
+   "p95": 8.827,
+   "p99": 9.485,
+   "max": 9.485
+  },
+  "invariants": {
+   "steer_sent": 17,
+   "steer_seen_by_model": 15,
+   "steer_pass": true,
+   "dup_ok": 8,
+   "dup_total": 8,
+   "second_409_ok": 0,
+   "second_total": 10,
+   "cancel_ok": 5,
+   "cancel_total": 5
+  },
+  "ops_logged": 90
+ },
+ "users": [
+  {
+   "user": "u042",
+   "submit": 0.2853,
+   "e2e": 1.273,
+   "wait": 0.01,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 4,
+   "queued_ahead": 0,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u019",
+   "submit": 0.2991,
+   "e2e": 1.393,
+   "wait": 0.008,
+   "final": "done",
+   "steer": {
+    "status": 200
+   },
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 4,
+   "queued_ahead": 0,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 1 条；上下文 5 条消息。",
+   "steer_seen": true
+  },
+  {
+   "user": "u037",
+   "submit": 0.3268,
+   "e2e": 1.502,
+   "wait": 0.015,
+   "final": "done",
+   "steer": {
+    "status": 200
+   },
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 4,
+   "queued_ahead": 0,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 1 条；上下文 5 条消息。",
+   "steer_seen": true
+  },
+  {
+   "user": "u009",
+   "submit": 0.2844,
+   "e2e": 1.923,
+   "wait": 0.024,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 6,
+   "queued_ahead": 0,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u031",
+   "submit": 0.3259,
+   "e2e": 1.964,
+   "wait": 0.01,
+   "final": "done",
+   "steer": {
+    "status": 200
+   },
+   "second": {
+    "status": 200,
+    "reason": null
+   },
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 5,
+   "queued_ahead": 0,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 1 条；上下文 5 条消息。",
+   "steer_seen": true
+  },
+  {
+   "user": "u035",
+   "submit": 0.234,
+   "e2e": 2.151,
+   "wait": 0.022,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 7,
+   "queued_ahead": 0,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u011",
+   "submit": 0.3381,
+   "e2e": 2.164,
+   "wait": 0.012,
+   "final": "done",
+   "steer": null,
+   "second": {
+    "status": 200,
+    "reason": null
+   },
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 6,
+   "queued_ahead": 0,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u050",
+   "submit": 0.3567,
+   "e2e": 2.264,
+   "wait": 0.896,
+   "final": "cancelled",
+   "steer": null,
+   "second": null,
+   "dup": {
+    "status": 200,
+    "duplicate": true,
+    "same_run": true
+   },
+   "cancel": {
+    "status": 200
+   },
+   "errors": [],
+   "polls": 6,
+   "queued_ahead": 0
+  },
+  {
+   "user": "u029",
+   "submit": 0.3488,
+   "e2e": 2.522,
+   "wait": 1.004,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": {
+    "status": 200,
+    "duplicate": true,
+    "same_run": true
+   },
+   "cancel": null,
+   "errors": [],
+   "polls": 7,
+   "queued_ahead": 2,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u027",
+   "submit": 0.3021,
+   "e2e": 1.577,
+   "wait": 0.008,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 5,
+   "queued_ahead": 0,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u044",
+   "submit": 0.3556,
+   "e2e": 2.643,
+   "wait": 1.049,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 8,
+   "queued_ahead": 3,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u045",
+   "submit": 0.3525,
+   "e2e": 2.676,
+   "wait": 0.908,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 5,
+   "queued_ahead": 1,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u004",
+   "submit": 0.3633,
+   "e2e": 2.907,
+   "wait": 1.523,
+   "final": "done",
+   "steer": {
+    "status": 200
+   },
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 5,
+   "queued_ahead": 5,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 1 条；上下文 5 条消息。",
+   "steer_seen": true
+  },
+  {
+   "user": "u039",
+   "submit": 0.3644,
+   "e2e": 3.273,
+   "wait": 1.56,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 10,
+   "queued_ahead": 6,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u023",
+   "submit": 0.3729,
+   "e2e": 3.308,
+   "wait": 1.655,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 10,
+   "queued_ahead": 7,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u003",
+   "submit": 0.3802,
+   "e2e": 3.34,
+   "wait": 1.751,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 10,
+   "queued_ahead": 8,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u048",
+   "submit": 0.3538,
+   "e2e": 3.377,
+   "wait": 1.484,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 7,
+   "queued_ahead": 4,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u021",
+   "submit": 0.3796,
+   "e2e": 3.578,
+   "wait": 2.108,
+   "final": "done",
+   "steer": null,
+   "second": {
+    "status": 200,
+    "reason": null
+   },
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 10,
+   "queued_ahead": 10,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u025",
+   "submit": 0.379,
+   "e2e": 3.809,
+   "wait": 2.079,
+   "final": "done",
+   "steer": {
+    "status": 200
+   },
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 11,
+   "queued_ahead": 9,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 1 条；上下文 5 条消息。",
+   "steer_seen": true
+  },
+  {
+   "user": "u010",
+   "submit": 0.4058,
+   "e2e": 3.879,
+   "wait": 2.633,
+   "final": "cancelled",
+   "steer": {
+    "status": 200
+   },
+   "second": null,
+   "dup": null,
+   "cancel": {
+    "status": 200
+   },
+   "errors": [],
+   "polls": 11,
+   "queued_ahead": 13
+  },
+  {
+   "user": "u036",
+   "submit": 0.3904,
+   "e2e": 3.905,
+   "wait": 2.282,
+   "final": "done",
+   "steer": null,
+   "second": {
+    "status": 200,
+    "reason": null
+   },
+   "dup": {
+    "status": 200,
+    "duplicate": true,
+    "same_run": true
+   },
+   "cancel": null,
+   "errors": [],
+   "polls": 11,
+   "queued_ahead": 12,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u014",
+   "submit": 0.3919,
+   "e2e": 3.977,
+   "wait": 2.275,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 12,
+   "queued_ahead": 11,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u028",
+   "submit": 0.4283,
+   "e2e": 4.157,
+   "wait": 2.717,
+   "final": "done",
+   "steer": {
+    "status": 200
+   },
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 12,
+   "queued_ahead": 15,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 1 条；上下文 5 条消息。",
+   "steer_seen": true
+  },
+  {
+   "user": "u046",
+   "submit": 0.4,
+   "e2e": 4.189,
+   "wait": 2.715,
+   "final": "done",
+   "steer": {
+    "status": 200
+   },
+   "second": {
+    "status": 200,
+    "reason": null
+   },
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 12,
+   "queued_ahead": 14,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 1 条；上下文 5 条消息。",
+   "steer_seen": true
+  },
+  {
+   "user": "u047",
+   "submit": 0.4386,
+   "e2e": 4.708,
+   "wait": 3.114,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 14,
+   "queued_ahead": 18,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u024",
+   "submit": 0.4267,
+   "e2e": 4.737,
+   "wait": 2.774,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 14,
+   "queued_ahead": 16,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u049",
+   "submit": 0.4315,
+   "e2e": 5.119,
+   "wait": 3.094,
+   "final": "done",
+   "steer": {
+    "status": 200
+   },
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 15,
+   "queued_ahead": 17,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 1 条；上下文 5 条消息。",
+   "steer_seen": true
+  },
+  {
+   "user": "u022",
+   "submit": 0.4591,
+   "e2e": 5.41,
+   "wait": 3.398,
+   "final": "done",
+   "steer": {
+    "status": 200
+   },
+   "second": null,
+   "dup": {
+    "status": 200,
+    "duplicate": true,
+    "same_run": true
+   },
+   "cancel": null,
+   "errors": [],
+   "polls": 16,
+   "queued_ahead": 20,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 1 条；上下文 5 条消息。",
+   "steer_seen": true
+  },
+  {
+   "user": "u006",
+   "submit": 0.4533,
+   "e2e": 5.451,
+   "wait": 3.449,
+   "final": "done",
+   "steer": null,
+   "second": {
+    "status": 200,
+    "reason": null
+   },
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 13,
+   "queued_ahead": 21,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u043",
+   "submit": 0.4511,
+   "e2e": 5.479,
+   "wait": 3.51,
+   "final": "done",
+   "steer": {
+    "status": 200
+   },
+   "second": null,
+   "dup": {
+    "status": 200,
+    "duplicate": true,
+    "same_run": true
+   },
+   "cancel": null,
+   "errors": [],
+   "polls": 16,
+   "queued_ahead": 22,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 1 条；上下文 5 条消息。",
+   "steer_seen": true
+  },
+  {
+   "user": "u017",
+   "submit": 0.4441,
+   "e2e": 5.667,
+   "wait": 3.399,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 17,
+   "queued_ahead": 19,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u007",
+   "submit": 0.4627,
+   "e2e": 5.771,
+   "wait": 3.649,
+   "final": "done",
+   "steer": {
+    "status": 200
+   },
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 17,
+   "queued_ahead": 23,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 1 条；上下文 5 条消息。",
+   "steer_seen": true
+  },
+  {
+   "user": "u002",
+   "submit": 0.4687,
+   "e2e": 6.025,
+   "wait": 4.091,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 18,
+   "queued_ahead": 25,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u030",
+   "submit": 0.5335,
+   "e2e": 6.057,
+   "wait": 4.749,
+   "final": "cancelled",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": {
+    "status": 200
+   },
+   "errors": [],
+   "polls": 18,
+   "queued_ahead": 29
+  },
+  {
+   "user": "u034",
+   "submit": 0.5336,
+   "e2e": 6.115,
+   "wait": 4.504,
+   "final": "done",
+   "steer": {
+    "status": 200
+   },
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 18,
+   "queued_ahead": 26,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 1 条；上下文 5 条消息。",
+   "steer_seen": true
+  },
+  {
+   "user": "u013",
+   "submit": 0.4612,
+   "e2e": 6.118,
+   "wait": 3.995,
+   "final": "done",
+   "steer": {
+    "status": 200
+   },
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 15,
+   "queued_ahead": 24,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 1 条；上下文 5 条消息。",
+   "steer_seen": true
+  },
+  {
+   "user": "u020",
+   "submit": 0.5357,
+   "e2e": 6.125,
+   "wait": 4.912,
+   "final": "cancelled",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": {
+    "status": 200
+   },
+   "errors": [],
+   "polls": 15,
+   "queued_ahead": 30
+  },
+  {
+   "user": "u012",
+   "submit": 0.5295,
+   "e2e": 6.539,
+   "wait": 4.726,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 20,
+   "queued_ahead": 28,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u038",
+   "submit": 0.5282,
+   "e2e": 6.597,
+   "wait": 4.718,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 20,
+   "queued_ahead": 27,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u008",
+   "submit": 0.5297,
+   "e2e": 6.994,
+   "wait": 5.005,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": {
+    "status": 200,
+    "duplicate": true,
+    "same_run": true
+   },
+   "cancel": null,
+   "errors": [],
+   "polls": 21,
+   "queued_ahead": 31,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u001",
+   "submit": 1.2095,
+   "e2e": 7.486,
+   "wait": 5.241,
+   "final": "done",
+   "steer": {
+    "status": 200
+   },
+   "second": {
+    "status": 200,
+    "reason": null
+   },
+   "dup": {
+    "status": 200,
+    "duplicate": true,
+    "same_run": true
+   },
+   "cancel": null,
+   "errors": [],
+   "polls": 20,
+   "queued_ahead": 38,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 1 条；上下文 5 条消息。",
+   "steer_seen": true
+  },
+  {
+   "user": "u015",
+   "submit": 1.2039,
+   "e2e": 8.001,
+   "wait": 5.217,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": {
+    "status": 200,
+    "duplicate": true,
+    "same_run": true
+   },
+   "cancel": null,
+   "errors": [],
+   "polls": 19,
+   "queued_ahead": 37,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u018",
+   "submit": 1.2144,
+   "e2e": 8.262,
+   "wait": 5.734,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 23,
+   "queued_ahead": 41,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u016",
+   "submit": 1.209,
+   "e2e": 8.342,
+   "wait": 5.632,
+   "final": "done",
+   "steer": {
+    "status": 200
+   },
+   "second": {
+    "status": 200,
+    "reason": null
+   },
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 23,
+   "queued_ahead": 39,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 1 条；上下文 5 条消息。",
+   "steer_seen": true
+  },
+  {
+   "user": "u032",
+   "submit": 1.2053,
+   "e2e": 8.57,
+   "wait": 5.703,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 24,
+   "queued_ahead": 40,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u041",
+   "submit": 1.2216,
+   "e2e": 8.616,
+   "wait": 5.992,
+   "final": "done",
+   "steer": null,
+   "second": {
+    "status": 200,
+    "reason": null
+   },
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 21,
+   "queued_ahead": 44,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u026",
+   "submit": 1.2145,
+   "e2e": 8.615,
+   "wait": 5.891,
+   "final": "done",
+   "steer": null,
+   "second": {
+    "status": 200,
+    "reason": null
+   },
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 24,
+   "queued_ahead": 43,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u033",
+   "submit": 1.2308,
+   "e2e": 8.827,
+   "wait": 6.218,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 25,
+   "queued_ahead": 45,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u005",
+   "submit": 1.2214,
+   "e2e": 8.88,
+   "wait": 5.756,
+   "final": "done",
+   "steer": null,
+   "second": null,
+   "dup": null,
+   "cancel": null,
+   "errors": [],
+   "polls": 25,
+   "queued_ahead": 42,
+   "result_head": "[loadtest] 任务完成：共 2 次模型调用；收到用户指导 0 条；上下文 4 条消息。"
+  },
+  {
+   "user": "u040",
+   "submit": 1.3893,
+   "e2e": 9.485,
+   "wait": 7.099,
+   "final": "cancelled",
+   "steer": {
+    "status": 200
+   },
+   "second": null,
+   "dup": null,
+   "cancel": {
+    "status": 200
+   },
+   "errors": [],
+   "polls": 26,
+   "queued_ahead": 47
+  }
+ ]
+}

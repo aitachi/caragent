@@ -1,0 +1,46 @@
+{
+ "tag": "wen03",
+ "users": 50,
+ "wall_s": 12.567,
+ "finals": {
+  "reject:queue_full": 25,
+  "done": 23,
+  "cancelled": 2
+ },
+ "completed": 23,
+ "cancelled": 2,
+ "errors": 0,
+ "throughput_per_s": 1.989,
+ "submit_ms": {
+  "p50": 517.5,
+  "p95": 1465.3,
+  "p99": 1481.0
+ },
+ "queue_wait_s": {
+  "p50": 8.715,
+  "p95": 9.549,
+  "p99": 9.601,
+  "max": 9.601,
+  "n": 25
+ },
+ "e2e_s": {
+  "p50": 10.045,
+  "p95": 11.847,
+  "p99": 12.451,
+  "max": 12.451
+ },
+ "invariants": {
+  "steer_sent": 9,
+  "steer_seen_by_model": 8,
+  "steer_pass": true,
+  "dup_ok": 4,
+  "dup_total": 4,
+  "second_409_ok": 0,
+  "second_total": 4,
+  "cancel_ok": 2,
+  "cancel_total": 2
+ },
+ "ops_logged": 69
+}
+saved: /home/wxn2026/lt/wen03_metrics.json
+done rc=0

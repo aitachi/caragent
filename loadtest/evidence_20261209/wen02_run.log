@@ -1,0 +1,45 @@
+{
+ "tag": "wen02",
+ "users": 50,
+ "wall_s": 9.561,
+ "finals": {
+  "done": 45,
+  "cancelled": 5
+ },
+ "completed": 45,
+ "cancelled": 5,
+ "errors": 0,
+ "throughput_per_s": 5.23,
+ "submit_ms": {
+  "p50": 428.3,
+  "p95": 1221.6,
+  "p99": 1389.3
+ },
+ "queue_wait_s": {
+  "p50": 2.774,
+  "p95": 5.992,
+  "p99": 7.099,
+  "max": 7.099,
+  "n": 50
+ },
+ "e2e_s": {
+  "p50": 4.708,
+  "p95": 8.827,
+  "p99": 9.485,
+  "max": 9.485
+ },
+ "invariants": {
+  "steer_sent": 17,
+  "steer_seen_by_model": 15,
+  "steer_pass": true,
+  "dup_ok": 8,
+  "dup_total": 8,
+  "second_409_ok": 0,
+  "second_total": 10,
+  "cancel_ok": 5,
+  "cancel_total": 5
+ },
+ "ops_logged": 90
+}
+saved: /home/admin_wxn/lt/wen02_metrics.json
+done rc=0

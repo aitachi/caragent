@@ -1,0 +1,7 @@
+#!/bin/bash
+# 用法：bash go.sh <sleep秒> <user_start> <users> <tag>
+SLEEP_S=${1:-5}; START=${2:-1}; N=${3:-50}; TAG=${4:-wen02}
+sleep "$SLEEP_S"
+cd ~/lt && python3 lt_client.py --user-start "$START" --users "$N" \
+    --tag "$TAG" --outdir ~/lt > "${TAG}_run.log" 2>&1
+echo "done rc=$?" >> "${TAG}_run.log"
