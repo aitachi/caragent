@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1240 975" font-family="'Segoe UI','Microsoft YaHei',sans-serif"><title>CarAgent Harness 全景知识图谱</title>
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a6672"/></marker>
+<marker id="ahA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0b62a2"/></marker>
+</defs>
+<style>
+.bd{fill-opacity:.45;stroke-dasharray:6 5;rx:10}
+.n{stroke-width:1.6;rx:9}
+.nl{font-size:11.5px;font-weight:700;fill:#16324a;text-anchor:middle}
+.nd{font-size:10px;fill:#42525f;text-anchor:middle}
+.el{stroke:#7d8b98;stroke-width:1.4;fill:none}
+.ela{stroke:#0b62a2;stroke-width:1.7;fill:none}
+.ed{stroke:#9aa8b5;stroke-width:1.3;fill:none;stroke-dasharray:5 4}
+.lb{font-size:10px;fill:#42607a;text-anchor:middle;background:#fff}
+.band{fill:#f2f7fb;stroke:#d8e2ec;stroke-width:1;rx:12}
+.bl{font-size:12.5px;font-weight:700;fill:#5a6672}
+</style>
+<!-- bands -->
+<rect class="band" x="10" y="14" width="1220" height="102"/>
+<text class="bl" x="24" y="34">表面层 · Surface</text>
+<rect class="band" x="10" y="126" width="1220" height="452"/>
+<text class="bl" x="24" y="146">Harness 层 · 窄腰核心 + 边挂模块</text>
+<rect class="band" x="10" y="588" width="1220" height="118"/>
+<text class="bl" x="24" y="608">维修业务层 · CarAgent 特有（领域数据模块，可离线回归验收）</text>
+<rect class="band" x="10" y="716" width="1220" height="245"/>
+<text class="bl" x="24" y="736">模型层 / 生产部署层</text>
+
+<!-- Band A nodes -->
+<g><rect class="n" x="75" y="52" width="150" height="48" fill="#e1f5fe" stroke="#0277bd"/><text class="nl" x="150" y="72">cli.py</text><text class="nd" x="150" y="88">交互 / 一次性 / --role</text></g>
+<g><rect class="n" x="295" y="52" width="180" height="48" fill="#e1f5fe" stroke="#0277bd"/><text class="nl" x="385" y="72">web.py + web_ui.py</text><text class="nd" x="385" y="88">HTTP + SSE + 取消/续聊/幂等</text></g>
+<g><rect class="n" x="545" y="52" width="140" height="48" fill="#e1f5fe" stroke="#0277bd"/><text class="nl" x="615" y="72">acp.py</text><text class="nd" x="615" y="88">stdio JSON-RPC 宿主</text></g>
+<g><rect class="n" x="765" y="46" width="250" height="60" fill="#ede7f6" stroke="#5e35b1"/><text class="nl" x="890" y="68">production/api.py · FastAPI ×2</text><text class="nd" x="890" y="85">X-User/X-Token 鉴权 · 异步提交</text><text class="nd" x="890" y="98">/run /stream /checkpoint /steer /cancel</text></g>
+<g><rect class="n" x="1055" y="52" width="150" height="48" fill="#e1f5fe" stroke="#0277bd"/><text class="nl" x="1130" y="72">loadtest/ 客户端</text><text class="nd" x="1130" y="88">100–500 人双机/分布式加压</text></g>
+
+<!-- Band B: core -->
+<g><rect class="n" x="395" y="160" width="230" height="62" fill="#fff3e0" stroke="#ef6c00" stroke-width="2.4"/><text class="nl" x="510" y="183">loop.py · 窄腰核心</text><text class="nd" x="510" y="199">while 预算内 ask→act→append</text><text class="nd" x="510" y="213">取消 / 预算 / steer 三类检查点</text></g>
+<g><rect class="n" x="130" y="166" width="150" height="48" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl" x="205" y="186">context.py</text><text class="nd" x="205" y="202">preflight 85% 头尾保留压缩</text></g>
+<g><rect class="n" x="740" y="166" width="160" height="48" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl" x="820" y="186">tools.py</text><text class="nd" x="820" y="202">实例级 runtime + 11 工具</text></g>
+<g><rect class="n" x="1020" y="166" width="180" height="48" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl" x="1110" y="186">results.py</text><text class="nd" x="1110" y="202">结果契约：状态/错误码/可重试</text></g>
+<!-- governance row -->
+<g><rect class="n" x="130" y="280" width="150" height="48" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl" x="205" y="300">sandbox.py</text><text class="nd" x="205" y="316">hardline 14 类 + 三分级 + 围栏</text></g>
+<g><rect class="n" x="330" y="280" width="150" height="48" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl" x="405" y="300">identity.py</text><text class="nd" x="405" y="316">角色 ToolPolicy + 审计账本</text></g>
+<g><rect class="n" x="530" y="280" width="150" height="48" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl" x="605" y="300">hooks.py</text><text class="nd" x="605" y="316">5 事件 + 进程外 hook 30s 强杀</text></g>
+<g><rect class="n" x="730" y="280" width="170" height="48" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl" x="815" y="300">runstate.py</text><text class="nd" x="815" y="316">状态机 + CancelToken + Steer</text></g>
+<g><rect class="n" x="1020" y="280" width="180" height="48" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl" x="1110" y="300">telemetry.py</text><text class="nd" x="1110" y="316">任务预算账本（主/子/压缩同账）</text></g>
+<!-- row3 -->
+<g><rect class="n" x="130" y="394" width="150" height="48" fill="#fce4ec" stroke="#ad1457"/><text class="nl" x="205" y="414">store.py</text><text class="nd" x="205" y="430">SQLite 乐观锁/幂等/写核对</text></g>
+<g><rect class="n" x="330" y="394" width="150" height="48" fill="#fce4ec" stroke="#ad1457"/><text class="nl" x="405" y="414">session.py</text><text class="nd" x="405" y="430">JSONL 账本 + 压缩快照重放</text></g>
+<g><rect class="n" x="530" y="394" width="150" height="48" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl" x="605" y="414">memory.py</text><text class="nd" x="605" y="430">MEMORY.md 冻结快照 + 注入安检</text></g>
+<g><rect class="n" x="730" y="394" width="150" height="48" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl" x="805" y="414">skills.py / subagent.py</text><text class="nd" x="805" y="430">技能索引一行 · 隔离派生+回卷</text></g>
+<g><rect class="n" x="1020" y="394" width="180" height="48" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl" x="1110" y="414">concurrency.py</text><text class="nd" x="1110" y="430">调度器+队列+Worker 池+分层限流</text></g>
+<!-- row4: llm -->
+<g><rect class="n" x="430" y="500" width="160" height="48" fill="#f3e5f5" stroke="#7b1fa2"/><text class="nl" x="510" y="520">llm.py</text><text class="nd" x="510" y="536">退避重试≤5 · SSE 流中取消 · RPM</text></g>
+<g><rect class="n" x="660" y="500" width="180" height="48" fill="#f3e5f5" stroke="#7b1fa2"/><text class="nl" x="750" y="520">qwen3.7-max</text><text class="nd" x="750" y="536">OpenAI 兼容 · 30 万上下文</text></g>
+<g><rect class="n" x="900" y="500" width="180" height="48" fill="#f3e5f5" stroke="#7b1fa2"/><text class="nl" x="990" y="520">LoadTestLLM</text><text class="nd" x="990" y="536">确定性模拟 · 不触网不耗 token</text></g>
+
+<!-- Band C -->
+<g><rect class="n" x="80" y="626" width="170" height="56" fill="#fffde7" stroke="#c49000"/><text class="nl" x="165" y="648">repair.py</text><text class="nd" x="165" y="664">角色提示 + 8 维修工具</text><text class="nd" x="165" y="677">完备性/安全关键词判定</text></g>
+<g><rect class="n" x="300" y="626" width="170" height="56" fill="#fffde7" stroke="#c49000"/><text class="nl" x="385" y="648">workorder.py</text><text class="nd" x="385" y="664">车辆/工单状态机/复核队列</text><text class="nd" x="385" y="677">结单回流案例库</text></g>
+<g><rect class="n" x="520" y="626" width="170" height="56" fill="#fffde7" stroke="#c49000"/><text class="nl" x="605" y="648">manuals.py</text><text class="nd" x="605" y="664">车系/年款/动力适配筛选</text><text class="nd" x="605" y="677">引用带版本/章节/页码</text></g>
+<g><rect class="n" x="740" y="626" width="170" height="56" fill="#fffde7" stroke="#c49000"/><text class="nl" x="825" y="648">reportimport.py</text><text class="nd" x="825" y="664">诊断仪 CSV/JSON 导入</text><text class="nd" x="825" y="677">附件保留 + 故障码合并</text></g>
+<g><rect class="n" x="960" y="626" width="170" height="56" fill="#fffde7" stroke="#c49000"/><text class="nl" x="1045" y="648">deliverables.py</text><text class="nd" x="1045" y="664">技师版证据链</text><text class="nd" x="1045" y="677">车主版已发现/待确认</text></g>
+
+<!-- Band D/E -->
+<g><rect class="n" x="120" y="762" width="200" height="56" fill="#ede7f6" stroke="#5e35b1"/><text class="nl" x="220" y="784">PostgreSQL 14</text><text class="nd" x="220" y="800">会话归属/任务/消息/检查点</text><text class="nd" x="220" y="813">可重放事件 · 部分唯一索引</text></g>
+<g><rect class="n" x="380" y="762" width="170" height="56" fill="#ede7f6" stroke="#5e35b1"/><text class="nl" x="465" y="784">Redis 6.0（DB13）</text><text class="nd" x="465" y="800">每用户限流 · 终态缓存</text><text class="nd" x="465" y="813">派发互斥 · Celery broker</text></g>
+<g><rect class="n" x="610" y="762" width="180" height="56" fill="#ede7f6" stroke="#5e35b1"/><text class="nl" x="700" y="784">派发器（systemd）</text><text class="nd" x="700" y="800">只发任务 ID · 失败从库重扫</text><text class="nd" x="700" y="813">Redis 互斥防双跑</text></g>
+<g><rect class="n" x="850" y="762" width="200" height="56" fill="#ede7f6" stroke="#5e35b1"/><text class="nl" x="950" y="784">Celery Worker ×2 实例</text><text class="nd" x="950" y="800">各 4 prefork 槽 = 8 并发执行</text><text class="nd" x="950" y="813">advisory lock 领取 · 检查点恢复</text></g>
+<g><rect class="n" x="1090" y="762" width="120" height="56" fill="#ede7f6" stroke="#5e35b1"/><text class="nl" x="1150" y="784">Nginx TLS</text><text class="nd" x="1150" y="800">443 Host 路由</text><text class="nd" x="1150" y="813">4096 槽/进程</text></g>
+
+<!-- edges A->loop -->
+<path class="el" d="M150,100 L150,130 L440,160" marker-end="url(#ah)"/><text class="lb" x="250" y="128">任务提交</text>
+<path class="el" d="M385,100 L385,120 L470,160" marker-end="url(#ah)"/>
+<path class="el" d="M615,100 L615,130 L560,160" marker-end="url(#ah)"/>
+<path class="ed" d="M890,106 L890,700 L890,762" marker-end="url(#ah)"/><text class="lb" x="890" y="740">事务写入 / 入队事件</text>
+<path class="ed" d="M1130,100 L1130,120 L1160,120 L1160,520 L1080,524" marker-end="url(#ah)"/><text class="lb" x="1165" y="330">压测替换 LLM</text>
+<!-- loop edges -->
+<path class="ela" d="M280,190 L395,190" marker-end="url(#ahA)"/><text class="lb" x="337" y="182">每步 preflight</text>
+<path class="ela" d="M625,190 L740,190" marker-end="url(#ahA)"/><text class="lb" x="682" y="182">tool_calls</text>
+<path class="el" d="M820,214 L1040,280" marker-end="url(#ah)"/><text class="lb" x="955" y="240">结构化结果</text>
+<path class="el" d="M820,214 L680,280" marker-end="url(#ah)"/><text class="lb" x="775" y="252">启动前取消检查</text>
+<path class="el" d="M560,214 L660,280" marker-end="url(#ah)"/>
+<path class="el" d="M510,222 L510,500" marker-end="url(#ah)"/><text class="lb" x="510" y="470">messages + schema</text>
+<path class="el" d="M590,500 L660,516" marker-end="url(#ah)"/>
+<!-- tools -> governance chain -->
+<path class="el" d="M790,214 L760,280" marker-end="url(#ah)"/><text class="lb" x="748" y="248">裁决链</text>
+<path class="el" d="M280,304 L330,304" marker-end="url(#ah)"/><text class="lb" x="305" y="296">角色</text>
+<path class="el" d="M480,304 L530,304" marker-end="url(#ah)"/><text class="lb" x="505" y="296">hook</text>
+<!-- telemetry/concurrency -->
+<path class="el" d="M560,214 L1020,300" marker-end="url(#ah)" stroke-dasharray="0"/>
+<path class="ed" d="M385,100 L1110,394" marker-end="url(#ah)"/><text class="lb" x="1010" y="368">准入调度</text>
+<path class="el" d="M1110,442 L640,214" marker-end="url(#ah)"/><text class="lb" x="930" y="335">Worker 执行</text>
+<!-- loop -> session/store -->
+<path class="el" d="M470,222 L420,394" marker-end="url(#ah)"/><text class="lb" x="425" y="370">逐行追加</text>
+<path class="el" d="M330,442 L280,442" marker-end="url(#ah)"/><text class="lb" x="305" y="434">落库</text>
+<!-- loop -> memory/subagent dashed -->
+<path class="ed" d="M530,222 L590,394" marker-end="url(#ah)"/><text class="lb" x="572" y="372">save_lesson</text>
+<path class="ed" d="M570,208 L730,394" marker-end="url(#ah)"/><text class="lb" x="690" y="372">delegate_task</text>
+<!-- repair wiring -->
+<path class="ela" d="M205,214 L165,626" marker-end="url(#ahA)"/><text class="lb" x="163" y="590">@tool 注册 8 维修工具</text>
+<path class="el" d="M250,654 L300,654" marker-end="url(#ah)"/>
+<path class="el" d="M470,654 L520,654" marker-end="url(#ah)"/><text class="lb" x="495" y="646">适配检索</text>
+<path class="el" d="M690,654 L740,654" marker-end="url(#ah)"/><text class="lb" x="715" y="646">导入</text>
+<path class="el" d="M910,654 L960,654" marker-end="url(#ah)"/><text class="lb" x="935" y="646">结单→交付</text>
+<!-- llm <-> loadtestllm -->
+<path class="ed" d="M900,524 L590,524" marker-end="url(#ah)"/>
+<!-- production wiring -->
+<path class="el" d="M320,790 L380,790" marker-end="url(#ah)"/><text class="lb" x="350" y="782">broker</text>
+<path class="el" d="M550,790 L610,790" marker-end="url(#ah)"/>
+<path class="el" d="M790,790 L850,790" marker-end="url(#ah)"/><text class="lb" x="820" y="782">任务 ID</text>
+<path class="ed" d="M950,762 L950,560 L640,222" marker-end="url(#ah)"/><text class="lb" x="958" y="600">prefork 内运行 Agent 核心</text>
+<path class="ed" d="M1090,800 L1090,108 L1020,80" marker-end="url(#ah)"/><text class="lb" x="1135" y="120">TLS 反代 443</text>
+</svg>

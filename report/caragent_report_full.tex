@@ -21,6 +21,7 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc}
 \usepackage[hidelinks]{hyperref}
+\hypersetup{pdfauthor={Aitachi},pdftitle={CarAgent 完整技术报告},pdfsubject={Harness、分布式会话与学习评测}}
 
 % ---------- 配色 ----------
 \definecolor{acc}{HTML}{0B62A2}
@@ -79,15 +80,17 @@
 
 \setlength{\parskip}{2pt}
 \setlength{\parindent}{0pt}
+\emergencystretch=4em
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlength{\tabcolsep}{2.5pt}
 
 \begin{document}
 
 % ================= 封面区 =================
 \begin{center}
   {\LARGE\bfseries\sffamily CarAgent 完整技术报告}\\[5pt]
-  {\small\color{dimc}汽车维修问答 Harness 框架 · 概览 / 模块设计 / 如何运行 / 对比报告 / 问题与解决 / 工程问答}\\[3pt]
-  {\footnotesize\color{dimc}依据《Agent 模块化设计教程》(kimi-code $\times$ Hermes 对照)落地 · Python 3.10+ / 仅依赖 requests · 基线 2026-08-15 · 增补 2026-12-09}
+  {\small\color{dimc}Harness 结构 × 多用户会话与高并发 × 强化学习持续优化}\\[3pt]
+  {\footnotesize\color{dimc}24 模块 · 121 项回归 · 100/200/500 人容量实测 · 5 万工单与 57 次训练 · 2026-12-09}
 \end{center}
 \vspace{-2pt}
 {\small\tableofcontents}
@@ -165,6 +168,7 @@ delegate\_task 子代理 & \textcolor{okc}{父子 transcript 分离;子代理 11
 
 \subsection{整体工作流(知识图谱)}
 \begin{center}
+\resizebox{0.98\textwidth}{!}{%
 \begin{tikzpicture}[
   font=\scriptsize,
   box/.style={draw=linec, fill=boxbg, rounded corners=2pt, align=center, inner sep=3pt, minimum height=16pt},
@@ -219,7 +223,7 @@ delegate\_task 子代理 & \textcolor{okc}{父子 transcript 分离;子代理 11
 % 子代理
 \draw[ara, dashed] (hooks.east) -- ++(10pt,0) |- node[lbl, pos=0.2, right] {派生} (sub.north);
 \draw[ara, dashed] (sub.south) |- node[lbl, pos=0.75, below] {蒸馏报告回主线} ($(term.east)+(0,2pt)$);
-\end{tikzpicture}\\
+\end{tikzpicture}}%
 {\footnotesize\color{dimc}蓝=主线数据流 · 绿=上下文/结果治理 · 橙=安全裁决链 · 红虚=拒绝路径 · 紫虚=会话边界机制 · 蓝虚=循环回边/子代理派生}
 \end{center}
 
@@ -448,45 +452,66 @@ telemetry.py & 主代理/子代理/压缩摘要消耗入同一任务 token 预�
 \textbf{repair.py}(角色提示:回答固定四段``已知事实/待确认/建议检查/依据'';8 个维修工具;五项完备性追问;安全关键词$\to$转人工复核) · \textbf{workorder.py}(车辆档案与工单分离;状态机 open$\to$in\_progress$\to$pending\_review$\to$resolved$\to$closed;\textbf{证实原因+复测经确认才结单回流案例库,猜测不回流}) · \textbf{manuals.py}(按车系/年款/动力适配筛选再检索;引用带 v版本/§章节/(p.页码),同年款不同版本不混用) · \textbf{reportimport.py}(诊断仪 CSV/JSON 导入$\to$故障码合并+数据流入实测,原始附件保留) · \textbf{deliverables.py}(技师版证据链 / 车主版``已发现/已维修/仍待确认''双报告)。
 
 \subsection{验证增量}
-离线 87/87(新增取消/身份/结果契约/流式/维修业务等 30 项)+ 端到端 2/2(接车$\to$追问$\to$手册引用$\to$记录实测$\to$结单$\to$案例回流的完整走线;服务重启后按原会话续聊)。Web 冒烟:取消、幂等(重复 request\_id 返回 duplicate:true)、写核对队列、审计均经真实 HTTP 验证。
+当前离线回归 \textbf{121/121}(含取消/身份/结果契约/流式/维修业务/调度/限流/证据核验)+ 姊妹仓 miniagent \textbf{116/116};端到端覆盖接车$\to$追问$\to$手册引用$\to$记录实测$\to$结单$\to$案例回流、服务重启续聊与双用户双会话并发。Web 冒烟覆盖取消、幂等、写核对队列与审计。
 
-\section{专有模块(2026-12):会话并发基础设施 × 学习评测体系}
+\section{三大核心模块(2026-12):Harness × 会话并发 × 学习评测}
 
-两个专有模块把本仓从``单用户本地 Agent + 离线回归''推进为``多用户服务端系统 + 可持续学习评测闭环''。本节汇总设计总览与全部测试证据;机制深剖以 \texttt{README.md} 对应专章为准。
+三大模块分别回答``怎样跑得对、怎样稳定服务多用户、怎样持续提升''。全景 HTML 与三张 SVG 矢量知识图谱随仓收于 \texttt{docs/caragent\_overview.html} 和 \texttt{docs/diagrams/};本节保留打印版关键设计与证据,机制深剖以 README 为准。
+
+\subsection{Harness Core \& Modules(让 Agent 能跑且跑得对)}
+
+核心采用窄腰循环 + 消息列表 + 统一工具协议,19 个通用 Harness 模块与 5 个维修业务模块挂在边上。一个 Turn 依次经过入口护栏、取消/预算检查点、preflight 压缩、模型调用、六道工具裁决、结果治理、账本追加和终止;任何工具拒绝都结构化回填,让模型换路而不是由界面猜错误。
+
+{\small
+\begin{longtable}{|L{0.16\textwidth}|L{0.37\textwidth}|L{0.41\textwidth}|}
+\hline
+\rowcolor{headc}\textbf{层} & \textbf{单机模式} & \textbf{分布式生产模式}\\\hline\endhead
+表面 & CLI / Web(HTTP+SSE) / ACP & FastAPI ×2;X-User/X-Token;异步任务、检查点、事件游标、Steer/Cancel\\\hline
+运行时 & loop.py + 18 个边挂模块 & 同一 Agent 内核在 Celery prefork 子进程内运行,业务语义不变\\\hline
+维修业务 & repair / workorder / manuals / reportimport / deliverables & 完全相同;猜测不回流,证实原因+复测经确认才结单\\\hline
+状态与队列 & SQLite WAL + FIFO 有界队列 + Worker 线程池 & PostgreSQL 14 + Redis 6 + Celery 2×4 prefork + 独立派发器\\\hline
+接入 & 本机端口 / Docker & Nginx TLS 443;HTTP/1.1 长连接、禁缓冲、4096 连接槽/进程\\\hline
+\end{longtable}}
 
 \subsection{Session \& Concurrency Infrastructure(让 Agent 稳定运行)}
 
-\textbf{多用户 · 多会话 · 并发 · 调度 · 持久化} —— 五层能力,每层回答一个基础设施问题:
+\textbf{多用户 · 多会话 · 并发 · 调度 · 持久化}。单机以队列保证同会话串行、以乐观锁防 Lost Update、以 request\_id 与写核对队列处理重放和中断副作用;生产模式以数据库部分唯一索引保证同会话仅一个活跃任务,以单事务原子建会话/任务/入队事件,以 advisory lock 防重复领取,以最近成功检查点恢复。
+
+分布式提交经过鉴权、幂等、同会话冲突、用户限流四道入口闸;派发器只发任务 ID,失败从库重扫;Worker 每成功一轮提交检查点,事件按序号追加,SSE 支持 after 游标和 Last-Event-ID。Worker 子进程丢失后任务转 interrupted,不自动重放不确定副作用;人工核查后用新请求号续办。
+
+\textbf{容量实测}。腾讯云 4 vCPU/7.6 GiB;Nginx TLS $\to$ FastAPI ×2 $\to$ Redis/PostgreSQL $\to$ Celery 2×4。独立主机发起真实 HTTPS+SSE;LoadTestLLM 每次模拟 100ms 带抖动,每单两次模型调用和一次真实工具轮。每档三波,百分位为合并波次 nearest rank。
 
 {\small
-\begin{longtable}{|L{0.15\textwidth}|L{0.60\textwidth}|L{0.19\textwidth}|}
+\begin{longtable}{|c|r|L{0.17\textwidth}|L{0.17\textwidth}|L{0.17\textwidth}|r|r|}
 \hline
-\rowcolor{headc}\textbf{层} & \textbf{机制} & \textbf{代码}\\\hline\endhead
-多用户隔离 & 用户表(角色/令牌)+ 会话按归属校验(越权 403+审计)+ 每用户活跃 Run 上限(429) & identity.py, store.py\\\hline
-多会话隔离 & 四级对象(user/session/run/Agent 实例)严格分离,transcript/workdir/记忆各持一份 & store.py, session.py\\\hline
-并发调度 & 调度器 + FIFO 有界队列 + Worker 池;每会话同一时刻仅 1 个活跃 Root Run(409 per\_session);四层限流(全局 Worker/队列、用户、会话、LLM RPM) & concurrency.py\\\hline
-运行中控制 & 协作式取消(三检查点+流中取消)+ Steer 指导通道(不打断 turn)+ Deadline;queued/started/steered/rejected/finished 五事件入账本,断线可回放 & runstate.py, web.py\\\hline
-持久化 & SQLite 会话(version 乐观锁)/运行/事件/写核对;request\_id 幂等(重放零重复执行);JSONL transcript 按事件重放、原 ID 续聊 & store.py, session.py\\\hline
+\rowcolor{headc}\textbf{在线} & \textbf{完成} & \textbf{受理 p95/p99(s)} & \textbf{端到端 p95/p99(s)} & \textbf{排队 p95/p99(s)} & \textbf{单/s} & \textbf{错误}\\\hline\endhead
+100 & 300 & 0.401 / 0.425 & 3.192 / 3.374 & 2.509 / 2.633 & 29.98 & 0\%\\\hline
+200 & 600 & 0.785 / 0.824 & 5.953 / 6.152 & 4.934 / 5.164 & 31.97 & 0\%\\\hline
+500 & 1,500 & 2.567 / 2.698 & 14.343 / 15.113 & 11.690 / 12.159 & 32.89 & 0\%\\\hline
 \end{longtable}}
 
-结构性不变量:同会话写入串行由队列保证(无需抢锁);会话状态更新走乐观锁(StaleVersionError 防 Lost Update);写副作用 = 幂等 + 核对队列;并发名额只在真实终态释放。全部测试证据:
+执行 p95 三档约 0.275s;8 槽满载后吞吐约 33 单/s,排队线性增长。两组独立验收各覆盖 2,400 任务,逐单核对请求、会话、终态、执行次数、end、工具完成与检查点。500 人 P99 15.1s 是当前 8 槽容量边界,不是无限扩展承诺。
+
+\textbf{16 项故障/隔离/恢复断言全过}:同会话 8 请求号竞争 1 受理+7×409;匿名 401;普通用户不可见全局队列;同请求号 8 次原子重放同 run\_id;同号换内容 409;停派发器仍受理;跨账号 7 条路径均 404;排队/运行取消收敛;取消重放不复活;恢复派发与排队 Steer 正常;API/Worker 重启检查点一致;杀 prefork 子进程转 interrupted 且执行次数不增加;新请求号续办衔接已提交历史;事件游标与已完成 SSE 204 均通过。
+
+\textbf{迁移恢复}。从旧进程持有的已删除 SQLite 文件与 WAL 取得一致快照,单事务迁入 \textbf{86 会话/117 任务/317 事件};86 个历史工作目录逐文件核对,旧账号逐个回读 86 个检查点均恢复成功。容量账号已撤销。
 
 {\small
 \begin{longtable}{|L{0.24\textwidth}|L{0.70\textwidth}|}
 \hline
-\rowcolor{headc}\textbf{验证} & \textbf{结果}\\\hline\endhead
-回归测试 & 本仓 \textbf{121/121} + 姊妹仓 miniagent \textbf{116/116} 全绿(含调度/限流/steer/乐观锁/幂等原子判定/核验器反例专项)\\\hline
-审计驱动修复 F1--F8 & 并发双提交竞态(时间戳准入)/取消态覆盖/归档会话拒续聊/限流器加锁/SQLite WAL/重启轮次连续/幂等原子判定/事件 TTL——每项配独立回归\\\hline
-云端 100 用户压测 & done 68 / cancelled 7 / queue\_full 25;成功吞吐 \textbf{5.75 task/s} @ 8 workers;提交 p95 1.39s;排队 p95 9.32s;端到端 p95 11.53s(loadtest/evidence\_20261209/)\\\hline
-压测语义核验 & 幂等重放 12/12 同 run 零重复;取消 7/7 收敛;steer 26 投递 23 确认(差 3=已取消);\textbf{114 请求逐项对账}\\\hline
-本地 100 用户复测 & 90 主任务成功 / 10 取消 / 20 二发成功;120 请求全部对账\\\hline
-同会话并发实测 & 四请求并发:1 受理 + 3×409;五轮连续受理覆盖运行中取消/排队中取消/原 request\_id 重放/新 request\_id 续办,执行区间零重叠\\\hline
-核验器反例加固 & 预定幂等重放缺失即判败 / run.finished 载荷终态与运行表不一致即判败 / 客户端与服务端拒绝原因不一致即判败,各配反例测试\\\hline
+\rowcolor{headc}\textbf{单机与质量证据} & \textbf{结果}\\\hline\endhead
+回归测试 & 本仓 \textbf{121/121} + miniagent \textbf{116/116};调度/限流/steer/乐观锁/幂等/证据核验均覆盖\\\hline
+F1--F8 & 双提交竞态/取消态覆盖/归档续聊/限流器加锁/WAL/轮次连续/幂等原子判定/事件 TTL,每项独立回归\\\hline
+云端 SQLite 100 用户 & 成功吞吐 5.75 task/s;提交 p95 1.39s;排队 p95 9.32s;端到端 p95 11.53s;114 请求全对账\\\hline
+本地 100 用户复测 & 90 主任务成功/10 取消/20 二发成功;120 请求全对账\\\hline
+同会话实测 & 四请求 1 受理+3×409;五轮完成/取消交替,执行区间零重叠\\\hline
+核验器反例 & 预定重放缺失/事件终态冲突/双端拒绝原因不同均判败,各配反例测试\\\hline
 \end{longtable}}
 
-边界:store/concurrency 面向单进程多线程,多实例分布式锁(Redis/fencing token)与跨机队列为阶段 4 演化。
+边界:容量试验使用确定性模拟模型,衡量会话服务而非真实供应商延迟;零错误为有限样本观察值。外部工具副作用无 exactly-once 保证。单机压测主体无同会话重复执行,串行证据来自专门探针、8 请求号竞争与五轮实测。
 
 \subsection{Learning \& Evaluation System(让 Agent 越来越好)}
+\small
 
 \textbf{数据采集 → 质量评估 → 奖励设计 → 多算法训练 → 留出评测 → 配对统计} 的完整闭环,全部数字可仓内脚本一键复验(实验全记录见 rl\_workflows.pdf):
 
@@ -506,20 +531,22 @@ telemetry.py & 主代理/子代理/压缩摘要消耗入同一任务 token 预�
 训练配置:Qwen2.5-7B-Instruct NF4 量化、冻结主干,仅训练三个结构化动作输出的秩 8 适配器(RTX 3090)。初轮四算法 × 3 种子 = 12 次;复核轮 9 种方法 × 5 种子 = \textbf{45 次训练}(每次 99,558 次样本暴露 / 778 次优化器更新)。五种子留出集成绩(\%,均值 ± 种子间标准差):
 
 {\small
-\begin{longtable}{|L{0.24\textwidth}|L{0.20\textwidth}|L{0.20\textwidth}|L{0.28\textwidth}|}
+\begin{longtable}{|L{0.21\textwidth}|L{0.19\textwidth}|L{0.17\textwidth}|L{0.19\textwidth}|L{0.18\textwidth}|}
 \hline
-\rowcolor{headc}\textbf{方法} & \textbf{六步全对} & \textbf{严重错误率↓} & \textbf{可结单全对(30 单)}\\\hline\endhead
-Base(冻结) & 6.82 ± 0.00 & 67.87 & 0.00\\\hline
-DPO & 55.94 ± 4.13 & 13.37 & 44.00\\\hline
-IPO & 45.21 ± 1.95 & 16.80 & 18.67\\\hline
-PPO & 65.38 ± 16.26 & 3.68 & 51.33\\\hline
-GRPO & 44.23 ± 7.87 & 6.65 & 65.33\\\hline
-GAPO-HDI-v1 & 48.73 ± 10.82 & 5.34 & 60.67\\\hline
-GAPO-risk & 49.19 ± 12.03 & 3.81 & 65.33\\\hline
-LOO-clip & 72.78 ± 9.59 & 1.25 & 65.33\\\hline
-DPO-NLL & 95.21 ± 0.52 & 2.64 & 100.00\\\hline
-SFT(监督对照) & \textbf{97.75 ± 0.24} & 1.48 & \textbf{100.00}\\\hline
+\rowcolor{headc}\textbf{方法} & \textbf{六步全对} & \textbf{严重错误率↓} & \textbf{需复测(188 单)} & \textbf{可结单(30 单)}\\\hline\endhead
+Base(冻结) & 6.82 ± 0.00 & 67.87 & 0.00 & 0.00\\\hline
+DPO & 55.94 ± 4.13 & 13.37 & 0.00 & 44.00\\\hline
+IPO & 45.21 ± 1.95 & 16.80 & 0.00 & 18.67\\\hline
+PPO & 65.38 ± 16.26 & 3.68 & 0.00 & 51.33\\\hline
+GRPO & 44.23 ± 7.87 & 6.65 & 0.00 & 65.33\\\hline
+GAPO-HDI-v1 & 48.73 ± 10.82 & 5.34 & 0.00 & 60.67\\\hline
+GAPO-risk & 49.19 ± 12.03 & 3.81 & 0.00 & 65.33\\\hline
+LOO-clip & 72.78 ± 9.59 & 1.25 & 0.00 & 65.33\\\hline
+DPO-NLL & 95.21 ± 0.52 & 2.64 & 51.60 & 100.00\\\hline
+SFT(监督对照) & \textbf{97.75 ± 0.24} & 1.48 & \textbf{69.57} & \textbf{100.00}\\\hline
 \end{longtable}}
+
+结论:SFT 在分布内结构化决策上最高;DPO-NLL 比 DPO 高 \textbf{39.27 个百分点},表明正确动作 NLL 是关键干预;需复测子集只有含 NLL 项的方法取得非零整单成绩。DPO 相对 GAPO-HDI-v1 的六步全对差为 +7.21pp(95\% 配对区间 $[-2.75,+17.06]$),严重错误率差为 +8.02pp(区间 $[+4.33,+12.70]$)。
 
 核验口径:按工单编号独立重算开发 + 测试集共 \textbf{840,700 条}六步预测;原三种子的四项整单指标复现差为零;方法间差值按种子 × 工单组合组配对重采样 4,000 次给 95\% 区间(探索性比较,未作多重比较校正)。
 
@@ -529,6 +556,6 @@ SFT(监督对照) & \textbf{97.75 ± 0.24} & 1.48 & \textbf{100.00}\\\hline
 
 \vspace{6pt}
 {\footnotesize\color{dimc}\rule{\textwidth}{0.4pt}\\
-本报告由 report/ 六个子页面整理(XeLaTeX 重排)。HTML 版:report/ 子页面(亮/深双主题);工程问答独立 PDF:caragent\_interview.pdf。}
+本报告由 XeLaTeX 构建;全景 HTML:docs/caragent\_overview.html;三张 SVG:docs/diagrams/;RL 实验报告:report/rl\_workflows.pdf。作者:Aitachi。}
 
 \end{document}

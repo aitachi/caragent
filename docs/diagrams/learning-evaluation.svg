@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1240 780" font-family="'Segoe UI','Microsoft YaHei',sans-serif"><title>CarAgent 学习评测闭环知识图谱</title>
+<defs>
+<marker id="ch" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a6672"/></marker>
+<marker id="chA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0b62a2"/></marker>
+<marker id="chG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1b7f4b"/></marker>
+</defs>
+<style>
+.n3{stroke-width:1.8;rx:10}
+.nl3{font-size:12.5px;font-weight:800;fill:#0b3d63;text-anchor:middle}
+.nd3{font-size:10px;fill:#42525f;text-anchor:middle}
+.e3{stroke:#7d8b98;stroke-width:1.6;fill:none}
+.e3d{stroke:#1b7f4b;stroke-width:1.5;fill:none;stroke-dasharray:6 4}
+.lb3{font-size:10.5px;fill:#42607a;text-anchor:middle;font-weight:600}
+.hub{font-size:15px;font-weight:800;fill:#0b3d63;text-anchor:middle}
+.hubd{font-size:10.5px;fill:#33475c;text-anchor:middle}
+</style>
+<!-- hub -->
+<circle cx="620" cy="390" r="86" fill="#eaf3fa" stroke="#0b62a2" stroke-width="2.4"/>
+<text class="hub" x="620" y="372">持续迭代</text>
+<text class="hubd" x="620" y="392">新手册/新叙述 → 重生成</text>
+<text class="hubd" x="620" y="408">新算法 → 注册即入同一口径</text>
+<text class="hubd" x="620" y="424">复验命令链一键全量</text>
+<!-- N1 流程定义 -->
+<g><rect class="n3" x="60" y="120" width="230" height="96" fill="#fffde7" stroke="#c49000"/><text class="nl3" x="175" y="146">① 流程定义</text><text class="nd3" x="175" y="166">六步决策：接车→查适配手册→补证</text><text class="nd3" x="175" y="181">→人工复核→结单→交付，每步三选一</text><text class="nd3" x="175" y="196">资格不足→待办清单；安全项必复核</text></g>
+<!-- N2 数据采集 -->
+<g><rect class="n3" x="400" y="60" width="250" height="96" fill="#e1f5fe" stroke="#0277bd"/><text class="nl3" x="525" y="86">② 数据采集</text><text class="nd3" x="525" y="106">50,000 单 × 4 轨迹 = 200,000 条</text><text class="nd3" x="525" y="121">3 手册 × 6 章节 × 16 叙述 × 字段组合</text><text class="nd3" x="525" y="136">划分 33,186 / 8,262 / 8,552（组合组互斥）</text></g>
+<!-- N3 质量审计 -->
+<g><rect class="n3" x="780" y="120" width="250" height="96" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl3" x="905" y="146">③ 质量审计</text><text class="nd3" x="905" y="166">SHA-256 全量锚定 · 组合族 144/36/36</text><text class="nd3" x="905" y="181">教师 828 批次回执全覆盖</text><text class="nd3" x="905" y="196">Qwen-plus 六步全对仅 455 单（0.91%）</text></g>
+<!-- N4 奖励设计 -->
+<g><rect class="n3" x="920" y="330" width="250" height="96" fill="#fce4ec" stroke="#ad1457"/><text class="nl3" x="1045" y="356">④ 奖励设计</text><text class="nd3" x="1045" y="376">逐步 1 分 · 满分 6 · 归一化</text><text class="nd3" x="1045" y="391">严重错误（错引/绕复核/违规结单/提前交付）≤2/6</text><text class="nd3" x="1045" y="406">6 案例×729 穷举 · 72,900 答 CPU↔GPU 一致</text></g>
+<!-- N5 训练 -->
+<g><rect class="n3" x="760" y="560" width="260" height="100" fill="#fff3e0" stroke="#ef6c00" stroke-width="2.2"/><text class="nl3" x="890" y="586">⑤ 训练（wen02 · RTX 3090）</text><text class="nd3" x="890" y="606">7B NF4 冻结主干 + 秩 8 动作适配器</text><text class="nd3" x="890" y="621">初轮 4 算法×3 种子 + 复核 9 方法×5 种子</text><text class="nd3" x="890" y="636">每次 99,558 曝光 / 778 更新 · 在线每单采 8 轨迹</text></g>
+<!-- N6 留出评测 -->
+<g><rect class="n3" x="420" y="600" width="240" height="100" fill="#f3e5f5" stroke="#7b1fa2"/><text class="nl3" x="540" y="626">⑥ 留出评测</text><text class="nd3" x="540" y="646">测试集 8,552 单（组合组互斥）</text><text class="nd3" x="540" y="661">六步全对 / 平均奖励 / 严重错误率</text><text class="nd3" x="540" y="676">需复测 188 单 · 可结单 30 单分列</text></g>
+<!-- N7 配对统计 -->
+<g><rect class="n3" x="100" y="480" width="240" height="100" fill="#ede7f6" stroke="#5e35b1"/><text class="nl3" x="220" y="506">⑦ 配对统计</text><text class="nd3" x="220" y="526">按工单号重算 840,700 条预测</text><text class="nd3" x="220" y="541">种子×工单组合组配对重采样 4,000 次</text><text class="nd3" x="220" y="556">95% 区间 · 原三种子复现差为零</text></g>
+<!-- outer loop edges -->
+<path class="e3" d="M290,150 C340,120 350,108 400,108" marker-end="url(#ch)"/>
+<path class="e3" d="M650,108 C710,108 730,130 780,150" marker-end="url(#ch)"/>
+<path class="e3" d="M905,216 C905,260 1000,290 1035,330" marker-end="url(#ch)"/><text class="lb3" x="995" y="262">合格数据+规则</text>
+<path class="e3" d="M1045,426 C1045,480 1010,530 990,560" marker-end="url(#ch)"/><text class="lb3" x="1075" y="500">奖励=环境</text>
+<path class="e3" d="M760,610 C700,610 670,630 660,640" marker-end="url(#ch)"/>
+<path class="e3" d="M420,650 C340,650 290,600 240,580" marker-end="url(#ch)"/>
+<path class="e3" d="M180,480 C150,420 140,300 160,216" marker-end="url(#ch)"/><text class="lb3" x="128" y="350">反哺定义</text>
+<!-- hub edges -->
+<path class="e3d" d="M175,216 C220,290 420,360 534,378" marker-end="url(#chG)"/><text class="lb3" x="300" y="330">迭代放大</text>
+<path class="e3d" d="M890,560 C860,500 760,430 706,404" marker-end="url(#chG)"/><text class="lb3" x="810" y="500">新方法注入</text>
+<path class="e3d" d="M525,156 C540,230 560,300 590,320" marker-end="url(#chG)"/><text class="lb3" x="500" y="250">新数据回流</text>
+</svg>

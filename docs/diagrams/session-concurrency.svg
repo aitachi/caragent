@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1240 830" font-family="'Segoe UI','Microsoft YaHei',sans-serif"><title>CarAgent 多用户会话与高并发全链路图</title>
+<defs>
+<marker id="bh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a6672"/></marker>
+<marker id="bhR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/></marker>
+<marker id="bhG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1b7f4b"/></marker>
+</defs>
+<style>
+.n2{stroke-width:1.7;rx:9}
+.nl2{font-size:11.5px;font-weight:700;fill:#16324a;text-anchor:middle}
+.nd2{font-size:9.6px;fill:#42525f;text-anchor:middle}
+.e2{stroke:#7d8b98;stroke-width:1.5;fill:none}
+.e2r{stroke:#c0392b;stroke-width:1.4;fill:none;stroke-dasharray:5 4}
+.e2g{stroke:#1b7f4b;stroke-width:1.5;fill:none}
+.lb2{font-size:10px;fill:#42607a;text-anchor:middle}
+.cl{font-size:11px;font-weight:700;fill:#5a6672}
+.chip{stroke-width:1.2;rx:7;fill:#fff}
+.ct{font-size:9.8px;fill:#33475c;text-anchor:middle}
+</style>
+<!-- capacity banner -->
+<rect x="640" y="52" width="580" height="56" fill="#f0f7ee" stroke="#1b7f4b" stroke-width="1.3" rx="10"/>
+<text class="cl" x="662" y="74">容量边界（分布式）</text>
+<text class="ct" x="662" y="92" text-anchor="start">每会话 1 活跃（唯一索引·结构性） · 每用户限流（Redis） · 队列容量 · 8 执行槽 · RPM 限流</text>
+<text class="ct" x="662" y="104" text-anchor="start">满载吞吐 ≈ 33 单/秒（模拟模型 100ms/次 × 2 调用/单）；积压峰值实测 438 单</text>
+
+<!-- data plane row y=200 -->
+<g><rect class="n2" x="30" y="168" width="170" height="64" fill="#e1f5fe" stroke="#0277bd"/><text class="nl2" x="115" y="192">压测客户端</text><text class="nd2" x="115" y="208">100–500 账号 · 独立会话 + SSE</text><text class="nd2" x="115" y="221">wen02 发起 · 屏障后统一提交</text></g>
+<g><rect class="n2" x="250" y="172" width="150" height="56" fill="#ede7f6" stroke="#5e35b1"/><text class="nl2" x="325" y="194">Nginx TLS 443</text><text class="nd2" x="325" y="210">Host 路由 · 4096 槽/进程</text><text class="nd2" x="325" y="222">禁缓冲 · 长连接</text></g>
+<g><rect class="n2" x="450" y="168" width="170" height="64" fill="#ede7f6" stroke="#5e35b1"/><text class="nl2" x="535" y="192">FastAPI ×2</text><text class="nd2" x="535" y="208">X-User/X-Token · 匿名 401</text><text class="nd2" x="535" y="221">/run 立即返回 run_id+session_id</text></g>
+<!-- gate cluster -->
+<rect x="680" y="150" width="230" height="112" fill="#fff8ef" stroke="#ef6c00" stroke-width="1.6" rx="10"/>
+<text class="cl" x="795" y="170">入口闸门 Admission</text>
+<g><rect class="chip" x="694" y="180" width="202" height="24" stroke="#ef6c00"/><text class="ct" x="795" y="196">幂等：同用户+请求号 → 原任务</text></g>
+<g><rect class="chip" x="694" y="208" width="202" height="24" stroke="#ef6c00"/><text class="ct" x="795" y="224">同请求号换内容 → 409</text></g>
+<g><rect class="chip" x="694" y="236" width="202" height="24" stroke="#ef6c00"/><text class="ct" x="795" y="252">同会话活跃唯一索引 → 409 per_session</text></g>
+<g><rect class="n2" x="970" y="168" width="220" height="64" fill="#fff3e0" stroke="#ef6c00" stroke-width="2.2"/><text class="nl2" x="1080" y="192">PostgreSQL 单事务</text><text class="nd2" x="1080" y="208">会话 + 任务 + 入队事件 原子写入</text><text class="nd2" x="1080" y="221">消息 / 检查点 / 可重放事件同库</text></g>
+
+<!-- execution row y=430 -->
+<g><rect class="n2" x="80" y="404" width="180" height="60" fill="#ede7f6" stroke="#5e35b1"/><text class="nl2" x="170" y="428">派发器（systemd）</text><text class="nd2" x="170" y="444">Redis 互斥 · 只发任务 ID</text><text class="nd2" x="170" y="456">失败后从数据库重扫</text></g>
+<g><rect class="n2" x="310" y="408" width="160" height="52" fill="#ede7f6" stroke="#5e35b1"/><text class="nl2" x="390" y="430">Celery 队列</text><text class="nd2" x="390" y="446">Redis broker · 持久化</text></g>
+<g><rect class="n2" x="520" y="400" width="200" height="68" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/><text class="nl2" x="620" y="424">Worker 2 实例 × 4 prefork</text><text class="nd2" x="620" y="440">领取前 advisory lock（PG 独立连接）</text><text class="nd2" x="620" y="453">重复投递遇锁/已完成 → 退出</text></g>
+<g><rect class="n2" x="770" y="404" width="180" height="60" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl2" x="860" y="426">Agent 执行</text><text class="nd2" x="860" y="442">同一 harness 内核 · 8 并发槽</text><text class="nd2" x="860" y="454">取消/steer/预算检查点</text></g>
+<g><rect class="n2" x="1000" y="400" width="210" height="68" fill="#fce4ec" stroke="#ad1457" stroke-width="2"/><text class="nl2" x="1105" y="424">检查点 + 事件落库</text><text class="nd2" x="1105" y="440">最近成功轮次的消息与轮次号</text><text class="nd2" x="1105" y="453">事件按序号游标可续读</text></g>
+
+<!-- control row y=620 -->
+<g><rect class="n2" x="150" y="600" width="160" height="52" fill="#e1f5fe" stroke="#0277bd"/><text class="nl2" x="230" y="622">Steer 指导通道</text><text class="nd2" x="230" y="638">不打断 turn · 排队期间追加亦可送达</text></g>
+<g><rect class="n2" x="380" y="600" width="150" height="52" fill="#e1f5fe" stroke="#0277bd"/><text class="nl2" x="455" y="622">Cancel 取消</text><text class="nd2" x="455" y="638">排队/运行两态 · 保留成功检查点</text></g>
+<g><rect class="n2" x="600" y="600" width="190" height="52" fill="#fce4ec" stroke="#ad1457"/><text class="nl2" x="695" y="622">事件游标 / SSE</text><text class="nd2" x="695" y="638">after=序号 续读 · 已读完返回 204</text></g>
+<g><rect class="n2" x="850" y="596" width="200" height="60" fill="#fdf0ee" stroke="#c0392b" stroke-width="1.7"/><text class="nl2" x="950" y="618">Worker 崩溃恢复</text><text class="nd2" x="950" y="634">prefork 子进程被杀 → interrupted</text><text class="nd2" x="950" y="647">新请求号续办衔接正确历史</text></g>
+<g></g>
+<g><rect class="n2" x="60" y="700" width="360" height="56" fill="#f0f7ee" stroke="#1b7f4b" stroke-width="1.4"/><text class="nl2" x="240" y="722">SSE 终态回流</text><text class="nd2" x="240" y="738">Last-Event-ID 断线续读 · 客户端读到 end 才算完成 · 容量测试在空会话上预建连接</text></g>
+<g><rect class="n2" x="470" y="700" width="420" height="56" fill="#f3e5f5" stroke="#7b1fa2" stroke-width="1.4"/><text class="nl2" x="680" y="722">迁移与历史恢复（SQLite → PG）</text><text class="nd2" x="680" y="738">冻结快照 + WAL 一致导出 · 86 会话/117 任务/317 事件 · 单事务导入 + 迁移标记 · 旧账号检查点逐个复读验证</text></g>
+
+<!-- edges data plane -->
+<path class="e2" d="M200,200 L250,200" marker-end="url(#bh)"/>
+<path class="e2" d="M400,200 L450,200" marker-end="url(#bh)"/>
+<path class="e2" d="M620,200 L680,200" marker-end="url(#bh)"/><text class="lb2" x="650" y="192">鉴权</text>
+<path class="e2" d="M910,200 L970,200" marker-end="url(#bh)"/><text class="lb2" x="940" y="192">通过</text>
+<path class="e2" d="M1080,232 L1080,290 L170,290 L170,404" marker-end="url(#bh)"/><text class="lb2" x="600" y="283">入队事件触发派发</text>
+<path class="e2" d="M260,434 L310,434" marker-end="url(#bh)"/>
+<path class="e2" d="M470,434 L520,434" marker-end="url(#bh)"/>
+<path class="e2" d="M720,434 L770,434" marker-end="url(#bh)"/><text class="lb2" x="745" y="426">领取</text>
+<path class="e2" d="M950,434 L1000,434" marker-end="url(#bh)"/>
+<path class="e2" d="M1105,400 L1105,300 L1080,262" marker-end="url(#bh)" /><text class="lb2" x="1116" y="330">写回 PG</text>
+<!-- control edges -->
+<path class="e2g" d="M230,600 L230,520 L580,468" marker-end="url(#bhG)"/><text class="lb2" x="300" y="540">下一检查点注入</text>
+<path class="e2g" d="M455,600 L455,500 L580,452" marker-end="url(#bhG)"/><text class="lb2" x="500" y="540">协作式</text>
+<path class="e2" d="M695,600 L695,468" marker-end="url(#bh)"/><text class="lb2" x="712" y="540">游标读事件</text>
+<path class="e2r" d="M950,596 L950,500 L920,464" marker-end="url(#bhR)"/><text class="lb2" x="955" y="560">子进程丢失</text>
+<path class="e2r" d="M850,626 L770,456" marker-end="url(#bhR)"/><text class="lb2" x="822" y="560">interrupted → 新请求号续办</text>
+<path class="e2g" d="M1105,468 L1105,690 L420,730" marker-end="url(#bhG)" style="stroke-dasharray:5 4"/><text class="lb2" x="770" y="690">SSE end / Last-Event-ID</text>
+<path class="e2" d="M970,200 L200,168" marker-end="url(#bh)" style="stroke-dasharray:5 4"/>
+</svg>

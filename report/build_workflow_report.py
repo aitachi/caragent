@@ -235,7 +235,7 @@ def main():
         topMargin=42,
         bottomMargin=45,
         title="CarAgent 完整工单决策实验",
-        author="aitachi",
+        author="Aitachi",
     )
 
     def footer(c, d):

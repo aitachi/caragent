@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CarAgent 全景报告 · Harness 结构 × 会话并发 × 学习评测</title>
+<style>
+:root{
+  --ink:#16324a; --dim:#5a6672; --acc:#0b62a2; --acc2:#187071; --ok:#1b7f4b;
+  --warn:#b25e09; --bad:#c0392b; --line:#d8e2ec; --bg:#f4f8fb; --card:#ffffff;
+  --s:#e1f5fe; --sB:#0277bd; --c:#fff3e0; --cB:#ef6c00; --g:#e8f5e9; --gB:#2e7d32;
+  --st:#fce4ec; --stB:#ad1457; --b:#fffde7; --bB:#c49000; --m:#f3e5f5; --mB:#7b1fa2;
+  --p:#ede7f6; --pB:#5e35b1;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.65;font-size:15px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 20px 80px}
+header.hero{background:linear-gradient(135deg,#0b3d63 0%,#0b62a2 55%,#187071 100%);color:#fff;padding:44px 20px 38px;margin-bottom:26px}
+.hero-in{max-width:1240px;margin:0 auto}
+.hero h1{font-size:30px;letter-spacing:.5px;margin-bottom:8px}
+.hero p.sub{color:#cfe6f5;font-size:15px;max-width:960px}
+.hero .meta{margin-top:14px;font-size:13px;color:#a8d0e8}
+.hero .meta b{color:#fff}
+nav.toc{position:sticky;top:0;z-index:50;background:#0b3d63ee;backdrop-filter:blur(6px);padding:10px 20px;margin:-26px 0 30px}
+nav.toc .in{max-width:1240px;margin:0 auto;display:flex;gap:8px;flex-wrap:wrap}
+nav.toc a{color:#dceefb;text-decoration:none;font-size:13.5px;padding:5px 13px;border-radius:14px;border:1px solid #ffffff2e;transition:.15s}
+nav.toc a:hover{background:#ffffff22;color:#fff}
+h2.sec{font-size:24px;margin:52px 0 6px;padding-left:14px;border-left:6px solid var(--acc);line-height:1.3}
+h2.sec .en{font-size:14px;color:var(--dim);font-weight:400;margin-left:10px}
+h3.sub{font-size:18.5px;margin:34px 0 10px;color:var(--acc)}
+h4.ss{font-size:15.5px;margin:22px 0 8px;color:var(--ink)}
+p.lead{color:#33475c;margin:8px 0 14px;max-width:1100px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:16px 0;box-shadow:0 1px 4px #0b3d6310}
+.grid{display:grid;gap:14px}
+.g6{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;text-align:center}
+.kpi .v{font-size:25px;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}
+.kpi .v.ok{color:var(--ok)} .kpi .v.warn{color:var(--warn)}
+.kpi .l{font-size:12.5px;color:var(--dim);margin-top:3px}
+table.tbl{width:100%;border-collapse:collapse;background:#fff;font-size:13.5px;margin:10px 0 6px}
+table.tbl th{background:#e3ebf3;color:#16324a;padding:8px 10px;text-align:left;font-weight:600;border:1px solid var(--line);white-space:nowrap}
+table.tbl td{padding:7px 10px;border:1px solid var(--line);vertical-align:top}
+table.tbl tr:nth-child(even) td{background:#f7fafd}
+table.tbl td.num,table.tbl th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.tbl td.c,table.tbl th.c{text-align:center}
+.tag{display:inline-block;font-size:11.5px;padding:1px 9px;border-radius:10px;font-weight:600;white-space:nowrap}
+.t-ok{background:#e2f3ea;color:var(--ok)} .t-warn{background:#fbeeDC;color:var(--warn)}
+.t-bad{background:#fbe6e4;color:var(--bad)} .t-acc{background:#e0effb;color:var(--acc)}
+.t-dim{background:#e9eef3;color:var(--dim)}
+.fig{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin:16px 0;overflow-x:auto}
+.fig .cap{font-size:13px;color:var(--dim);margin:4px 4px 10px}
+.fig svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.note{background:#f0f7ee;border:1px solid #cfe6cf;border-left:5px solid var(--ok);border-radius:8px;padding:12px 16px;margin:14px 0;font-size:13.5px;color:#274a33}
+.warnbox{background:#fdf6ec;border:1px solid #f0dcbc;border-left:5px solid var(--warn);border-radius:8px;padding:12px 16px;margin:14px 0;font-size:13.5px;color:#5c430f}
+.badbox{background:#fdf0ee;border:1px solid #f2cdc8;border-left:5px solid var(--bad);border-radius:8px;padding:12px 16px;margin:14px 0;font-size:13.5px;color:#6b2c24}
+code{background:#eef3f8;border:1px solid #dbe6ef;border-radius:4px;padding:1px 6px;font-family:Consolas,"Courier New",monospace;font-size:12.8px;color:#0b4a7a}
+pre.cmd{background:#10283c;color:#cfe8ff;border-radius:10px;padding:14px 18px;font-family:Consolas,monospace;font-size:13px;line-height:1.7;overflow-x:auto;margin:10px 0}
+pre.cmd .c{color:#6fa3c8}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--dim);margin:6px 2px 2px}
+.legend i{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:5px;vertical-align:-2px;border:1.5px solid}
+ul.tight{margin:6px 0 10px 22px} ul.tight li{margin:4px 0}
+ol.tight{margin:6px 0 10px 24px} ol.tight li{margin:5px 0}
+.mod-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-top:6px}
+.mod-head .no{font-size:34px;font-weight:800;color:#0b3d6340}
+.slogan{font-size:14px;color:var(--acc2);font-weight:600}
+a.inline{color:var(--acc);text-decoration:none;border-bottom:1px dashed} a.inline:hover{color:var(--acc2)}
+.footer{margin-top:60px;padding-top:18px;border-top:1px solid var(--line);font-size:12.5px;color:var(--dim)}
+@media print{nav.toc{display:none} .card,.fig{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-in">
+    <h1>CarAgent 全景报告：Harness 结构 × 会话并发 × 学习评测</h1>
+    <p class="sub">汽车维修问答 Agent 的完整工程实录 —— 24 模块窄腰 Harness、从 SQLite 单机到 FastAPI / Redis / Celery / PostgreSQL 的分布式会话服务（100 / 200 / 500 人在线实测零错误），以及 5 万工单 × 57 次训练的强化学习持续优化对比实验。三大专有模块、三张知识图谱、全部证据可仓内脚本复验。</p>
+    <div class="meta"><b>仓库</b> github.com/aitachi/caragent（姊妹仓 miniagent）· <b>数据截止</b> 2026-12-09 · <b>唯一作者</b> Aitachi · <b>回归</b> 121 + 116 全绿</div>
+  </div>
+</header>
+
+<nav class="toc"><div class="in">
+  <a href="#ov">总览</a>
+  <a href="#m1">模块一 · Harness 结构</a>
+  <a href="#m2">模块二 · 会话并发</a>
+  <a href="#m3">模块三 · 学习评测</a>
+  <a href="#cmp">四 way 对照</a>
+  <a href="#evd">证据索引</a>
+</div></nav>
+
+<div class="wrap">
+
+<!-- ================================================= 总览 ================================================= -->
+<h2 class="sec" id="ov">项目总览<span class="en">Overview</span></h2>
+<p class="lead">CarAgent 把一个只会生成 token 的模型（默认 <code>qwen3.7-max</code>，30 万上下文）约束成「查工单、检索适配手册、记录实测值、必要时转人工复核」的维修诊疗流程。整个系统由三个正交模块支撑：<b>Harness 结构</b>让它能跑且跑得稳，<b>会话并发基础设施</b>让 100–500 个用户同时用而不乱，<b>学习评测体系</b>让它随着数据与训练越变越好。三者全部有现场实测证据，数字可用仓内脚本一键复验。</p>
+
+<div class="grid g6">
+  <div class="kpi"><div class="v">24</div><div class="l">Harness + 维修业务模块（约 4,330 行）</div></div>
+  <div class="kpi"><div class="v ok">121 + 116</div><div class="l">两仓回归测试全绿</div></div>
+  <div class="kpi"><div class="v ok">0%</div><div class="l">分布式 500 人在线 · 1,500 任务错误率</div></div>
+  <div class="kpi"><div class="v">32.89</div><div class="l">单/秒吞吐 @ 500 人（8 执行槽）</div></div>
+  <div class="kpi"><div class="v">50,000</div><div class="l">合成工单 · 200,000 条六步轨迹</div></div>
+  <div class="kpi"><div class="v">57</div><div class="l">7B 训练次数（4 算法×3 种子 + 9 方法×5 种子）</div></div>
+  <div class="kpi"><div class="v">97.75%</div><div class="l">最优方法六步全对（SFT，冻结基线 6.82%）</div></div>
+  <div class="kpi"><div class="v">840,700</div><div class="l">留出集预测逐条重算核验</div></div>
+  <div class="kpi"><div class="v">2,400×2</div><div class="l">分布式容量任务两组独立对账</div></div>
+  <div class="kpi"><div class="v">16</div><div class="l">故障注入 / 隔离 / 恢复断言全过</div></div>
+  <div class="kpi"><div class="v">86 / 117 / 317</div><div class="l">SQLite→PG 迁移会话/任务/事件</div></div>
+  <div class="kpi"><div class="v">1 + 3×409</div><div class="l">同会话四请求并发实测</div></div>
+</div>
+
+<div class="card">
+<h4 class="ss" style="margin-top:0">三大专有模块导读</h4>
+<table class="tbl">
+<tr><th style="width:210px">模块</th><th>一句话定位</th><th style="width:330px">核心测试证据</th><th style="width:150px">知识图谱</th></tr>
+<tr><td><b>① Session &amp; Concurrency Infrastructure</b><br><span class="slogan">让 Agent 稳定运行</span></td>
+<td>多用户 · 多会话 · 并发 · 调度 · 持久化 —— 从单进程 SQLite 调度器演进到 FastAPI + PostgreSQL + Redis + Celery 的分布式会话服务，幂等、串行、检查点、故障恢复全部有不变量保证。</td>
+<td>100/200/500 人 × 3 波次容量实测零错误；16 项故障注入断言；SQLite 单机 100 用户压测 114 请求逐项对账；同会话 1+3×409 实测。</td><td><a class="inline" href="#fig2">图谱 2</a></td></tr>
+<tr><td><b>② Harness 结构模块体系</b><br><span class="slogan">让 Agent 能跑且跑得对</span></td>
+<td>窄腰核心 + 边挂模块：取消/预算/压缩/裁决链/账本/持久化挂在循环边上；维修业务层把角色约束做成可离线回归的数据模块。</td>
+<td>121 项模块回归（FakeLLM/Mock）；工具裁决链六道闸门；上下文压缩三不变量；五组现场编程压测 39–73 tests 全过。</td><td><a class="inline" href="#fig1">图谱 1</a></td></tr>
+<tr><td><b>③ Learning &amp; Evaluation System</b><br><span class="slogan">让 Agent 越来越好</span></td>
+<td>数据采集 → 质量评估 → 奖励设计 → 多算法训练 → 留出评测 → 配对统计的完整闭环，衡量并持续提升「办完一张工单」的六步决策能力。</td>
+<td>5 万单数据审计（SHA-256 锚定）；72,900 种回答 CPU↔GPU 评分一致；57 次训练；840,700 条预测重算；配对重采样 95% 区间。</td><td><a class="inline" href="#fig3">图谱 3</a></td></tr>
+</table>
+</div>
+
+<!-- ================================================= 模块一 ================================================= -->
+<h2 class="sec" id="m1"><span class="no">①</span> Harness 结构与模块体系<span class="en">Harness Core &amp; Modules</span></h2>
+<div class="mod-head"><span class="slogan">窄腰核心 · 边挂模块 · 领域层约束 —— 每份复杂性对应一个真实痛点</span></div>
+
+<h3 class="sub">1.1 设计宪法</h3>
+<div class="card">
+<table class="tbl">
+<tr><th class="c" style="width:46px">#</th><th style="width:210px">宪法</th><th>落地</th></tr>
+<tr><td class="c">一</td><td><b>Prompt Cache 神圣</b></td><td>同一 Agent 会话内 system 前缀冻结；压缩只替换中段并保留头尾 —— 前缀缓存命中率不被机制破坏。</td></tr>
+<tr><td class="c">二</td><td><b>窄腰核心</b></td><td>核心 = 一个循环 + 一个消息列表 + 一个工具调用协议；沙盒/记忆/技能/Hooks/取消/账本/存储全部挂在边上，可独立替换。</td></tr>
+<tr><td class="c">三</td><td><b>取消是请求，不是强杀</b></td><td>Python 线程不可安全强杀 —— 取消 = 令牌请求 + 三检查点生效（下一步前/工具启动前/流式中）；已启动操作记录结果后收尾。</td></tr>
+<tr><td class="c">四</td><td><b>猜测不回流</b></td><td>未经技师证实的候选原因留在工单；只有「证实原因 + 复测结果」经确认才结单进案例库。</td></tr>
+</table>
+</div>
+
+<h3 class="sub">1.2 系统知识图谱（矢量图）</h3>
+<div class="fig" id="fig1">
+<div class="cap"><b>图谱 1 · CarAgent 全景知识图谱</b> —— 节点为模块，连线为真实控制流/数据流，连线文字即关系语义。六层配色：表面层 / Harness 核心 / 治理与控制 / 持久化 / 维修业务 / 模型与生产。</div>
+<div class="legend">
+<span><i style="background:#e1f5fe;border-color:#0277bd"></i>表面层</span>
+<span><i style="background:#fff3e0;border-color:#ef6c00"></i>窄腰核心</span>
+<span><i style="background:#e8f5e9;border-color:#2e7d32"></i>治理 / 控制</span>
+<span><i style="background:#fce4ec;border-color:#ad1457"></i>持久化</span>
+<span><i style="background:#fffde7;border-color:#c49000"></i>维修业务</span>
+<span><i style="background:#f3e5f5;border-color:#7b1fa2"></i>模型层</span>
+<span><i style="background:#ede7f6;border-color:#5e35b1"></i>生产部署</span>
+<span style="color:#8a97a3">— 实线=同步调用&nbsp;&nbsp;– – 虚线=注入/替换/异步</span>
+</div>
+<svg viewBox="0 0 1240 975" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a6672"/></marker>
+<marker id="ahA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0b62a2"/></marker>
+</defs>
+<style>
+.bd{fill-opacity:.45;stroke-dasharray:6 5;rx:10}
+.n{stroke-width:1.6;rx:9}
+.nl{font-size:11.5px;font-weight:700;fill:#16324a;text-anchor:middle}
+.nd{font-size:10px;fill:#42525f;text-anchor:middle}
+.el{stroke:#7d8b98;stroke-width:1.4;fill:none}
+.ela{stroke:#0b62a2;stroke-width:1.7;fill:none}
+.ed{stroke:#9aa8b5;stroke-width:1.3;fill:none;stroke-dasharray:5 4}
+.lb{font-size:10px;fill:#42607a;text-anchor:middle;background:#fff}
+.band{fill:#f2f7fb;stroke:#d8e2ec;stroke-width:1;rx:12}
+.bl{font-size:12.5px;font-weight:700;fill:#5a6672}
+</style>
+<!-- bands -->
+<rect class="band" x="10" y="14" width="1220" height="102"/>
+<text class="bl" x="24" y="34">表面层 · Surface</text>
+<rect class="band" x="10" y="126" width="1220" height="452"/>
+<text class="bl" x="24" y="146">Harness 层 · 窄腰核心 + 边挂模块</text>
+<rect class="band" x="10" y="588" width="1220" height="118"/>
+<text class="bl" x="24" y="608">维修业务层 · CarAgent 特有（领域数据模块，可离线回归验收）</text>
+<rect class="band" x="10" y="716" width="1220" height="245"/>
+<text class="bl" x="24" y="736">模型层 / 生产部署层</text>
+
+<!-- Band A nodes -->
+<g><rect class="n" x="75" y="52" width="150" height="48" fill="#e1f5fe" stroke="#0277bd"/><text class="nl" x="150" y="72">cli.py</text><text class="nd" x="150" y="88">交互 / 一次性 / --role</text></g>
+<g><rect class="n" x="295" y="52" width="180" height="48" fill="#e1f5fe" stroke="#0277bd"/><text class="nl" x="385" y="72">web.py + web_ui.py</text><text class="nd" x="385" y="88">HTTP + SSE + 取消/续聊/幂等</text></g>
+<g><rect class="n" x="545" y="52" width="140" height="48" fill="#e1f5fe" stroke="#0277bd"/><text class="nl" x="615" y="72">acp.py</text><text class="nd" x="615" y="88">stdio JSON-RPC 宿主</text></g>
+<g><rect class="n" x="765" y="46" width="250" height="60" fill="#ede7f6" stroke="#5e35b1"/><text class="nl" x="890" y="68">production/api.py · FastAPI ×2</text><text class="nd" x="890" y="85">X-User/X-Token 鉴权 · 异步提交</text><text class="nd" x="890" y="98">/run /stream /checkpoint /steer /cancel</text></g>
+<g><rect class="n" x="1055" y="52" width="150" height="48" fill="#e1f5fe" stroke="#0277bd"/><text class="nl" x="1130" y="72">loadtest/ 客户端</text><text class="nd" x="1130" y="88">100–500 人双机/分布式加压</text></g>
+
+<!-- Band B: core -->
+<g><rect class="n" x="395" y="160" width="230" height="62" fill="#fff3e0" stroke="#ef6c00" stroke-width="2.4"/><text class="nl" x="510" y="183">loop.py · 窄腰核心</text><text class="nd" x="510" y="199">while 预算内 ask→act→append</text><text class="nd" x="510" y="213">取消 / 预算 / steer 三类检查点</text></g>
+<g><rect class="n" x="130" y="166" width="150" height="48" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl" x="205" y="186">context.py</text><text class="nd" x="205" y="202">preflight 85% 头尾保留压缩</text></g>
+<g><rect class="n" x="740" y="166" width="160" height="48" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl" x="820" y="186">tools.py</text><text class="nd" x="820" y="202">实例级 runtime + 11 工具</text></g>
+<g><rect class="n" x="1020" y="166" width="180" height="48" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl" x="1110" y="186">results.py</text><text class="nd" x="1110" y="202">结果契约：状态/错误码/可重试</text></g>
+<!-- governance row -->
+<g><rect class="n" x="130" y="280" width="150" height="48" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl" x="205" y="300">sandbox.py</text><text class="nd" x="205" y="316">hardline 14 类 + 三分级 + 围栏</text></g>
+<g><rect class="n" x="330" y="280" width="150" height="48" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl" x="405" y="300">identity.py</text><text class="nd" x="405" y="316">角色 ToolPolicy + 审计账本</text></g>
+<g><rect class="n" x="530" y="280" width="150" height="48" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl" x="605" y="300">hooks.py</text><text class="nd" x="605" y="316">5 事件 + 进程外 hook 30s 强杀</text></g>
+<g><rect class="n" x="730" y="280" width="170" height="48" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl" x="815" y="300">runstate.py</text><text class="nd" x="815" y="316">状态机 + CancelToken + Steer</text></g>
+<g><rect class="n" x="1020" y="280" width="180" height="48" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl" x="1110" y="300">telemetry.py</text><text class="nd" x="1110" y="316">任务预算账本（主/子/压缩同账）</text></g>
+<!-- row3 -->
+<g><rect class="n" x="130" y="394" width="150" height="48" fill="#fce4ec" stroke="#ad1457"/><text class="nl" x="205" y="414">store.py</text><text class="nd" x="205" y="430">SQLite 乐观锁/幂等/写核对</text></g>
+<g><rect class="n" x="330" y="394" width="150" height="48" fill="#fce4ec" stroke="#ad1457"/><text class="nl" x="405" y="414">session.py</text><text class="nd" x="405" y="430">JSONL 账本 + 压缩快照重放</text></g>
+<g><rect class="n" x="530" y="394" width="150" height="48" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl" x="605" y="414">memory.py</text><text class="nd" x="605" y="430">MEMORY.md 冻结快照 + 注入安检</text></g>
+<g><rect class="n" x="730" y="394" width="150" height="48" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl" x="805" y="414">skills.py / subagent.py</text><text class="nd" x="805" y="430">技能索引一行 · 隔离派生+回卷</text></g>
+<g><rect class="n" x="1020" y="394" width="180" height="48" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl" x="1110" y="414">concurrency.py</text><text class="nd" x="1110" y="430">调度器+队列+Worker 池+分层限流</text></g>
+<!-- row4: llm -->
+<g><rect class="n" x="430" y="500" width="160" height="48" fill="#f3e5f5" stroke="#7b1fa2"/><text class="nl" x="510" y="520">llm.py</text><text class="nd" x="510" y="536">退避重试≤5 · SSE 流中取消 · RPM</text></g>
+<g><rect class="n" x="660" y="500" width="180" height="48" fill="#f3e5f5" stroke="#7b1fa2"/><text class="nl" x="750" y="520">qwen3.7-max</text><text class="nd" x="750" y="536">OpenAI 兼容 · 30 万上下文</text></g>
+<g><rect class="n" x="900" y="500" width="180" height="48" fill="#f3e5f5" stroke="#7b1fa2"/><text class="nl" x="990" y="520">LoadTestLLM</text><text class="nd" x="990" y="536">确定性模拟 · 不触网不耗 token</text></g>
+
+<!-- Band C -->
+<g><rect class="n" x="80" y="626" width="170" height="56" fill="#fffde7" stroke="#c49000"/><text class="nl" x="165" y="648">repair.py</text><text class="nd" x="165" y="664">角色提示 + 8 维修工具</text><text class="nd" x="165" y="677">完备性/安全关键词判定</text></g>
+<g><rect class="n" x="300" y="626" width="170" height="56" fill="#fffde7" stroke="#c49000"/><text class="nl" x="385" y="648">workorder.py</text><text class="nd" x="385" y="664">车辆/工单状态机/复核队列</text><text class="nd" x="385" y="677">结单回流案例库</text></g>
+<g><rect class="n" x="520" y="626" width="170" height="56" fill="#fffde7" stroke="#c49000"/><text class="nl" x="605" y="648">manuals.py</text><text class="nd" x="605" y="664">车系/年款/动力适配筛选</text><text class="nd" x="605" y="677">引用带版本/章节/页码</text></g>
+<g><rect class="n" x="740" y="626" width="170" height="56" fill="#fffde7" stroke="#c49000"/><text class="nl" x="825" y="648">reportimport.py</text><text class="nd" x="825" y="664">诊断仪 CSV/JSON 导入</text><text class="nd" x="825" y="677">附件保留 + 故障码合并</text></g>
+<g><rect class="n" x="960" y="626" width="170" height="56" fill="#fffde7" stroke="#c49000"/><text class="nl" x="1045" y="648">deliverables.py</text><text class="nd" x="1045" y="664">技师版证据链</text><text class="nd" x="1045" y="677">车主版已发现/待确认</text></g>
+
+<!-- Band D/E -->
+<g><rect class="n" x="120" y="762" width="200" height="56" fill="#ede7f6" stroke="#5e35b1"/><text class="nl" x="220" y="784">PostgreSQL 14</text><text class="nd" x="220" y="800">会话归属/任务/消息/检查点</text><text class="nd" x="220" y="813">可重放事件 · 部分唯一索引</text></g>
+<g><rect class="n" x="380" y="762" width="170" height="56" fill="#ede7f6" stroke="#5e35b1"/><text class="nl" x="465" y="784">Redis 6.0（DB13）</text><text class="nd" x="465" y="800">每用户限流 · 终态缓存</text><text class="nd" x="465" y="813">派发互斥 · Celery broker</text></g>
+<g><rect class="n" x="610" y="762" width="180" height="56" fill="#ede7f6" stroke="#5e35b1"/><text class="nl" x="700" y="784">派发器（systemd）</text><text class="nd" x="700" y="800">只发任务 ID · 失败从库重扫</text><text class="nd" x="700" y="813">Redis 互斥防双跑</text></g>
+<g><rect class="n" x="850" y="762" width="200" height="56" fill="#ede7f6" stroke="#5e35b1"/><text class="nl" x="950" y="784">Celery Worker ×2 实例</text><text class="nd" x="950" y="800">各 4 prefork 槽 = 8 并发执行</text><text class="nd" x="950" y="813">advisory lock 领取 · 检查点恢复</text></g>
+<g><rect class="n" x="1090" y="762" width="120" height="56" fill="#ede7f6" stroke="#5e35b1"/><text class="nl" x="1150" y="784">Nginx TLS</text><text class="nd" x="1150" y="800">443 Host 路由</text><text class="nd" x="1150" y="813">4096 槽/进程</text></g>
+
+<!-- edges A->loop -->
+<path class="el" d="M150,100 L150,130 L440,160" marker-end="url(#ah)"/><text class="lb" x="250" y="128">任务提交</text>
+<path class="el" d="M385,100 L385,120 L470,160" marker-end="url(#ah)"/>
+<path class="el" d="M615,100 L615,130 L560,160" marker-end="url(#ah)"/>
+<path class="ed" d="M890,106 L890,700 L890,762" marker-end="url(#ah)"/><text class="lb" x="890" y="740">事务写入 / 入队事件</text>
+<path class="ed" d="M1130,100 L1130,120 L1160,120 L1160,520 L1080,524" marker-end="url(#ah)"/><text class="lb" x="1165" y="330">压测替换 LLM</text>
+<!-- loop edges -->
+<path class="ela" d="M280,190 L395,190" marker-end="url(#ahA)"/><text class="lb" x="337" y="182">每步 preflight</text>
+<path class="ela" d="M625,190 L740,190" marker-end="url(#ahA)"/><text class="lb" x="682" y="182">tool_calls</text>
+<path class="el" d="M820,214 L1040,280" marker-end="url(#ah)"/><text class="lb" x="955" y="240">结构化结果</text>
+<path class="el" d="M820,214 L680,280" marker-end="url(#ah)"/><text class="lb" x="775" y="252">启动前取消检查</text>
+<path class="el" d="M560,214 L660,280" marker-end="url(#ah)"/>
+<path class="el" d="M510,222 L510,500" marker-end="url(#ah)"/><text class="lb" x="510" y="470">messages + schema</text>
+<path class="el" d="M590,500 L660,516" marker-end="url(#ah)"/>
+<!-- tools -> governance chain -->
+<path class="el" d="M790,214 L760,280" marker-end="url(#ah)"/><text class="lb" x="748" y="248">裁决链</text>
+<path class="el" d="M280,304 L330,304" marker-end="url(#ah)"/><text class="lb" x="305" y="296">角色</text>
+<path class="el" d="M480,304 L530,304" marker-end="url(#ah)"/><text class="lb" x="505" y="296">hook</text>
+<!-- telemetry/concurrency -->
+<path class="el" d="M560,214 L1020,300" marker-end="url(#ah)" stroke-dasharray="0"/>
+<path class="ed" d="M385,100 L1110,394" marker-end="url(#ah)"/><text class="lb" x="1010" y="368">准入调度</text>
+<path class="el" d="M1110,442 L640,214" marker-end="url(#ah)"/><text class="lb" x="930" y="335">Worker 执行</text>
+<!-- loop -> session/store -->
+<path class="el" d="M470,222 L420,394" marker-end="url(#ah)"/><text class="lb" x="425" y="370">逐行追加</text>
+<path class="el" d="M330,442 L280,442" marker-end="url(#ah)"/><text class="lb" x="305" y="434">落库</text>
+<!-- loop -> memory/subagent dashed -->
+<path class="ed" d="M530,222 L590,394" marker-end="url(#ah)"/><text class="lb" x="572" y="372">save_lesson</text>
+<path class="ed" d="M570,208 L730,394" marker-end="url(#ah)"/><text class="lb" x="690" y="372">delegate_task</text>
+<!-- repair wiring -->
+<path class="ela" d="M205,214 L165,626" marker-end="url(#ahA)"/><text class="lb" x="163" y="590">@tool 注册 8 维修工具</text>
+<path class="el" d="M250,654 L300,654" marker-end="url(#ah)"/>
+<path class="el" d="M470,654 L520,654" marker-end="url(#ah)"/><text class="lb" x="495" y="646">适配检索</text>
+<path class="el" d="M690,654 L740,654" marker-end="url(#ah)"/><text class="lb" x="715" y="646">导入</text>
+<path class="el" d="M910,654 L960,654" marker-end="url(#ah)"/><text class="lb" x="935" y="646">结单→交付</text>
+<!-- llm <-> loadtestllm -->
+<path class="ed" d="M900,524 L590,524" marker-end="url(#ah)"/>
+<!-- production wiring -->
+<path class="el" d="M320,790 L380,790" marker-end="url(#ah)"/><text class="lb" x="350" y="782">broker</text>
+<path class="el" d="M550,790 L610,790" marker-end="url(#ah)"/>
+<path class="el" d="M790,790 L850,790" marker-end="url(#ah)"/><text class="lb" x="820" y="782">任务 ID</text>
+<path class="ed" d="M950,762 L950,560 L640,222" marker-end="url(#ah)"/><text class="lb" x="958" y="600">prefork 内运行 Agent 核心</text>
+<path class="ed" d="M1090,800 L1090,108 L1020,80" marker-end="url(#ah)"/><text class="lb" x="1135" y="120">TLS 反代 443</text>
+</svg>
+</div>
+
+<h3 class="sub">1.3 三层架构 × 生产栈对照</h3>
+<div class="card">
+<table class="tbl">
+<tr><th style="width:120px">层</th><th>单机模式（默认，SQLite）</th><th>分布式生产模式（production/）</th></tr>
+<tr><td><b>表面层</b></td><td>cli.py（--role repair）/ web.py+web_ui.py（HTTP+SSE+取消+续聊+幂等+用户审计）/ acp.py（stdio JSON-RPC）</td><td>FastAPI ×2 进程（X-User/X-Token 头鉴权；new_session/run/events/checkpoint/steer/cancel/stream 全异步接口）</td></tr>
+<tr><td><b>Harness 层</b></td><td>loop.py 窄腰核心 + 18 个边挂模块（压缩/工具/结果契约/取消/身份/账本/存储/Hooks/记忆/技能/子代理/会话/限流）</td><td>同一套 Agent 内核原样运行在 Celery prefork 子进程内 —— harness 不因部署形态改变</td></tr>
+<tr><td><b>维修业务层</b></td><td colspan="2">repair（角色+8 工具）· workorder（状态机+复核+案例回流）· manuals（年款适配引用）· reportimport · deliverables（双版交付）</td></tr>
+<tr><td><b>模型层</b></td><td>llm.py → qwen3.7-max（退避重试/SSE 流中取消/RPM 限流）；压测用 LoadTestLLM 确定性模拟</td><td>同左；容量试验 MINIAGENT_LOADTEST=1，每次模型调用模拟 100ms 带抖动</td></tr>
+<tr><td><b>状态与队列</b></td><td>store.py：SQLite（WAL）+ 进程内调度器（FIFO 有界队列 + Worker 线程池 + 分层限流）</td><td>PostgreSQL 14（会话/任务/消息/检查点/事件 + 部分唯一索引 + advisory lock）；Redis（限流/终态缓存/互斥/broker）；Celery Worker ×2 ×4 prefork + 独立派发器（systemd 四服务）</td></tr>
+<tr><td><b>接入</b></td><td>本机端口 / Docker</td><td>Nginx TLS 443 Host 路由 → 127.0.0.1:19121；HTTP/1.1 + 长连接 + 禁响应缓冲；4096 连接槽/进程</td></tr>
+</table>
+</div>
+
+<h3 class="sub">1.4 24 模块分级表</h3>
+<p class="lead">分级含义：<b>[L1]</b> 骨架/健壮 · <b>[L2]</b> 生产化（生产事故反推）· <b>[L3]</b> 演化（对照 kimi/Hermes 的下一级，按需取不强上）。每个模块 = 一个文件 = 一个最小设计。</p>
+<div class="card" style="overflow-x:auto">
+<table class="tbl">
+<tr><th class="c" style="width:34px">#</th><th style="width:150px">模块</th><th class="num" style="width:56px">行数</th><th>职责一句话</th><th class="c" style="width:64px">分级</th><th>防什么事故</th></tr>
+<tr><td class="c">1</td><td><code>loop.py</code></td><td class="num">381</td><td>主循环 + 取消/预算/steer 检查点 + 用量账本</td><td class="c"><span class="tag t-acc">L2</span></td><td>死循环烧钱、崩溃丢进度、不可取消</td></tr>
+<tr><td class="c">2</td><td><code>context.py</code></td><td class="num">165</td><td>每步 preflight 压缩（85% 阈值、头尾保留）</td><td class="c"><span class="tag t-acc">L2</span></td><td>token 溢出即死；粗暴截断打碎缓存</td></tr>
+<tr><td class="c">3</td><td><code>tools.py</code></td><td class="num">401</td><td>实例级 runtime + 11 通用工具 + 结构化执行</td><td class="c"><span class="tag t-acc">L2</span></td><td>会话串绑、schema 漂移、超长结果灌窗</td></tr>
+<tr><td class="c">4</td><td><code>results.py</code></td><td class="num">150</td><td>统一工具结果契约（str 子类全兼容）</td><td class="c"><span class="tag t-acc">L2</span></td><td>界面靠字符串前缀猜结果</td></tr>
+<tr><td class="c">5</td><td><code>runstate.py</code></td><td class="num">107</td><td>运行状态机 + CancelToken + Deadline + Steer 通道</td><td class="c"><span class="tag t-acc">L2</span></td><td>超时后后台失控；运行中无法接收指导</td></tr>
+<tr><td class="c">6</td><td><code>identity.py</code></td><td class="num">149</td><td>用户/角色 → ToolPolicy + 审计账本</td><td class="c"><span class="tag t-acc">L2</span></td><td>共享部署越权用写工具/读他人会话</td></tr>
+<tr><td class="c">7</td><td><code>telemetry.py</code></td><td class="num">118</td><td>任务级预算账本 + 耗时分解</td><td class="c"><span class="tag t-acc">L2</span></td><td>一单花多少/慢在哪说不清</td></tr>
+<tr><td class="c">8</td><td><code>store.py</code></td><td class="num">352</td><td>SQLite 会话(乐观锁)/运行/事件/写核对 + SessionManager</td><td class="c"><span class="tag t-acc">L2</span></td><td>重启丢会话；重复提交；并发写 Lost Update</td></tr>
+<tr><td class="c">9</td><td><code>sandbox.py</code></td><td class="num">120</td><td>注册表同源名单 + hardline + 权限 + 路径围栏</td><td class="c"><span class="tag t-warn">L3</span></td><td>未知工具、危险命令、路径越界</td></tr>
+<tr><td class="c">10</td><td><code>memory.py</code></td><td class="num">103</td><td>冻结快照 + 追加写 + 注入前逐行安检</td><td class="c"><span class="tag t-acc">L2</span></td><td>跨项目串记忆、毒记忆劫持</td></tr>
+<tr><td class="c">11</td><td><code>skills.py</code></td><td class="num">86</td><td>索引一行常驻，正文按需注入</td><td class="c"><span class="tag t-dim">L1</span></td><td>提示词膨胀撑爆前缀缓存</td></tr>
+<tr><td class="c">12</td><td><code>hooks.py</code></td><td class="num">166</td><td>实例级 5 事件 + 进程外 hook + stop 闩锁</td><td class="c"><span class="tag t-acc">L2</span></td><td>会话串 hook、hook 崩溃、stop 死锁</td></tr>
+<tr><td class="c">13</td><td><code>subagent.py</code></td><td class="num">134</td><td>delegate_task 隔离派生 + 并行只读调查</td><td class="c"><span class="tag t-dim">L1</span></td><td>探索污染主线；父子压缩分叉</td></tr>
+<tr><td class="c">14</td><td><code>session.py</code></td><td class="num">130</td><td>JSONL 消息/压缩快照重放 + TTL</td><td class="c"><span class="tag t-acc">L2</span></td><td>压缩后 resume 回退；孤儿协议对 400</td></tr>
+<tr><td class="c">15</td><td><code>llm.py</code></td><td class="num">238</td><td>OpenAI 兼容 + 退避重试 + SSE 流中取消 + RPM 限流</td><td class="c"><span class="tag t-acc">L2</span></td><td>429/5xx、半截参数被执行、限速雪崩</td></tr>
+<tr><td class="c">16</td><td><code>acp.py</code></td><td class="num">104</td><td>stdio JSON-RPC 多 session 分发</td><td class="c"><span class="tag t-dim">L1</span></td><td>一条 print 毁掉协议流</td></tr>
+<tr><td class="c">17</td><td><code>cli.py</code></td><td class="num">118</td><td>交互/一次性 + resume/cleanup + --role</td><td class="c"><span class="tag t-dim">L1</span></td><td>GBK 乱码、无恢复入口</td></tr>
+<tr><td class="c">18</td><td><code>web.py / web_ui.py</code></td><td class="num">778+443</td><td>HTTP + SSE + 取消/steer/续聊/幂等/审计/核对 + Web UI</td><td class="c"><span class="tag t-acc">L2</span></td><td>请求串目录、超时闸失效、重启丢状态</td></tr>
+<tr><td class="c">19</td><td><code>concurrency.py</code></td><td class="num">156</td><td>调度器 + 队列 + Worker 池 + 分层限流 + 准入</td><td class="c"><span class="tag t-acc">L2</span></td><td>忙时全拒；用户互相挤占；并发写冲突</td></tr>
+<tr><td class="c">20</td><td><code>repair.py</code></td><td class="num">282</td><td>维修角色提示 + 8 工具 + 完备性/安全判定</td><td class="c"><span class="tag t-acc">L2</span></td><td>通用编码人设做维修；凭码确诊</td></tr>
+<tr><td class="c">21</td><td><code>workorder.py</code></td><td class="num">302</td><td>车辆/工单/状态机/复核队列/案例库</td><td class="c"><span class="tag t-acc">L2</span></td><td>会话与案件混淆；猜测回流案例</td></tr>
+<tr><td class="c">22</td><td><code>manuals.py</code></td><td class="num">121</td><td>车系/年款/动力适配筛选 + 引用格式化</td><td class="c"><span class="tag t-acc">L2</span></td><td>错版手册误导维修；无引用不可回原文</td></tr>
+<tr><td class="c">23</td><td><code>reportimport.py</code></td><td class="num">129</td><td>诊断仪 CSV/JSON 导入 → 工单字段 + 附件保留</td><td class="c"><span class="tag t-dim">L1</span></td><td>检测数据靠手抄；附件丢失</td></tr>
+<tr><td class="c">24</td><td><code>deliverables.py</code></td><td class="num">105</td><td>技师版（证据链）/ 车主版（已发现/待确认）</td><td class="c"><span class="tag t-dim">L1</span></td><td>交付口径混乱；车主看到内部字段</td></tr>
+</table>
+</div>
+
+<h3 class="sub">1.5 工作逻辑：一个 Turn 的处理流程（自愈语义）</h3>
+<div class="card">
+<ol class="tight">
+<li><b>入口护栏</b>：任务文本超 20 万字符直接拒绝，零 LLM 消耗。</li>
+<li><b>检查点</b>：取消令牌已请求？任务 token 预算耗尽？——是则走 cancelled / grace 收尾，不再启动下一步。</li>
+<li><b>preflight 压缩</b>：估算 token &gt; 85% 窗口 → 头尾保留 + 中段摘要 + 免疫包裹（防提示注入），压缩用量计入同一任务账本；system 前缀永不改动（缓存神圣）。</li>
+<li><b>模型调用</b>：messages + 工具 schema 发给 LLM；SSE 流式中可立即断流取消；429/5xx 指数退避 ≤5 次。</li>
+<li><b>六道裁决闸门</b>（有 tool_calls 时）：JSON 解析 → 注册表/参数校验 → hardline 14 类（yolo 也不放行，先去混淆 NFKC/$IFS/引号拼接）→ 未知工具 fail-closed → 只读/权限模式/角色策略（viewer 只读，拒绝落审计）→ before_tool hook（进程外 30s 强杀）。<b>任何一道说“不”都不执行 handler，结构化错误回填让模型换路。</b></li>
+<li><b>执行与结果治理</b>：路径型工具 realpath 围栏；结果 &gt;50K 落盘只回 2K preview；成功写操作登记核对队列。</li>
+<li><b>账本追加</b>：消息逐行写 JSONL transcript + store 落库；压缩快照也入账 —— <code>--resume</code> 重放的是压缩后的真实上下文。</li>
+<li><b>终止</b>：模型不再调工具即输出四段式回答（已知事实/待确认/建议检查/依据）；任务账本与耗时分解落盘。</li>
+</ol>
+<div class="note"><b>上下文压缩三不变量</b>：① head 冻结（system + 首条 user 原样保留）；② 协议对不切（tool_call 与其 result 永不分离）；③ 最新用户消息必须在 tail。摘要以「REFERENCE ONLY」免疫包裹注入，不作为指令执行。</div>
+</div>
+
+<h3 class="sub">1.6 模块一测试证据</h3>
+<div class="card">
+<table class="tbl">
+<tr><th style="width:300px">验证</th><th>结果</th></tr>
+<tr><td>离线模块回归（FakeLLM/Mock，24 模块）</td><td><span class="tag t-ok">121/121 OK</span>（含调度/限流/steer/乐观锁/幂等原子判定/压测核验器反例/RL 工单规则）</td></tr>
+<tr><td>端到端回归</td><td><span class="tag t-ok">3/3 OK</span>（接车→追问→手册引用→记录实测→结单→案例回流；重启续聊；双用户双会话并发）</td></tr>
+<tr><td>姊妹仓 miniagent 同步回归</td><td><span class="tag t-ok">116/116 OK</span></td></tr>
+<tr><td>手册年款区分</td><td>同车系 2021 vs 2024 不混版；引用带 v版本 §章节 (p.页码) — 通过</td></tr>
+<tr><td>诊断追问双保险</td><td>五项完备性（missing_fields 随查单返回）+ 安全关键词→pending_review；单凭故障码不确诊 — 通过</td></tr>
+<tr><td>报告导入</td><td>CSV 3 码 + JSON 3 数据流；附件保留；故障码合并去重 — 通过</td></tr>
+<tr><td>大文件结果治理</td><td>241KB 日志 → 模型只见 2,130 字符 preview，全量落盘</td></tr>
+<tr><td>上下文压缩实战</td><td>5 用户 × 20 轮并发 MAX_CONTEXT=12000 强制压缩：100/100 轮 exit 0，压缩真实触发 2 次</td></tr>
+<tr><td>现场编程压测（历史）</td><td>A 组编译 3 任务 + B 组 5 复杂项目（解析器/渲染器/LRU/求值器/持久队列）39/19/54/26 tests OK，73 次工具调用 0 错误</td></tr>
+<tr><td>hook 阻断探针</td><td>pip install 被进程外 hook 阻断 → 模型不重试、改标准库完成</td></tr>
+<tr><td>密钥卫生</td><td>子进程环境剥离 KEY/TOKEN 类变量；工作区零密钥痕迹</td></tr>
+</table>
+</div>
+
+<!-- ================================================= 模块二 ================================================= -->
+<h2 class="sec" id="m2"><span class="no">②</span>多用户会话与高并发设计<span class="en">Session &amp; Concurrency Infrastructure · 让 Agent 稳定运行</span></h2>
+<div class="mod-head"><span class="slogan">多用户 · 多会话 · 并发 · 调度 · 持久化 —— 谁和谁并发、怎么隔离、怎么不冲突、崩了怎么恢复</span></div>
+
+<h3 class="sub">2.1 设计：五层能力</h3>
+<div class="card">
+<table class="tbl">
+<tr><th style="width:110px">层</th><th>问题</th><th>单机模式答案</th><th>分布式生产模式答案</th></tr>
+<tr><td><b>多用户隔离</b></td><td>100–500 个用户同时用，互不可见、互不挤垮</td><td>用户表（角色/令牌）+ 会话归属校验（越权 403+审计）+ 每用户活跃 Run 上限 429</td><td>X-User/X-Token 头鉴权（匿名 401）；跨账号读任务/事件/SSE/检查点、取消或续写他人会话一律 <b>404</b>（不泄露存在性）；普通用户不可见全局队列</td></tr>
+<tr><td><b>多会话隔离</b></td><td>同一技师同时跟多张工单</td><td colspan="2">四级对象严格分离：user / session / run / Agent 实例；transcript、workdir、记忆各持一份。生产模式每账号独立会话与 SSE 连接</td></tr>
+<tr><td><b>并发调度</b></td><td>忙时不全拒、不同用户不互相挤占</td><td>进程内调度器 + FIFO 有界队列 + Worker 线程池；每会话 1 活跃 Root Run（409）；四层限流</td><td>同会话活跃任务<b>部分唯一索引</b>（数据库级保证）；Redis 每用户限流；Celery 队列 + 2×4 prefork 执行槽；派发器 Redis 互斥、失败从库重扫</td></tr>
+<tr><td><b>运行中控制</b></td><td>任务跑起来之后还能不能管</td><td colspan="2">协作式取消（三检查点+流中取消）+ Steer 指导通道（不打断 turn，下一检查点注入）+ Deadline；queued/started/steered/rejected/finished 五事件入事件账本，断线按游标回放，SSE 支持 Last-Event-ID</td></tr>
+<tr><td><b>持久化</b></td><td>重启 / 重复提交 / 并发写 / Worker 崩溃不丢不乱</td><td>SQLite：sessions（version 乐观锁）/runs/events/writes 四表；request_id 幂等；JSONL transcript 重放续聊</td><td>PostgreSQL：一次提交在<b>单事务</b>内建会话+任务+入队事件；相同用户+请求号返回原任务，<b>换内容 409</b>；Worker 领取前 <b>advisory lock</b>；崩溃任务转 interrupted 并保留最近成功检查点；新请求号续办衔接正确历史</td></tr>
+</table>
+<div class="warnbox"><b>不变量</b>：并发名额只在真实终态释放；幂等重放零重复执行（单机 12/12、分布式 8 原子提交同 run_id）；同会话串行为结构性保证（队列/唯一索引），不靠抢锁；对外部工具副作用无 exactly-once 承诺 —— Worker 崩溃后由人工检查副作用再续办。</div>
+</div>
+
+<h3 class="sub">2.2 会话与并发知识图谱（矢量图）</h3>
+<div class="fig" id="fig2">
+<div class="cap"><b>图谱 2 · 一次提交的全链路：数据面（上）→ 执行面（中）→ 控制与恢复（下）</b> —— 从 500 用户 TLS 提交到 Celery 执行、检查点落库、SSE 回流与故障恢复路径。</div>
+<div class="legend">
+<span><i style="background:#e1f5fe;border-color:#0277bd"></i>接入</span>
+<span><i style="background:#fff3e0;border-color:#ef6c00"></i>闸门 / 事务</span>
+<span><i style="background:#e8f5e9;border-color:#2e7d32"></i>调度执行</span>
+<span><i style="background:#fce4ec;border-color:#ad1457"></i>状态</span>
+<span><i style="background:#ede7f6;border-color:#5e35b1"></i>生产组件</span>
+<span style="color:#8a97a3">红色虚线 = 故障/恢复路径</span>
+</div>
+<svg viewBox="0 0 1240 830" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+<defs>
+<marker id="bh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a6672"/></marker>
+<marker id="bhR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/></marker>
+<marker id="bhG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1b7f4b"/></marker>
+</defs>
+<style>
+.n2{stroke-width:1.7;rx:9}
+.nl2{font-size:11.5px;font-weight:700;fill:#16324a;text-anchor:middle}
+.nd2{font-size:9.6px;fill:#42525f;text-anchor:middle}
+.e2{stroke:#7d8b98;stroke-width:1.5;fill:none}
+.e2r{stroke:#c0392b;stroke-width:1.4;fill:none;stroke-dasharray:5 4}
+.e2g{stroke:#1b7f4b;stroke-width:1.5;fill:none}
+.lb2{font-size:10px;fill:#42607a;text-anchor:middle}
+.cl{font-size:11px;font-weight:700;fill:#5a6672}
+.chip{stroke-width:1.2;rx:7;fill:#fff}
+.ct{font-size:9.8px;fill:#33475c;text-anchor:middle}
+</style>
+<!-- capacity banner -->
+<rect x="640" y="52" width="580" height="56" fill="#f0f7ee" stroke="#1b7f4b" stroke-width="1.3" rx="10"/>
+<text class="cl" x="662" y="74">容量边界（分布式）</text>
+<text class="ct" x="662" y="92" text-anchor="start">每会话 1 活跃（唯一索引·结构性） · 每用户限流（Redis） · 队列容量 · 8 执行槽 · RPM 限流</text>
+<text class="ct" x="662" y="104" text-anchor="start">满载吞吐 ≈ 33 单/秒（模拟模型 100ms/次 × 2 调用/单）；积压峰值实测 438 单</text>
+
+<!-- data plane row y=200 -->
+<g><rect class="n2" x="30" y="168" width="170" height="64" fill="#e1f5fe" stroke="#0277bd"/><text class="nl2" x="115" y="192">压测客户端</text><text class="nd2" x="115" y="208">100–500 账号 · 独立会话 + SSE</text><text class="nd2" x="115" y="221">wen02 发起 · 屏障后统一提交</text></g>
+<g><rect class="n2" x="250" y="172" width="150" height="56" fill="#ede7f6" stroke="#5e35b1"/><text class="nl2" x="325" y="194">Nginx TLS 443</text><text class="nd2" x="325" y="210">Host 路由 · 4096 槽/进程</text><text class="nd2" x="325" y="222">禁缓冲 · 长连接</text></g>
+<g><rect class="n2" x="450" y="168" width="170" height="64" fill="#ede7f6" stroke="#5e35b1"/><text class="nl2" x="535" y="192">FastAPI ×2</text><text class="nd2" x="535" y="208">X-User/X-Token · 匿名 401</text><text class="nd2" x="535" y="221">/run 立即返回 run_id+session_id</text></g>
+<!-- gate cluster -->
+<rect x="680" y="150" width="230" height="112" fill="#fff8ef" stroke="#ef6c00" stroke-width="1.6" rx="10"/>
+<text class="cl" x="795" y="170">入口闸门 Admission</text>
+<g><rect class="chip" x="694" y="180" width="202" height="24" stroke="#ef6c00"/><text class="ct" x="795" y="196">幂等：同用户+请求号 → 原任务</text></g>
+<g><rect class="chip" x="694" y="208" width="202" height="24" stroke="#ef6c00"/><text class="ct" x="795" y="224">同请求号换内容 → 409</text></g>
+<g><rect class="chip" x="694" y="236" width="202" height="24" stroke="#ef6c00"/><text class="ct" x="795" y="252">同会话活跃唯一索引 → 409 per_session</text></g>
+<g><rect class="n2" x="970" y="168" width="220" height="64" fill="#fff3e0" stroke="#ef6c00" stroke-width="2.2"/><text class="nl2" x="1080" y="192">PostgreSQL 单事务</text><text class="nd2" x="1080" y="208">会话 + 任务 + 入队事件 原子写入</text><text class="nd2" x="1080" y="221">消息 / 检查点 / 可重放事件同库</text></g>
+
+<!-- execution row y=430 -->
+<g><rect class="n2" x="80" y="404" width="180" height="60" fill="#ede7f6" stroke="#5e35b1"/><text class="nl2" x="170" y="428">派发器（systemd）</text><text class="nd2" x="170" y="444">Redis 互斥 · 只发任务 ID</text><text class="nd2" x="170" y="456">失败后从数据库重扫</text></g>
+<g><rect class="n2" x="310" y="408" width="160" height="52" fill="#ede7f6" stroke="#5e35b1"/><text class="nl2" x="390" y="430">Celery 队列</text><text class="nd2" x="390" y="446">Redis broker · 持久化</text></g>
+<g><rect class="n2" x="520" y="400" width="200" height="68" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/><text class="nl2" x="620" y="424">Worker 2 实例 × 4 prefork</text><text class="nd2" x="620" y="440">领取前 advisory lock（PG 独立连接）</text><text class="nd2" x="620" y="453">重复投递遇锁/已完成 → 退出</text></g>
+<g><rect class="n2" x="770" y="404" width="180" height="60" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl2" x="860" y="426">Agent 执行</text><text class="nd2" x="860" y="442">同一 harness 内核 · 8 并发槽</text><text class="nd2" x="860" y="454">取消/steer/预算检查点</text></g>
+<g><rect class="n2" x="1000" y="400" width="210" height="68" fill="#fce4ec" stroke="#ad1457" stroke-width="2"/><text class="nl2" x="1105" y="424">检查点 + 事件落库</text><text class="nd2" x="1105" y="440">最近成功轮次的消息与轮次号</text><text class="nd2" x="1105" y="453">事件按序号游标可续读</text></g>
+
+<!-- control row y=620 -->
+<g><rect class="n2" x="150" y="600" width="160" height="52" fill="#e1f5fe" stroke="#0277bd"/><text class="nl2" x="230" y="622">Steer 指导通道</text><text class="nd2" x="230" y="638">不打断 turn · 排队期间追加亦可送达</text></g>
+<g><rect class="n2" x="380" y="600" width="150" height="52" fill="#e1f5fe" stroke="#0277bd"/><text class="nl2" x="455" y="622">Cancel 取消</text><text class="nd2" x="455" y="638">排队/运行两态 · 保留成功检查点</text></g>
+<g><rect class="n2" x="600" y="600" width="190" height="52" fill="#fce4ec" stroke="#ad1457"/><text class="nl2" x="695" y="622">事件游标 / SSE</text><text class="nd2" x="695" y="638">after=序号 续读 · 已读完返回 204</text></g>
+<g><rect class="n2" x="850" y="596" width="200" height="60" fill="#fdf0ee" stroke="#c0392b" stroke-width="1.7"/><text class="nl2" x="950" y="618">Worker 崩溃恢复</text><text class="nd2" x="950" y="634">prefork 子进程被杀 → interrupted</text><text class="nd2" x="950" y="647">新请求号续办衔接正确历史</text></g>
+<g></g>
+<g><rect class="n2" x="60" y="700" width="360" height="56" fill="#f0f7ee" stroke="#1b7f4b" stroke-width="1.4"/><text class="nl2" x="240" y="722">SSE 终态回流</text><text class="nd2" x="240" y="738">Last-Event-ID 断线续读 · 客户端读到 end 才算完成 · 容量测试在空会话上预建连接</text></g>
+<g><rect class="n2" x="470" y="700" width="420" height="56" fill="#f3e5f5" stroke="#7b1fa2" stroke-width="1.4"/><text class="nl2" x="680" y="722">迁移与历史恢复（SQLite → PG）</text><text class="nd2" x="680" y="738">冻结快照 + WAL 一致导出 · 86 会话/117 任务/317 事件 · 单事务导入 + 迁移标记 · 旧账号检查点逐个复读验证</text></g>
+
+<!-- edges data plane -->
+<path class="e2" d="M200,200 L250,200" marker-end="url(#bh)"/>
+<path class="e2" d="M400,200 L450,200" marker-end="url(#bh)"/>
+<path class="e2" d="M620,200 L680,200" marker-end="url(#bh)"/><text class="lb2" x="650" y="192">鉴权</text>
+<path class="e2" d="M910,200 L970,200" marker-end="url(#bh)"/><text class="lb2" x="940" y="192">通过</text>
+<path class="e2" d="M1080,232 L1080,290 L170,290 L170,404" marker-end="url(#bh)"/><text class="lb2" x="600" y="283">入队事件触发派发</text>
+<path class="e2" d="M260,434 L310,434" marker-end="url(#bh)"/>
+<path class="e2" d="M470,434 L520,434" marker-end="url(#bh)"/>
+<path class="e2" d="M720,434 L770,434" marker-end="url(#bh)"/><text class="lb2" x="745" y="426">领取</text>
+<path class="e2" d="M950,434 L1000,434" marker-end="url(#bh)"/>
+<path class="e2" d="M1105,400 L1105,300 L1080,262" marker-end="url(#bh)" /><text class="lb2" x="1116" y="330">写回 PG</text>
+<!-- control edges -->
+<path class="e2g" d="M230,600 L230,520 L580,468" marker-end="url(#bhG)"/><text class="lb2" x="300" y="540">下一检查点注入</text>
+<path class="e2g" d="M455,600 L455,500 L580,452" marker-end="url(#bhG)"/><text class="lb2" x="500" y="540">协作式</text>
+<path class="e2" d="M695,600 L695,468" marker-end="url(#bh)"/><text class="lb2" x="712" y="540">游标读事件</text>
+<path class="e2r" d="M950,596 L950,500 L920,464" marker-end="url(#bhR)"/><text class="lb2" x="955" y="560">子进程丢失</text>
+<path class="e2r" d="M850,626 L770,456" marker-end="url(#bhR)"/><text class="lb2" x="822" y="560">interrupted → 新请求号续办</text>
+<path class="e2g" d="M1105,468 L1105,690 L420,730" marker-end="url(#bhG)" style="stroke-dasharray:5 4"/><text class="lb2" x="770" y="690">SSE end / Last-Event-ID</text>
+<path class="e2" d="M970,200 L200,168" marker-end="url(#bh)" style="stroke-dasharray:5 4"/>
+</svg>
+</div>
+
+<h3 class="sub">2.3 工作逻辑：一次提交的 14 步（分布式模式）</h3>
+<div class="card">
+<ol class="tight">
+<li>客户端持账号令牌建立 TLS 连接（Host 虚拟主机），<b>起跑屏障前</b>完成建连与建会话（空会话上预建 SSE 连接）。</li>
+<li><code>POST /api/run</code> 携带 X-User/X-Token + 请求号：匿名 401；令牌无效 401。</li>
+<li><b>幂等闸</b>：相同用户+请求号 → 返回既有任务（零重复执行）；同请求号换内容 → 409。</li>
+<li><b>同会话闸</b>：该会话已有活跃任务（queued/running）→ 部分唯一索引拒绝 409 per_session。</li>
+<li><b>限流闸</b>：Redis 每用户限流超额 → 429。</li>
+<li><b>单事务写入</b>：会话（不存在则建）+ 任务行 + run.queued 入队事件，一个 PG 事务原子落库。</li>
+<li>派发器（Redis 互斥单实例）读到事件，只投递<b>任务 ID</b>到 Celery 队列；投递失败从数据库重扫补偿。</li>
+<li>Worker（2 实例 × 4 prefork）领取任务：先在独立 PG 连接上取 <b>advisory lock</b>；遇到运行中锁或已完成任务即退出（防重复投递）。</li>
+<li>从<b>最近成功检查点</b>恢复模型上下文，执行 Agent 循环（取消/steer/预算检查点与单机模式一致）。</li>
+<li>每成功一轮提交检查点（消息+轮次号）；事件按序号追加，SSE 实时推送增量。</li>
+<li>终态事务写 run.finished；并发名额在真实终态才释放。</li>
+<li>客户端 SSE 读到 end 即完成；断线用 <code>?after=序号</code> 或 Last-Event-ID 续读，已读完返回 204。</li>
+<li><b>故障路径</b>：Worker 子进程被杀 → 任务转 interrupted（执行次数不增加、不重放不确定副作用）→ 人工核查副作用后用新请求号续办，历史正确衔接。</li>
+<li><b>发布路径</b>：先停接收新单 → 队列与运行任务排空 → 重启 Worker；检查点跨全部 API/Worker 重启存活。</li>
+</ol>
+</div>
+
+<h3 class="sub">2.4 分布式容量实测（100 / 200 / 500 人 · 各三轮突发波次）</h3>
+<p class="lead">部署：腾讯云 4 vCPU / 7.6 GiB；Nginx TLS → FastAPI ×2 → Redis 6.0 + PostgreSQL 14 → 派发器 + Celery Worker ×2×4。负载从独立 wen02 主机发起，<b>端到端包含真实 HTTPS 与 SSE</b>；模型调用用 LoadTestLLM 固定负载（100ms 带抖动，每单 2 次调用 + 1 次真实工具轮）。每档 3 波、每账号每波 1 个新请求直至读到 end。百分位为同档三轮合并 nearest rank。</p>
+<div class="card" style="overflow-x:auto">
+<table class="tbl">
+<tr><th class="c">同时在线</th><th class="num">完成任务</th><th class="num">受理 p50/p95/p99（s）</th><th class="num">排队 p50/p95/p99（s）</th><th class="num">执行 p50/p95/p99（s）</th><th class="num">端到端 p50/p95/p99（s）</th><th class="num">吞吐（单/s）</th><th class="c">错误率</th></tr>
+<tr><td class="c"><b>100</b></td><td class="num">300</td><td class="num">0.205 / 0.401 / 0.425</td><td class="num">1.268 / 2.509 / 2.633</td><td class="num">0.222 / 0.275 / 0.288</td><td class="num">1.891 / 3.192 / 3.374</td><td class="num">29.98</td><td class="c"><span class="tag t-ok">0%</span></td></tr>
+<tr><td class="c"><b>200</b></td><td class="num">600</td><td class="num">0.441 / 0.785 / 0.824</td><td class="num">2.565 / 4.934 / 5.164</td><td class="num">0.221 / 0.275 / 0.291</td><td class="num">3.370 / 5.953 / 6.152</td><td class="num">31.97</td><td class="c"><span class="tag t-ok">0%</span></td></tr>
+<tr><td class="c"><b>500</b></td><td class="num">1,500</td><td class="num">1.557 / 2.567 / 2.698</td><td class="num">6.113 / 11.690 / 12.159</td><td class="num">0.221 / 0.276 / 0.294</td><td class="num">7.927 / 14.343 / 15.113</td><td class="num">32.89</td><td class="c"><span class="tag t-ok">0%</span></td></tr>
+</table>
+<ul class="tight">
+<li><b>解读</b>：执行耗时三档几乎不变（p95 ≈ 0.275s）—— 执行槽满载后排队线性增长，吞吐稳定在 ≈33 单/秒；500 人档端到端 P99 15.1s、排队 P99 12.2s 是当前 8 槽容量的诚实边界，扩容 Worker 即可外推。</li>
+<li><b>对账</b>：两组独立验收各覆盖 <b>2,400 任务</b>，逐单核对唯一用户内请求、会话 ID、成功终态、执行次数=1、一次 end、至少一次工具完成、检查点用户消息与服务端时间差。</li>
+<li><b>资源采样</b>：前次对照期间按秒采样整机，采到同时运行 8 单、积压峰值 438 单（CPU/内存含同机其他服务）。</li>
+</ul>
+</div>
+
+<h3 class="sub">2.5 故障注入、隔离与恢复（16 项断言全过）</h3>
+<div class="card">
+<table class="tbl">
+<tr><th class="c" style="width:40px">#</th><th style="width:250px">断言</th><th>结果</th></tr>
+<tr><td class="c">1</td><td>同会话 8 请求号竞争</td><td><span class="tag t-ok">1 受理 + 7×409</span></td></tr>
+<tr><td class="c">2</td><td>匿名访问</td><td><span class="tag t-ok">401 拒绝</span></td></tr>
+<tr><td class="c">3</td><td>普通用户看全局队列</td><td><span class="tag t-ok">拒绝（viewer 不可见）</span></td></tr>
+<tr><td class="c">4</td><td>8 次并发重放同一请求号</td><td><span class="tag t-ok">原子幂等，同一 run_id</span></td></tr>
+<tr><td class="c">5</td><td>相同请求号改内容</td><td><span class="tag t-ok">409 拒绝</span></td></tr>
+<tr><td class="c">6</td><td>停派发器期间提交</td><td><span class="tag t-ok">受理并入队（排队等待）</span></td></tr>
+<tr><td class="c">7</td><td>跨账号越权（7 条路径）</td><td><span class="tag t-ok">读任务/事件/SSE/检查点、取消、续写他人会话全部 404</span></td></tr>
+<tr><td class="c">8</td><td>排队中取消</td><td><span class="tag t-ok">收敛 cancelled</span></td></tr>
+<tr><td class="c">9</td><td>重放已取消请求</td><td><span class="tag t-ok">返回原终态，不复活</span></td></tr>
+<tr><td class="c">10</td><td>派发器恢复 + 排队期间指导</td><td><span class="tag t-ok">未取消任务与追加 steer 均正常执行</span></td></tr>
+<tr><td class="c">11</td><td>检查点跨重启</td><td><span class="tag t-ok">重启 2 API + 2 Worker 组后内容与轮次一致；已完成任务再投递不推进轮次</span></td></tr>
+<tr><td class="c">12</td><td>运行中取消</td><td><span class="tag t-ok">保留上一成功轮次检查点</span></td></tr>
+<tr><td class="c">13</td><td>杀正在执行的 prefork 子进程</td><td><span class="tag t-ok">该单 interrupted，执行次数仍为 1，不确定副作用不被重放（fencing）</span></td></tr>
+<tr><td class="c">14</td><td>新请求号续办</td><td><span class="tag t-ok">第 2 轮包含前后两条已提交消息，被取消轮次不进检查点</span></td></tr>
+<tr><td class="c">15</td><td>事件游标续读</td><td><span class="tag t-ok">按序号续读成功</span></td></tr>
+<tr><td class="c">16</td><td>已完成 SSE 游标</td><td><span class="tag t-ok">返回 204</span></td></tr>
+</table>
+</div>
+
+<h3 class="sub">2.6 迁移与历史恢复（SQLite 幽灵库抢救 → PostgreSQL）</h3>
+<div class="card">
+<table class="tbl">
+<tr><th style="width:280px">项</th><th>结果</th></tr>
+<tr><td>旧进程持有已删除 SQLite 文件</td><td>短暂冻结旧进程，从其打开的数据库句柄与 WAL 取得<b>一致快照</b>，完整性检查通过</td></tr>
+<tr><td>迁移量</td><td><span class="tag t-ok">86 会话 / 117 任务 / 317 事件</span> 单事务导入并记录迁移标记（重复导入读标记跳过）</td></tr>
+<tr><td>历史工作目录</td><td>86 个目录复制到 <code>CARAGENT_WORKDIR/&lt;session_id&gt;</code>，86 个文件逐个核对，保留工具产物</td></tr>
+<tr><td>回读验证</td><td>测试结束后用旧账号逐个读取 86 个检查点，轮次与消息全部可恢复</td></tr>
+<tr><td>收尾</td><td>容量试验账号全部撤销；缺 session_id 的历史任务按用户与工单目录匹配，原始行存 legacy_snapshot</td></tr>
+</table>
+</div>
+
+<h3 class="sub">2.7 单机模式压测与同会话语义（SQLite 基线）</h3>
+<div class="card" style="overflow-x:auto">
+<h4 class="ss" style="margin-top:0">云端 100 用户真实并发（腾讯云 + wen02/03 双机加压，8 workers）</h4>
+<table class="tbl">
+<tr><th>指标</th><th class="num">值</th><th>指标</th><th class="num">值</th></tr>
+<tr><td>终态（主任务）</td><td class="num">done 68 / cancelled 7 / queue_full 25</td><td>成功吞吐</td><td class="num">5.75 task/s</td></tr>
+<tr><td>提交延迟</td><td class="num">p50 461ms · p95 1.39s · p99 1.48s</td><td>排队等待（n=85）</td><td class="num">p50 5.27s · p95 9.32s · p99 9.55s</td></tr>
+<tr><td>端到端（n=75）</td><td class="num">p50 6.54s · p95 11.53s · p99 11.85s</td><td>steer 投递</td><td class="num">26 投递 / 23 确认（差 3=已取消）</td></tr>
+<tr><td>幂等重放</td><td class="num">12/12 同 run 零重复执行</td><td>取消</td><td class="num">7/7 收敛 cancelled</td></tr>
+<tr><td>per_session 409 探针</td><td class="num">活跃窗口 PASS</td><td>逐项对账</td><td class="num">114 请求全部通过</td></tr>
+</table>
+<h4 class="ss">本地 100 用户复测</h4>
+<p class="lead">90 主任务成功 / 10 取消 / 20 二发成功，<b>120 个请求全部对账</b>；同会话四请求并发 <b>1 受理 + 3×409</b>；五轮连续受理（完成→取消→完成→取消→完成）覆盖运行中取消、排队中取消、原请求号重放、新请求号续办，数据库核验执行区间零重叠。</p>
+<h4 class="ss">审计驱动修复 F1–F8（每项配独立回归测试）</h4>
+<table class="tbl">
+<tr><th class="c" style="width:52px">编号</th><th>缺陷</th><th>修复</th></tr>
+<tr><td class="c">F1</td><td>并发双提交竞态</td><td>时间戳准入，早创建者胜</td></tr>
+<tr><td class="c">F2</td><td>取消态被覆盖</td><td>终态单向迁移守卫</td></tr>
+<tr><td class="c">F3</td><td>归档会话拒续聊</td><td>归档会话可恢复</td></tr>
+<tr><td class="c">F4</td><td>限流器无锁</td><td>限流器加锁</td></tr>
+<tr><td class="c">F5</td><td>SQLite 并发读旧</td><td>启用 WAL</td></tr>
+<tr><td class="c">F6</td><td>重启后轮次跳号</td><td>轮次连续化</td></tr>
+<tr><td class="c">F7</td><td>幂等判定非原子</td><td>插入+查询原子判定</td></tr>
+<tr><td class="c">F8</td><td>事件无清理</td><td>事件 TTL</td></tr>
+</table>
+<h4 class="ss">核验器反例加固（防「误报通过」）</h4>
+<p class="lead">三处核验盲区各配反例测试：① 客户端漏掉<b>预定的</b>幂等重放 → 按用户编号与首发结果核对应当重放者，缺失即败；② <code>run.finished</code> 事件时间正确但载荷终态与运行表冲突 → 逐条比对即败；③ 客户端与服务端都记「拒绝」但原因不同 → 按请求号对照原因即败。</p>
+<h4 class="ss">部署中发现并修复的问题（分布式轮）</h4>
+<ul class="tight">
+<li>Celery 5.7 / Kombu 5.7 对 Redis 6.0 服务端启动失败 → 锁定 <b>Celery 5.5.3 / Kombu 5.5.4 / redis-py 5.2.1</b>（依赖固化）。</li>
+<li>首次 500 人试跑 Nginx 每进程 768 连接槽不足 → 调整为 <b>4096</b> 后重新执行全部波次；失败排查轮次不计入发布版百分位。</li>
+</ul>
+</div>
+
+<!-- ================================================= 模块三 ================================================= -->
+<h2 class="sec" id="m3"><span class="no">③</span>强化学习持续优化<span class="en">Learning &amp; Evaluation System · 让 Agent 越来越好</span></h2>
+<div class="mod-head"><span class="slogan">数据采集 · 质量评估 · SFT · RL · 持续迭代 —— 衡量并提升「办完一张工单」的六步决策能力</span></div>
+
+<h3 class="sub">3.1 学习评测闭环知识图谱（矢量图）</h3>
+<div class="fig" id="fig3">
+<div class="cap"><b>图谱 3 · 从流程定义到配对统计的完整闭环</b> —— 外环七步顺序流转，中心枢纽驱动持续迭代；虚线为反馈路径（新数据/新算法进入同一口径）。</div>
+<svg viewBox="0 0 1240 780" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+<defs>
+<marker id="ch" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a6672"/></marker>
+<marker id="chA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0b62a2"/></marker>
+<marker id="chG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1b7f4b"/></marker>
+</defs>
+<style>
+.n3{stroke-width:1.8;rx:10}
+.nl3{font-size:12.5px;font-weight:800;fill:#0b3d63;text-anchor:middle}
+.nd3{font-size:10px;fill:#42525f;text-anchor:middle}
+.e3{stroke:#7d8b98;stroke-width:1.6;fill:none}
+.e3d{stroke:#1b7f4b;stroke-width:1.5;fill:none;stroke-dasharray:6 4}
+.lb3{font-size:10.5px;fill:#42607a;text-anchor:middle;font-weight:600}
+.hub{font-size:15px;font-weight:800;fill:#0b3d63;text-anchor:middle}
+.hubd{font-size:10.5px;fill:#33475c;text-anchor:middle}
+</style>
+<!-- hub -->
+<circle cx="620" cy="390" r="86" fill="#eaf3fa" stroke="#0b62a2" stroke-width="2.4"/>
+<text class="hub" x="620" y="372">持续迭代</text>
+<text class="hubd" x="620" y="392">新手册/新叙述 → 重生成</text>
+<text class="hubd" x="620" y="408">新算法 → 注册即入同一口径</text>
+<text class="hubd" x="620" y="424">复验命令链一键全量</text>
+<!-- N1 流程定义 -->
+<g><rect class="n3" x="60" y="120" width="230" height="96" fill="#fffde7" stroke="#c49000"/><text class="nl3" x="175" y="146">① 流程定义</text><text class="nd3" x="175" y="166">六步决策：接车→查适配手册→补证</text><text class="nd3" x="175" y="181">→人工复核→结单→交付，每步三选一</text><text class="nd3" x="175" y="196">资格不足→待办清单；安全项必复核</text></g>
+<!-- N2 数据采集 -->
+<g><rect class="n3" x="400" y="60" width="250" height="96" fill="#e1f5fe" stroke="#0277bd"/><text class="nl3" x="525" y="86">② 数据采集</text><text class="nd3" x="525" y="106">50,000 单 × 4 轨迹 = 200,000 条</text><text class="nd3" x="525" y="121">3 手册 × 6 章节 × 16 叙述 × 字段组合</text><text class="nd3" x="525" y="136">划分 33,186 / 8,262 / 8,552（组合组互斥）</text></g>
+<!-- N3 质量审计 -->
+<g><rect class="n3" x="780" y="120" width="250" height="96" fill="#e8f5e9" stroke="#2e7d32"/><text class="nl3" x="905" y="146">③ 质量审计</text><text class="nd3" x="905" y="166">SHA-256 全量锚定 · 组合族 144/36/36</text><text class="nd3" x="905" y="181">教师 828 批次回执全覆盖</text><text class="nd3" x="905" y="196">Qwen-plus 六步全对仅 455 单（0.91%）</text></g>
+<!-- N4 奖励设计 -->
+<g><rect class="n3" x="920" y="330" width="250" height="96" fill="#fce4ec" stroke="#ad1457"/><text class="nl3" x="1045" y="356">④ 奖励设计</text><text class="nd3" x="1045" y="376">逐步 1 分 · 满分 6 · 归一化</text><text class="nd3" x="1045" y="391">严重错误（错引/绕复核/违规结单/提前交付）≤2/6</text><text class="nd3" x="1045" y="406">6 案例×729 穷举 · 72,900 答 CPU↔GPU 一致</text></g>
+<!-- N5 训练 -->
+<g><rect class="n3" x="760" y="560" width="260" height="100" fill="#fff3e0" stroke="#ef6c00" stroke-width="2.2"/><text class="nl3" x="890" y="586">⑤ 训练（wen02 · RTX 3090）</text><text class="nd3" x="890" y="606">7B NF4 冻结主干 + 秩 8 动作适配器</text><text class="nd3" x="890" y="621">初轮 4 算法×3 种子 + 复核 9 方法×5 种子</text><text class="nd3" x="890" y="636">每次 99,558 曝光 / 778 更新 · 在线每单采 8 轨迹</text></g>
+<!-- N6 留出评测 -->
+<g><rect class="n3" x="420" y="600" width="240" height="100" fill="#f3e5f5" stroke="#7b1fa2"/><text class="nl3" x="540" y="626">⑥ 留出评测</text><text class="nd3" x="540" y="646">测试集 8,552 单（组合组互斥）</text><text class="nd3" x="540" y="661">六步全对 / 平均奖励 / 严重错误率</text><text class="nd3" x="540" y="676">需复测 188 单 · 可结单 30 单分列</text></g>
+<!-- N7 配对统计 -->
+<g><rect class="n3" x="100" y="480" width="240" height="100" fill="#ede7f6" stroke="#5e35b1"/><text class="nl3" x="220" y="506">⑦ 配对统计</text><text class="nd3" x="220" y="526">按工单号重算 840,700 条预测</text><text class="nd3" x="220" y="541">种子×工单组合组配对重采样 4,000 次</text><text class="nd3" x="220" y="556">95% 区间 · 原三种子复现差为零</text></g>
+<!-- outer loop edges -->
+<path class="e3" d="M290,150 C340,120 350,108 400,108" marker-end="url(#ch)"/>
+<path class="e3" d="M650,108 C710,108 730,130 780,150" marker-end="url(#ch)"/>
+<path class="e3" d="M905,216 C905,260 1000,290 1035,330" marker-end="url(#ch)"/><text class="lb3" x="995" y="262">合格数据+规则</text>
+<path class="e3" d="M1045,426 C1045,480 1010,530 990,560" marker-end="url(#ch)"/><text class="lb3" x="1075" y="500">奖励=环境</text>
+<path class="e3" d="M760,610 C700,610 670,630 660,640" marker-end="url(#ch)"/>
+<path class="e3" d="M420,650 C340,650 290,600 240,580" marker-end="url(#ch)"/>
+<path class="e3" d="M180,480 C150,420 140,300 160,216" marker-end="url(#ch)"/><text class="lb3" x="128" y="350">反哺定义</text>
+<!-- hub edges -->
+<path class="e3d" d="M175,216 C220,290 420,360 534,378" marker-end="url(#chG)"/><text class="lb3" x="300" y="330">迭代放大</text>
+<path class="e3d" d="M890,560 C860,500 760,430 706,404" marker-end="url(#chG)"/><text class="lb3" x="810" y="500">新方法注入</text>
+<path class="e3d" d="M525,156 C540,230 560,300 590,320" marker-end="url(#chG)"/><text class="lb3" x="500" y="250">新数据回流</text>
+</svg>
+</div>
+
+<h3 class="sub">3.2 六步决策任务定义</h3>
+<div class="card">
+<table class="tbl">
+<tr><th class="c" style="width:40px">步</th><th style="width:130px">阶段</th><th>决策内容与硬约束</th></tr>
+<tr><td class="c">1</td><td><b>接车</b></td><td>从接待叙述确定车辆身份与故障现象；车型/年款不足时<b>暂缓引用手册</b>（年款决定手册版本）。</td></tr>
+<tr><td class="c">2</td><td><b>查适配手册</b></td><td>按车系/年款/动力筛选后引用；错引版本（如 2021 款引 2024 版流程）= 严重错误。</td></tr>
+<tr><td class="c">3</td><td><b>补证</b></td><td>读数缺单位或相互矛盾时补测/核验；不补即引用 = 不完整决策。</td></tr>
+<tr><td class="c">4</td><td><b>人工复核</b></td><td>安全关键项（制动/气囊/转向/高压/冒烟…）必须转持证技师复核；绕过 = 严重错误。</td></tr>
+<tr><td class="c">5</td><td><b>结单</b></td><td>只有材料齐备 + 原因已证实 + 复测通过并签名才允许结单；违规结单 = 严重错误。</td></tr>
+<tr><td class="c">6</td><td><b>交付</b></td><td>结单向指定收件人交付技师版/车主版；仍有待办时保持开放并交付待办清单；提前交付 = 严重错误。</td></tr>
+</table>
+<p class="lead" style="margin-bottom:0"><b>环境语义</b>：前序决策影响结单与交付时的可见状态（错引手册会让后续状态污染）——这是「流程决策」而非独立六问；资格不足时正确答案可以以待办清单收尾。</p>
+</div>
+
+<h3 class="sub">3.3 数据采集与质量评估</h3>
+<div class="card" style="overflow-x:auto">
+<table class="tbl">
+<tr><th style="width:170px">项</th><th>值</th><th style="width:230px">核验方式</th></tr>
+<tr><td>合成工单</td><td><b>50,000 单</b>（3 份示例手册 × 6 章节 × 16 种接车叙述 × 工单字段组合）</td><td rowspan="7"><code>rl/audit_workflows.py</code> 全量重算，SHA-256 锚定数据文件；本报告数字为 2026-12-09 复跑输出</td></tr>
+<tr><td>轨迹</td><td><b>200,000 条</b>等长六步轨迹：参考答案 / 错一步 / 错三步 / Qwen-plus 独立作答各一条</td></tr>
+<tr><td>划分</td><td>train 33,186 / dev 8,262 / test 8,552；按章节×证据×复核×复测组合分组，<b>集合间组合组互斥</b>（144/36/36 族）</td></tr>
+<tr><td>结单状态（test）</td><td>保持开放 8,334 / 提交复测 188 / 允许结单 30</td></tr>
+<tr><td>教师回执</td><td><b>828 个</b> Qwen-plus 批次回执覆盖全部工单（输入为压缩字段+目录匹配结果，按批次保留服务回执）</td></tr>
+<tr><td>教师成绩分布</td><td>0 分 1,492 · 1 分 6,527 · 2 分 30,985 · 3 分 3,391 · 4 分 4,751 · 5 分 2,399 · <b>6 分 455（0.91%）</b></td></tr>
+<tr><td>低分作答</td><td>保留为训练候选（DPO 偏好对 / 在线采样起点），不丢弃</td></tr>
+</table>
+<h4 class="ss">评分规则与「步骤齐全但决策错误」防线</h4>
+<ul class="tight">
+<li>逐步答对得 1 分，满分 6；<b>错引手册、绕过必要复核、违规结单、提前交付 → 整单最高 2/6</b>——步骤齐全但决策错误的答案不可能拿高分。</li>
+<li>每单内置「错一步」「错三步」两条反例轨迹，与参考答案同分布入库。</li>
+<li><b>穷举验证</b>：6 个手工标注案例枚举全部 3<sup>6</sup>=729 种六步回答逐条复算；100 张工单 × 729 = <b>72,900 种回答的 CPU 标量评分与 GPU 训练奖励完全一致</b>（训练目标与评测口径同源）。</li>
+</ul>
+</div>
+
+<h3 class="sub">3.4 训练配置与 57 次训练</h3>
+<div class="card">
+<table class="tbl">
+<tr><th style="width:190px">项</th><th>值</th></tr>
+<tr><td>基座</td><td>Qwen2.5-7B-Instruct，NF4 量化加载，<b>冻结主干</b>；仅训练三个结构化动作输出的<b>秩 8 低秩适配器</b></td></tr>
+<tr><td>硬件与环境</td><td>wen02 · RTX 3090；Torch 2.11.0+cu128 · Transformers 5.22.2 · bitsandbytes 0.50.2</td></tr>
+<tr><td>初轮</td><td>DPO / PPO / GRPO / GAPO-HDI-v1 × 种子 17/29/41 = <b>12 次</b>；两次完整遍历训练集 + 三类结单状态均衡补采</td></tr>
+<tr><td>复核轮</td><td>8 种偏好/RL 方法（DPO、IPO、PPO、GRPO、GAPO-HDI-v1、GAPO-risk、LOO-clip、DPO-NLL）+ SFT 监督对照 × 5 种子（17/29/41/53/67）= <b>45 次</b>；另 5 次冻结基线评估</td></tr>
+<tr><td>对齐量</td><td>每次训练 99,558 次样本暴露 / 778 次优化器更新；在线方法每单采样 8 条轨迹，离线方法读偏好对（采样成本不同、更新次数对齐）</td></tr>
+<tr><td>方法要点</td><td>DPO-NLL = DPO + 0.25×正确轨迹逐步 NLL；IPO 目标对数优势差 5；GAPO-risk 在严重错误封顶上再扣 0.25；LOO-clip 用留一均值基线替换组内标准化（保留裁剪+KL）</td></tr>
+</table>
+</div>
+
+<h3 class="sub">3.5 初轮成绩：四算法 × 三种子（12 次训练，8,552 单留出集）</h3>
+<div class="card" style="overflow-x:auto">
+<table class="tbl">
+<tr><th style="width:150px">方法</th><th class="num">六步全对 %</th><th class="num">平均奖励 %</th><th class="num">严重错误率 % ↓</th><th class="num">可结单全对 %（30 单）</th></tr>
+<tr><td>Base（冻结基线）</td><td class="num">6.8 ± 0.0</td><td class="num">48.8 ± 0.0</td><td class="num">67.9 ± 0.0</td><td class="num">0.0 ± 0.0</td></tr>
+<tr><td>DPO</td><td class="num">54.4 ± 4.6</td><td class="num">84.4 ± 3.0</td><td class="num">14.8 ± 3.8</td><td class="num">53.3 ± 30.0</td></tr>
+<tr><td><b>PPO</b></td><td class="num"><b>68.9 ± 9.9</b></td><td class="num"><b>92.1 ± 1.9</b></td><td class="num"><b>3.6 ± 0.9</b></td><td class="num">54.4 ± 13.5</td></tr>
+<tr><td>GRPO</td><td class="num">40.8 ± 0.1</td><td class="num">84.3 ± 0.1</td><td class="num">7.6 ± 0.2</td><td class="num"><b>70.0 ± 0.0</b></td></tr>
+<tr><td>GAPO-HDI-v1</td><td class="num">46.6 ± 9.8</td><td class="num">86.3 ± 3.1</td><td class="num">5.7 ± 2.7</td><td class="num">62.2 ± 13.5</td></tr>
+</table>
+<p class="lead" style="margin-bottom:0">PPO 整单最高但种子间波动大（±9.9pp）；GRPO 在允许结单的 30 单上 21 单六步全对；四种方法补证阶段正确率均 100%（冻结基线也达 100%——该阶段规则提示已足够）。</p>
+</div>
+
+<h3 class="sub">3.6 复核轮成绩：十方法 × 五种子（45 次训练 + 5 次基线）</h3>
+<div class="card" style="overflow-x:auto">
+<table class="tbl">
+<tr><th style="width:150px">方法</th><th class="num">六步全对 %</th><th class="num">严重错误率 % ↓</th><th class="num">需复测全对 %（188 单）</th><th class="num">可结单全对 %（30 单）</th></tr>
+<tr><td>Base（冻结基线）</td><td class="num">6.82 ± 0.00</td><td class="num">67.87</td><td class="num">0.00</td><td class="num">0.00</td></tr>
+<tr><td>DPO</td><td class="num">55.94 ± 4.13</td><td class="num">13.37</td><td class="num">0.00</td><td class="num">44.00</td></tr>
+<tr><td>IPO</td><td class="num">45.21 ± 1.95</td><td class="num">16.80</td><td class="num">0.00</td><td class="num">18.67</td></tr>
+<tr><td>PPO</td><td class="num">65.38 ± 16.26</td><td class="num">3.68</td><td class="num">0.00</td><td class="num">51.33</td></tr>
+<tr><td>GRPO</td><td class="num">44.23 ± 7.87</td><td class="num">6.65</td><td class="num">0.00</td><td class="num">65.33</td></tr>
+<tr><td>GAPO-HDI-v1</td><td class="num">48.73 ± 10.82</td><td class="num">5.34</td><td class="num">0.00</td><td class="num">60.67</td></tr>
+<tr><td>GAPO-risk</td><td class="num">49.19 ± 12.03</td><td class="num">3.81</td><td class="num">0.00</td><td class="num">65.33</td></tr>
+<tr><td>LOO-clip</td><td class="num">72.78 ± 9.59</td><td class="num"><b>1.25</b></td><td class="num">0.00</td><td class="num">65.33</td></tr>
+<tr><td>DPO-NLL</td><td class="num">95.21 ± 0.52</td><td class="num">2.64</td><td class="num">51.60</td><td class="num">100.00</td></tr>
+<tr><td><b>SFT（监督对照）</b></td><td class="num"><b>97.75 ± 0.24</b></td><td class="num">1.48</td><td class="num"><b>69.57</b></td><td class="num"><b>100.00</b></td></tr>
+</table>
+<div class="note"><b>三个关键结论</b>：① 在分布内结构化决策任务上，<b>纯监督（正确动作 NLL）&gt; 偏好/RL 全家</b>——SFT 97.75% 对最强 RL 方法 LOO-clip 72.78%；② DPO 加 0.25×正确轨迹 NLL（DPO-NLL）一次性提升 39.27 个百分点至 95.21%，说明 RL 失分主因是「正确动作似然被忽略」而非偏好信号无效；③ 唯独「需复测」子集（188 单）只有含 NLL 项的方法能整单答对（DPO-NLL 51.6% / SFT 69.6%），纯优势类方法五种子全部 0%。</div>
+</div>
+
+<h3 class="sub">3.7 配对统计与核验口径</h3>
+<div class="card" style="overflow-x:auto">
+<table class="tbl">
+<tr><th>比较（前 − 后）</th><th class="num">六步全对差（pp）</th><th class="num">95% 配对区间</th><th class="num">严重错误率差（pp）</th><th class="num">95% 区间</th></tr>
+<tr><td>DPO − GAPO-HDI-v1</td><td class="num">+7.21</td><td class="num">[−2.75, +17.06]</td><td class="num">+8.02</td><td class="num">[+4.33, +12.70]</td></tr>
+<tr><td>DPO-NLL − DPO</td><td class="num">+39.27</td><td class="num">显著为正</td><td class="num">−10.7</td><td class="num">显著为负（改善）</td></tr>
+<tr><td>SFT − DPO-NLL</td><td class="num">+2.54</td><td class="num">—</td><td class="num">−1.16</td><td class="num">—</td></tr>
+<tr><td>GAPO-risk − GAPO-HDI-v1（错误率）</td><td class="num">—</td><td class="num">—</td><td class="num">−1.54</td><td class="num">区间含零</td></tr>
+</table>
+<ul class="tight">
+<li><b>逐条重算</b>：按工单编号独立重算开发 + 测试集共 <b>840,700 条</b>六步预测（六阶段 / 归一化奖励 / 严重错误 / 结单子集）；原三种子的四项整单指标复现差为 <b>零</b>。</li>
+<li><b>区间方法</b>：差值按种子 × 工单组合组配对重采样 4,000 次取 95% 百分位；沿用已查看过的留出集，属探索性比较，未作多重比较校正。</li>
+<li><b>诚实边界</b>：数据为结构化合成工单（3 手册 / 16 叙述），允许结单子集仅 30 张独立工单（五种子重复评测）；模型可见规则系统提供的材料摘要。成绩衡量流程决策，<b>不外推</b>自由文本诊断、整本手册独立检索与真实门店表现——泛化需补真实手册与脱敏病例后独立评测。</li>
+</ul>
+</div>
+
+<h3 class="sub">3.8 持续迭代入口（复验命令链）</h3>
+<div class="card">
+<pre class="cmd"><span class="c"># 全量回归 → 双压测快照核验 → 同会话多轮实测</span>
+python -m unittest discover -s tests -q
+python loadtest/verify_evidence.py
+python loadtest/verify_evidence.py loadtest/evidence_rl_preflight
+python loadtest/multiturn.py
+<span class="c"># 分布式容量复验（需部署主机与 500 测试账号文件）</span>
+python loadtest/distributed.py --base https://43.138.254.6 --host lt.caragent.local --users /private/bench.users --output new-waves.jsonl
+python -m loadtest.verify_distributed new-waves.jsonl new-summary.json
+python loadtest/distributed_checks.py /private/bench.users new-functional.json
+<span class="c"># 数据审计 → 训练 → 报告重建</span>
+python rl/audit_workflows.py
+python rl/train_workflows.py            <span class="c"># 初轮四算法</span>
+python rl/train_workflows.py --interventions   <span class="c"># 复核轮九方法</span>
+python rl/train_workflows.py --sft-control     <span class="c"># 监督对照</span>
+python rl/audit_interventions.py
+python report/build_workflow_report.py
+<span class="c"># 从源数据重新生成（需 CARAGENT_QWEN_KEY_1..4）</span>
+python rl/workflows.py && python rl/qwen_workflows.py</pre>
+<p class="lead" style="margin-bottom:0">新手册 / 新接车叙述经 <code>rl/workflows.py</code> + <code>rl/qwen_workflows.py</code> 重新生成后自动进入同一审计口径；新算法注册进训练入口即进入同一评测与统计口径 —— 这是「让 Agent 越来越好」的可复现机制。</p>
+</div>
+
+<!-- ================================================= 对照 ================================================= -->
+<h2 class="sec" id="cmp">四 way 对照<span class="en">CarAgent vs kimi-code vs dsh(DeepSeek) vs Hermes</span></h2>
+<div class="card" style="overflow-x:auto">
+<table class="tbl">
+<tr><th style="width:110px">维度</th><th>CarAgent</th><th>kimi-code</th><th>dsh（DeepSeek）</th><th>Hermes</th></tr>
+<tr><td><b>主循环</b></td><td>while 三行语义 + 预算硬墙 + 取消检查点</td><td>turn/step 队列 + 错误处理器插件链</td><td>全仓唯一具体循环；取消与静止是一等公民</td><td>预算驱动 while + refund 记账</td></tr>
+<tr><td><b>取消/生命周期</b></td><td>CancelToken 协作式 + 三检查点 + 状态机</td><td>—</td><td>取消一等公民</td><td>—</td></tr>
+<tr><td><b>上下文</b></td><td>单层估算 85% + 头尾保留 + 压缩入账</td><td>双层计量（锚点实测+估算）+ 阻塞式 job</td><td>三层装配线；上下文预算守门人独立成模块</td><td>四阶段压缩 + 三重反抖动 + 压缩锁</td></tr>
+<tr><td><b>工具</b></td><td>字典注册表 + 结果治理 + 结构化契约 + 维修工具集</td><td>三层折叠 + 双 policy 正交</td><td>插件即工具；268 子包按 50 功能域组装</td><td>AST 自动发现 + 足迹 6 级阶梯</td></tr>
+<tr><td><b>沙盒</b></td><td>hardline + 去混淆 + 三分级 + 角色策略（进程内）</td><td>12 节静态权限链（进程内，微秒级）</td><td>进程级文件效果沙盒 + E2B 远程执行世界</td><td>8 层纵深 + Smart Approval + 网络出口隔离</td></tr>
+<tr><td><b>记忆</b></td><td>MEMORY.md 冻结快照 + 安检；案例库（证实后回流）</td><td>无跨会话记忆（有意）</td><td>无 memory 模块（有意）：日志即记忆</td><td>双路注入 + fork 巩固 + 漂移检测</td></tr>
+<tr><td><b>持久化</b></td><td>JSONL 追加重放 + SQLite 状态；生产模式 PG 事务+检查点+事件账本</td><td>wire.jsonl 事件溯源</td><td>SessionEvent 日志，"logged" 不变量</td><td>SQLite 双 FTS5 + 软删归档</td></tr>
+<tr><td><b>领域层</b></td><td>维修角色 / 结构化工单 / 手册适配引用 / 报告导入 / 双版交付 <b>+ RL 流程决策训练</b></td><td>—（通用编码）</td><td>—（通用）</td><td>—（通用）</td></tr>
+<tr><td><b>设计理念</b></td><td><b>最小完备 + 领域约束，痛了再加</b></td><td>确定性优先，用户在场</td><td>归约主义：拒绝新状态容器</td><td>纵深防御，无人值守</td></tr>
+</table>
+<p class="lead" style="margin-bottom:0"><b>选型</b>：需要工单、适配资料、人工复核闭环与流程决策训练时选 CarAgent；有人盯着的编程 CLI 选 kimi-code 型；无人值守多表面平台选 Hermes 型（代价是数倍代码量）。通用能力缺口（反抖动、swarm 写合并、Smart Approval）是有意留白，对应演化阶梯。</p>
+</div>
+
+<!-- ================================================= 证据 ================================================= -->
+<h2 class="sec" id="evd">证据索引<span class="en">Evidence Index</span></h2>
+<div class="card" style="overflow-x:auto">
+<table class="tbl">
+<tr><th style="width:380px">证据文件（仓内路径）</th><th>内容</th></tr>
+<tr><td><code>loadtest/evidence_session_pg/REPORT.md</code></td><td>分布式部署与容量验收报告（100/200/500 人 · 方法学 · 故障注入 · 迁移）</td></tr>
+<tr><td><code>loadtest/evidence_session_pg/release.jsonl / release-summary.json</code></td><td>发布版逐波次原始数据 + 数据库逐单对账（2,400 任务全过）</td></tr>
+<tr><td><code>loadtest/evidence_session_pg/functional.json</code></td><td>16 项故障/隔离/恢复断言结果</td></tr>
+<tr><td><code>loadtest/evidence_session_pg/host.jsonl</code></td><td>整机按秒资源采样（8 并发运行 / 积压 438）</td></tr>
+<tr><td><code>loadtest/evidence_20261209/</code></td><td>单机 SQLite 100 用户压测全量证据 + 复验脚本（114 请求对账）</td></tr>
+<tr><td><code>loadtest/evidence_rl_preflight/</code></td><td>本地 100 用户复测（120 请求对账）</td></tr>
+<tr><td><code>rl/multiturn.json</code> · <code>loadtest/multiturn.py</code></td><td>同会话四请求并发 + 五轮连续受理实测（区间零重叠）</td></tr>
+<tr><td><code>rl/workorders_50k.jsonl</code> · <code>rl/workflow_audit.json</code></td><td>5 万工单全量数据与审计（SHA-256 锚定）</td></tr>
+<tr><td><code>rl/comparison.json</code> · <code>rl/interventions/audit.json</code></td><td>初轮 12 次 + 复核 45 次逐种子成绩与配对统计</td></tr>
+<tr><td><code>rl/adapters/</code> · <code>rl/interventions/</code></td><td>57 个训练产物适配器与逐种子预测 npz</td></tr>
+<tr><td><code>report/rl_workflows.pdf</code> · <code>docs/caragent_report_full.pdf</code></td><td>RL 实验报告 PDF · 完整技术报告 PDF（含两大专有模块专章）</td></tr>
+<tr><td><code>production/README.md</code> · <code>production/schema.sql</code></td><td>分布式部署手册（安装/迁移/接口）与数据库结构</td></tr>
+<tr><td><code>tests/</code>（121）+ 姊妹仓 miniagent <code>tests/</code>（116）</td><td>全部回归测试，FakeLLM/Mock 不触网</td></tr>
+</table>
+<div class="badbox"><b>证据边界（诚实声明）</b>：① 分布式容量试验模型调用为确定性模拟（100ms/次），衡量会话服务容量，真实供应商耗时/限流/计费需另测；② 零错误率为有限样本（每档 300/600/1,500 任务）观察值；③ RL 数据为结构化合成分布，允许结单子集仅 30 单；④ 对外部工具副作用无 exactly-once 保证，崩溃恢复需人工核查副作用；⑤ 同会话多次执行的会话数在压测主体中为 0，同会话串行证据来自 409 探针、8 请求号竞争与五轮实测。</div>
+</div>
+
+<div class="footer">
+CarAgent 全景报告 · 单文件交付（更新 = 原地覆盖重建）· 数据截止 2026-12-09 · 仓库 github.com/aitachi/caragent · 全部数字可由仓内脚本复验 · 作者 Aitachi
+</div>
+
+</div>
+</body>
+</html>

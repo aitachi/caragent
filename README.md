@@ -8,21 +8,21 @@ CarAgent 面向汽车维修问答。接待人员或维修技师可以把车型�
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Deps](https://img.shields.io/badge/deps-requests%20only-8A2BE2)
 ![Tests](https://img.shields.io/badge/tests-121%2F121-brightgreen)
+![Sessions](https://img.shields.io/badge/500%20users-0%25%20errors-brightgreen)
+![RL](https://img.shields.io/badge/7B%20training-57%20runs-blue)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
 
 核心 24 模块约 4,330 行（另含 1,221 行 Web 表面层），Python 3.10+，唯一第三方依赖 `requests`，零编译，Docker 可跑。
 
 > **命名说明**：本仓库对外名称为 **CarAgent**；内部 Python 包名沿用早期代号 `miniagent`（代码目录 `miniagent/`、`MINIAGENT_*` 环境变量、`.miniagent/` 运行时目录均沿用该名），二者指同一项目。随附报告已按 CarAgent 品牌整理。
 
-> **[分布式会话部署与 100 / 200 / 500 人在线实测](loadtest/evidence_session_pg/REPORT.md)** · [FastAPI / Redis / Celery / PostgreSQL 安装与接口](production/README.md)
+> **[全景报告（单文件 HTML，含三张矢量知识图谱）](docs/caragent_overview.html)** · **[分布式会话部署与 100 / 200 / 500 人在线实测](loadtest/evidence_session_pg/REPORT.md)** · [生产栈安装与接口](production/README.md)
 >
-> 🧱 **[专有模块一 · Session & Concurrency Infrastructure（让 Agent 稳定运行）](#专有模块一--session--concurrency-infrastructure让-agent-稳定运行)** —— 多用户 · 多会话 · 并发 · 调度 · 持久化
-> 📈 **[专有模块二 · Learning & Evaluation System（让 Agent 越来越好）](#专有模块二--learning--evaluation-system让-agent-越来越好)** —— 数据采集 · 质量评估 · SFT · RL · 持续迭代
+> **三大核心模块**：[① Harness 结构与模块体系](#module-harness) · [② 多用户会话与高并发](#module-session) · [③ 强化学习持续优化](#module-learning)
 >
 > **[完整工单强化学习实验（PDF）](report/rl_workflows.pdf)** · [5 万条工单的数据审计](rl/workflow_audit.json) · [五种子干预与对照统计](rl/interventions/audit.json) · [初轮四种算法的成绩](rl/comparison.json)
 >
-> 📄 **[完整技术报告（PDF，9 页）](docs/caragent_report_full.pdf)** — 概览 · 模块设计 · 如何运行 · 对比报告 · 问题与解决 · 工程问答（16 题）· 压力测试 + 2026-12 增补（运行可控性八模块 + 维修业务五模块）
-> 📄 **[工程问答独立 PDF](docs/caragent_interview.pdf)** — DeepSeek Agent 岗三面连环追问 × 实战回答
+> **[完整技术报告（PDF）](docs/caragent_report_full.pdf)** · [工程问答独立 PDF](docs/caragent_interview.pdf)
 >
 > 每个模块 = 一个文件 = 一个"最小设计" + 必要的第 1~2 级演化；**每份复杂性都对应一个真实痛点**。
 
@@ -30,33 +30,14 @@ CarAgent 面向汽车维修问答。接待人员或维修技师可以把车型�
 
 ## 目录
 
-- [维修接待示例](#一次维修接待如何使用)
-- [核心特性](#核心特性)
-- [专有模块一：Session & Concurrency Infrastructure](#专有模块一--session--concurrency-infrastructure让-agent-稳定运行)
-- [专有模块二：Learning & Evaluation System](#专有模块二--learning--evaluation-system让-agent-越来越好)
-- [设计宪法](#设计宪法)
-- [系统知识图谱](#系统知识图谱)
-- [三层架构](#三层架构)
-- [模块依赖图](#模块依赖图)
-- [核心工作流](#核心工作流)
-- [一个 Turn 的时序图](#一个-turn-的时序图)
-- [工具调用裁决链](#工具调用裁决链)
-- [上下文压缩机制](#上下文压缩机制)
-- [子代理派生与记忆生命周期](#子代理派生与记忆生命周期)
-- [任务生命周期与取消（H01）](#任务生命周期与取消h01)
-- [会话恢复与幂等（H02）](#会话恢复与幂等h02)
-- [多用户会话与并发](#多用户会话与并发session--concurrency)
-- [维修业务：工单生命周期](#维修业务工单生命周期)
-- [维修业务：诊断追问工作流](#维修业务诊断追问工作流)
-- [模块设计（23 模块）](#模块设计23-模块)
-- [验证证据](#验证证据)
-- [四 way 对照](#四-way-对照caragent-vs-kimi-code-vs-dshdeepseek-vs-hermes)
-- [安装](#安装)
-- [配置（环境变量）](#配置环境变量)
-- [用法](#用法)
-- [扩展点](#扩展点)
-- [已知边界](#已知边界有意不修对应演化阶梯)
-- [项目结构](#项目结构)
+- [维修接待示例](#一次维修接待如何使用) · [核心特性](#核心特性)
+- **三大核心模块**
+  - [① Harness 结构与模块体系](#module-harness)：设计宪法、全景矢量图、生产栈对照、Turn 处理流程
+  - [② 多用户会话与高并发](#module-session)：全链路矢量图、五层设计、14 步提交、容量与故障恢复
+  - [③ 强化学习持续优化](#module-learning)：闭环矢量图、数据审计、57 次训练、配对统计
+- **机制深剖**：[三层架构](#三层架构) · [模块依赖](#模块依赖图) · [核心工作流](#核心工作流) · [Turn 时序](#一个-turn-的时序图) · [工具裁决](#工具调用裁决链) · [上下文压缩](#上下文压缩机制) · [子代理与记忆](#子代理派生与记忆生命周期) · [取消与恢复](#任务生命周期与取消h01) · [单机并发](#单机并发机制深剖sqlite--进程内调度)
+- **领域与验证**：[工单生命周期](#维修业务工单生命周期) · [诊断追问](#维修业务诊断追问工作流) · [24 模块设计](#模块设计24-模块) · [验证证据](#验证证据本次回归--原仓库历史记录) · [四 way 对照](#四-way-对照caragent-vs-kimi-code-vs-dshdeepseek-vs-hermes)
+- **使用与交付**：[安装](#安装) · [配置](#配置环境变量) · [用法](#用法) · [扩展点](#扩展点) · [已知边界](#已知边界有意不修对应演化阶梯) · [项目结构](#项目结构) · [证据索引](#证据索引与复验边界)
 
 ## 一次维修接待如何使用
 
@@ -85,69 +66,182 @@ CarAgent 面向汽车维修问答。接待人员或维修技师可以把车型�
 | **结构化工单** | 车辆档案与工单分离；状态机 open→in_progress→pending_review→resolved→closed；结单需证实原因+复测，确认后回流案例库 |
 | **手册适配与引用** | 按车系/年款/动力筛选再检索；引用带版本/章节/页码；同车系不同年款不混版 |
 | **长期记忆** | MEMORY.md 会话开始冻结快照注入、`save_lesson` 追加写、下个会话生效、注入前逐行 promptware 安检 |
-| **三种表面** | CLI 交互（--role repair/general）/ Web（HTTP + SSE 实时日志 + 取消 + 续聊 + 幂等）/ ACP（stdio JSON-RPC 多 session） |
+| **四种接入表面** | CLI（repair/general）/ Web（HTTP+SSE）/ ACP（stdio JSON-RPC）/ FastAPI 持久会话服务（异步任务、检查点与事件游标） |
 | **可回放账本** | 消息与压缩快照逐行写 JSONL；`--resume` 按事件顺序恢复压缩后的真实上下文 |
 
 ---
 
-## 专有模块一 · Session & Concurrency Infrastructure（让 Agent 稳定运行）
+<a id="module-harness"></a>
+## 模块一 · Harness 结构与模块体系
 
-已部署的分布式入口使用 FastAPI、Redis、Celery 和 PostgreSQL。下表为每档三轮同时在线突发试验。模型调用使用固定负载，端到端包含真实 HTTPS 和 SSE。后面的 SQLite 与进程内调度说明适用于原单机模式。[部署与恢复](production/README.md) · [测试方法、故障注入与原始数据](loadtest/evidence_session_pg/REPORT.md)
+> **窄腰核心 · 边挂模块 · 领域层约束** —— 让 Agent 能跑、跑得对，并且每份复杂性都能追溯到真实故障。19 个通用 Harness 模块与 5 个维修业务模块共用统一工具协议；生产部署复用同一 Agent 内核，不改写业务语义。
 
-| 同时在线 | 完成任务 | 受理 P95 / P99（秒） | 排队 P95 / P99（秒） | 执行 P95 / P99（秒） | 端到端 P95 / P99（秒） | 吞吐（单/秒） | 错误率 |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| 100 | 300 | 0.401 / 0.425 | 2.509 / 2.633 | 0.275 / 0.288 | 3.192 / 3.374 | 29.98 | 0% |
-| 200 | 600 | 0.785 / 0.824 | 4.934 / 5.164 | 0.275 / 0.291 | 5.953 / 6.152 | 31.97 | 0% |
-| 500 | 1500 | 2.567 / 2.698 | 11.690 / 12.159 | 0.276 / 0.294 | 14.343 / 15.113 | 32.89 | 0% |
+### 设计宪法
 
-> **多用户 · 多会话 · 并发 · 调度 · 持久化** —— 把单用户本地 Agent 变成多用户服务端系统所必需的一整套基础设施。本模块是全部并发语义的唯一权威入口；架构图与机制深剖见[下文专章](#多用户会话与并发session--concurrency)，本节给出设计总览与**全部测试证据**。
-
-### 设计：五层能力，每层回答一个问题
-
-| 层 | 问题 | 机制 | 代码 |
-|---|---|---|---|
-| 多用户隔离 | 100 个用户同时用，互不可见、互不挤垮 | 用户表（角色/令牌）+ 会话按归属校验（越权 403 + 审计）+ 每用户活跃 Run 上限（429） | `identity.py` `store.py` |
-| 多会话隔离 | 同一技师同时跟多张工单 | 四级对象严格分离（user / session / run / Agent 实例），transcript、workdir、记忆各持一份，不共用 ID 与运行状态 | `store.py` `session.py` |
-| 并发调度 | 忙时不全拒、不同用户不互相挤占 | 调度器 + FIFO 有界队列 + Worker 池；**每会话同一时刻仅 1 个活跃 Root Run**（结构性串行，409 per_session）；四层限流：全局 Worker/队列容量、用户、会话、LLM RPM 滑窗 | `concurrency.py` |
-| 运行中控制 | 任务跑起来之后还能不能管 | 协作式取消（三检查点 + 流中取消）+ Steer 指导通道（不打断 turn）+ Deadline；queued/started/steered/rejected/finished 五事件入事件账本，断线可回放 | `runstate.py` `web.py` |
-| 持久化 | 重启 / 重复提交 / 并发写不丢不乱 | SQLite 会话（`version` 乐观锁）/运行/事件/写核对四表；`request_id` 幂等（重放返回原 run 零重复执行）；JSONL transcript 按事件重放恢复原 ID 续聊 | `store.py` `session.py` |
-
-**结构性不变量**：同会话写入串行由队列保证（无需抢锁）；会话状态更新走乐观锁（`StaleVersionError` 防 Lost Update）；写副作用 = 幂等 + 核对队列（崩溃后保持 open 待人工核对）；并发名额只在真实终态释放。同会话并发请求三种语义：Queue/Reject（默认 409）、Steer（运行中指导）、Interrupt（取消后重提）。
-
-### 测试结果（全部现场实测，证据存仓）
-
-| 验证 | 结果 | 证据 |
+| | 宪法 | 落地 |
 |---|---|---|
-| 回归测试 | 本仓 **121/121** + 姊妹仓 MiniAgent **116/116** 全绿（含调度/限流/steer/乐观锁/幂等原子判定/事件账本专项，`python -m unittest discover -s tests -q`） | `tests/` |
-| 审计驱动修复 F1–F8 | 并发双提交竞态（时间戳准入）/ 取消态被覆盖 / 归档会话拒续聊 / 限流器加锁 / SQLite WAL / 重启轮次连续 / 幂等原子判定 / 事件 TTL——每项配独立回归测试 | 提交 `0def42d` |
-| 云端 100 用户压测（腾讯云部署 + wen02/03 双机加压） | 终态 done 68 / cancelled 7 / queue_full 25；成功吞吐 **5.75 task/s** @ 8 workers；提交 p50 461ms / p95 1.39s；排队 p95 9.32s；端到端 p95 11.53s | `loadtest/evidence_20261209/` |
-| 压测语义逐项核验 | 幂等重放 **12/12** 同 run 零重复执行；取消 **7/7** 收敛 cancelled；steer 投递 26 / 模型确认 23（差 3 = 已取消，符合语义）；**114 个请求逐项对账通过** | `loadtest/verify_evidence.py` |
-| 本地 100 用户复测 | 90 主任务成功 / 10 取消 / 20 二发成功；**120 个请求全部对账** | `loadtest/evidence_rl_preflight/` |
-| 同会话并发（真实服务实测） | 同会话四请求并发提交：**1 个受理 + 3 个 409**；活跃会话拒绝冲突请求 | `loadtest/multiturn.py` |
-| 同会话五轮连续受理 | 依次完成→取消→完成→取消→完成，覆盖**运行中取消、排队中取消、原 request_id 重放（零重复执行）、新 request_id 续办**；数据库核验五次执行区间零重叠 | `rl/multiturn.json` |
-| 核验器反例加固 | 三处可能「误报通过」已封死并各配反例测试：预定幂等重放缺失即判败 / run.finished 事件载荷终态与运行表不一致即判败 / 客户端与服务端拒绝原因不一致即判败 | `tests/test_loadtest_evidence.py` |
+| 一 | **Prompt Cache 神圣** | 同一 Agent 会话内 system 前缀冻结；压缩只替换中段并保留头尾 |
+| 二 | **窄腰核心** | 核心 = 一个循环 + 一个消息列表 + 一个工具调用协议；沙盒/记忆/技能/Hooks/取消/账本/存储全部挂在边上 |
+| 三 | **取消是请求，不是强杀** | Python 线程不可安全强杀；取消 = 令牌请求 + 三检查点生效，已启动操作记录结果后收尾 |
+| 四 | **猜测不回流** | 未经技师证实的候选原因留在工单；只有「证实原因 + 复测结果」经确认才结单进案例库 |
 
-> 边界：`store/concurrency` 面向单进程多线程；多实例分布式锁（Redis / fencing token）与跨机队列为阶段 4 演化（见[已知边界](#已知边界有意不修对应演化阶梯)）。云端快照中同会话多次执行的会话数为 0——同会话串行证据来自带会话 ID 的 409 探针与五轮实测，而非压测主体。
+### 全景知识图谱（SVG 矢量图）
+
+[![CarAgent Harness 全景知识图谱](docs/diagrams/harness-architecture.svg)](docs/diagrams/harness-architecture.svg)
+
+节点为真实模块，连线为控制流或数据流；六层配色区分表面、窄腰核心、治理控制、持久化、维修业务、模型与生产部署。[查看原始 SVG](docs/diagrams/harness-architecture.svg) · [在全景 HTML 中阅读](docs/caragent_overview.html#fig1)
+
+### 单机与分布式生产栈对照
+
+| 层 | 单机模式（默认，SQLite） | 分布式生产模式（`production/`） |
+|---|---|---|
+| 表面层 | `cli.py` / `web.py + web_ui.py` / `acp.py` | FastAPI ×2；X-User/X-Token 鉴权；异步 run/events/checkpoint/steer/cancel/stream |
+| Harness 层 | `loop.py` + 18 个边挂模块 | 同一 Agent 内核在 Celery prefork 子进程内运行 |
+| 维修业务层 | `repair` / `workorder` / `manuals` / `reportimport` / `deliverables` | 完全相同，不随部署形态改变 |
+| 模型层 | OpenAI 兼容客户端；退避、SSE 取消、RPM 限流 | 同左；容量测试以 LoadTestLLM 替换供应商调用 |
+| 状态与队列 | SQLite WAL + FIFO 有界队列 + Worker 线程池 | PostgreSQL 14 + Redis 6 + Celery 2×4 prefork + 独立派发器 |
+| 接入 | 本机端口 / Docker | Nginx TLS 443 → FastAPI；HTTP/1.1、长连接、禁缓冲、4096 连接槽/进程 |
+
+### 工作逻辑：一个 Turn 的八步处理流程
+
+1. **入口护栏**：任务文本超 20 万字符直接拒绝，零 LLM 消耗。
+2. **检查点**：先检查取消令牌与任务 token 预算；需要时进入 cancelled 或 grace 收尾。
+3. **preflight 压缩**：估算超过 85% 窗口才压缩中段，保留 system、首条 user、最新 tail 与完整工具协议对；压缩用量入同一任务账本。
+4. **模型调用**：发送 messages 与工具 schema；SSE 流中可取消，429/5xx 指数退避最多 5 次。
+5. **六道裁决闸门**：JSON 解析 → 注册表/schema → hardline → fail-closed → 权限/角色 → before_tool hook；任何拒绝都不执行 handler。
+6. **执行与结果治理**：路径 realpath 围栏；结果超 50K 全量落盘、只回 2K preview；成功写操作进入核对队列。
+7. **账本追加**：消息、压缩快照与结构化结果追加到 JSONL/SQLite；resume 恢复的是压缩后的真实上下文。
+8. **终止**：模型不再调用工具即输出四段式回答；任务账本和耗时分解落盘。
+
+> 上下文压缩三不变量：**head 冻结、tool_call/result 协议对不切、最新用户消息在 tail**。摘要以「REFERENCE ONLY」免疫包裹注入，不作为指令执行。详细时序、裁决链和恢复机制见[机制深剖](#三层架构)。
 
 ---
 
-## 专有模块二 · Learning & Evaluation System（让 Agent 越来越好）
+<a id="module-session"></a>
+## 模块二 · Session & Concurrency Infrastructure（让 Agent 稳定运行）
 
-> **数据采集 · 质量评估 · SFT · RL · 持续迭代** —— 从工单流程定义出发，构建「生成数据 → 质量审计 → 奖励设计 → 多算法训练 → 留出评测 → 配对统计」的完整学习评测闭环。全部数字可用仓内脚本一键复验；实验全记录见[下文专章](#完整工单强化学习实验2026-12-09)与[实验 PDF](report/rl_workflows.pdf)。
+> **多用户 · 多会话 · 并发 · 调度 · 持久化** —— 从单进程 SQLite 调度器演进到 FastAPI + PostgreSQL + Redis + Celery 的持久会话服务。单机与生产模式共享同一 Harness 内核，但准入、隔离和恢复分别由适合其部署边界的机制保证。[部署与恢复](production/README.md) · [测试方法与原始数据](loadtest/evidence_session_pg/REPORT.md)
 
-### 闭环总览
+### 会话与并发知识图谱（SVG 矢量图）
 
-```mermaid
-flowchart LR
-  D["流程定义<br/>六步 · 每步三选一"] --> G["数据采集<br/>5 万单 × 4 轨迹"] --> A["质量审计<br/>规则 + 反例 + 回执"] --> R["奖励设计<br/>6 分制 + 严重错误封顶"]
-  R --> T["训练<br/>9 种 RL/偏好方法 + SFT 对照"] --> E["留出评测<br/>8,552 单"] --> S["配对统计<br/>种子 × 工单组重采样"]
-  S -.->|"新方法 / 新种子"| T
-  A -.->|"新手册 / 新叙述"| G
-```
+[![CarAgent 会话与高并发全链路图](docs/diagrams/session-concurrency.svg)](docs/diagrams/session-concurrency.svg)
+
+图中上层为数据面，中层为执行面，下层为控制与恢复；红色虚线为故障路径，绿色路径为 Steer、取消与 SSE 恢复。[查看原始 SVG](docs/diagrams/session-concurrency.svg) · [在全景 HTML 中阅读](docs/caragent_overview.html#fig2)
+
+### 五层能力：单机与生产模式分别回答什么
+
+| 层 | 问题 | 单机模式 | 分布式生产模式 |
+|---|---|---|---|
+| 多用户隔离 | 用户互不可见、互不挤垮 | 用户表/角色/令牌；会话归属校验；每用户活跃 Run 上限 | X-User/X-Token；匿名 401；跨账号读、SSE、取消、续写均 404；普通用户不可见全局队列 |
+| 多会话隔离 | 同一技师同时跟多张工单 | user/session/run/Agent 实例四级分离；transcript、workdir、记忆各持一份 | 同一对象边界；每账号独立会话与 SSE 连接 |
+| 并发调度 | 同会话不冲突，跨会话可并行 | FIFO 有界队列 + Worker 池；每会话 1 个活跃 Root Run；四层限流 | PostgreSQL 活跃任务部分唯一索引；Redis 用户限流；Celery 2×4 prefork；派发器互斥与重扫 |
+| 运行中控制 | 运行中可指导、可取消、可续读 | CancelToken 三检查点 + Steer + Deadline；五类生命周期事件入账 | 同一控制语义；事件按序号游标回放，SSE 支持 Last-Event-ID |
+| 持久化 | 重启、重放、崩溃不丢不乱 | SQLite 乐观锁、request_id 幂等、写核对队列、JSONL 重放 | 单事务建会话/任务/入队事件；advisory lock 领取；最近成功检查点；崩溃转 interrupted 后续办 |
+
+**结构性不变量**：同会话串行由队列或数据库唯一索引保证；幂等重放零重复执行；并发名额只在真实终态释放；检查点只提交成功轮次。对外部工具副作用**不承诺 exactly-once**，Worker 崩溃后先人工核对副作用，再用新请求号续办。
+
+### 工作逻辑：一次分布式提交的 14 步
+
+1. 客户端持账号令牌建立 TLS 连接，在起跑屏障前完成建连、建会话与空会话 SSE 预连接。
+2. `POST /api/run` 携带 X-User/X-Token 与请求号；匿名或令牌无效返回 401。
+3. **幂等闸**：相同用户+请求号返回既有任务；同请求号换内容返回 409。
+4. **同会话闸**：已有 queued/running 任务时，部分唯一索引拒绝为 409 `per_session`。
+5. **限流闸**：Redis 每用户限流超额返回 429。
+6. **单事务写入**：会话（不存在则建）+ 任务行 + `run.queued` 事件原子落 PostgreSQL。
+7. 派发器以 Redis 互斥单实例运行，只向 Celery 投递任务 ID；失败从数据库重扫补偿。
+8. Worker 领取前在独立 PostgreSQL 连接上获取 advisory lock；运行中锁或已完成任务直接退出。
+9. 从最近成功检查点恢复模型上下文，执行同一 Agent 循环及取消/steer/预算检查点。
+10. 每成功一轮提交消息与轮次号检查点；事件按序号追加，SSE 推送增量。
+11. 终态事务写 `run.finished`，真实终态才释放并发名额。
+12. 客户端读到 SSE end 才计完成；断线用 `?after=序号` 或 Last-Event-ID 续读，读完返回 204。
+13. **故障路径**：prefork 子进程丢失 → 任务转 interrupted，执行次数不增加、不重放不确定副作用 → 人工核查后用新请求号续办。
+14. **发布路径**：停收新单 → 队列与运行任务排空 → 重启 Worker；检查点跨 API/Worker 重启存活。
+
+### 分布式容量实测（100 / 200 / 500 人，各三波）
+
+部署为腾讯云 4 vCPU / 7.6 GiB，Nginx TLS → FastAPI ×2 → Redis 6 + PostgreSQL 14 → 派发器 + Celery 2×4。独立 wen02 主机发起负载，端到端包含真实 HTTPS 与 SSE；LoadTestLLM 每次模拟 100ms 带抖动，每单 2 次模型调用 + 1 次真实工具轮。百分位为同档三波合并 nearest rank。
+
+| 在线 | 完成 | 受理 p50/p95/p99（s） | 排队 p50/p95/p99（s） | 执行 p50/p95/p99（s） | 端到端 p50/p95/p99（s） | 吞吐（单/s） | 错误 |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 100 | 300 | 0.205 / 0.401 / 0.425 | 1.268 / 2.509 / 2.633 | 0.222 / 0.275 / 0.288 | 1.891 / 3.192 / 3.374 | 29.98 | 0% |
+| 200 | 600 | 0.441 / 0.785 / 0.824 | 2.565 / 4.934 / 5.164 | 0.221 / 0.275 / 0.291 | 3.370 / 5.953 / 6.152 | 31.97 | 0% |
+| 500 | 1,500 | 1.557 / 2.567 / 2.698 | 6.113 / 11.690 / 12.159 | 0.221 / 0.276 / 0.294 | 7.927 / 14.343 / 15.113 | 32.89 | 0% |
+
+- **容量解释**：执行 p95 三档约 0.275s；8 槽满载后排队线性增长，吞吐稳定约 33 单/s。500 人端到端 P99 15.1s、排队 P99 12.2s 是当前容量边界。
+- **逐单对账**：两组独立验收各 2,400 任务，核对用户内请求唯一性、会话 ID、成功终态、执行次数=1、一次 end、至少一次工具完成、检查点消息与服务端时间差。
+- **资源观察**：前次对照按秒采样到同时运行 8 单、积压峰值 438 单；CPU/内存包含同机其他服务。
+
+### 故障注入、隔离与恢复（16 项断言）
+
+| # | 断言 | 实测结果 |
+|---:|---|---|
+| 1 | 同会话 8 请求号竞争 | 1 受理 + 7×409 |
+| 2 | 匿名访问 | 401 |
+| 3 | 普通用户查看全局队列 | 拒绝 |
+| 4 | 8 次并发重放同一请求号 | 原子幂等，同一 run_id |
+| 5 | 相同请求号改内容 | 409 |
+| 6 | 停派发器期间提交 | 受理并排队 |
+| 7 | 跨账号越权 7 条路径 | 读任务/事件/SSE/检查点、取消、续写均 404 |
+| 8 | 排队中取消 | 收敛 cancelled |
+| 9 | 重放已取消请求 | 返回原终态，不复活 |
+| 10 | 恢复派发 + 排队期间 Steer | 未取消任务与追加指导均执行 |
+| 11 | 检查点跨重启 | 2 API + 2 Worker 组重启后内容/轮次一致；完成任务再投递不推进 |
+| 12 | 运行中取消 | 保留上一成功轮次检查点 |
+| 13 | 杀执行中的 prefork 子进程 | interrupted；执行次数=1；副作用不自动重放 |
+| 14 | 新请求号续办 | 第 2 轮衔接已提交历史，被取消轮次不进入检查点 |
+| 15 | 事件游标续读 | 按序号续读成功 |
+| 16 | 已完成 SSE 游标 | 返回 204 |
+
+### SQLite → PostgreSQL 迁移与历史恢复
+
+| 项 | 结果 |
+|---|---|
+| 一致快照 | 旧进程持有已删除 SQLite 文件；短暂冻结后从打开句柄与 WAL 导出，完整性检查通过 |
+| 迁移量 | **86 会话 / 117 任务 / 317 事件**；单事务导入并记录迁移标记，重复导入跳过 |
+| 工作目录 | 86 个目录复制到 `CARAGENT_WORKDIR/<session_id>`，86 个文件逐个核对 |
+| 回读验证 | 用旧账号逐个读取 86 个检查点，轮次与消息全部可恢复 |
+| 收尾 | 容量试验账号全部撤销；缺 session_id 的历史任务保留原始行到 legacy_snapshot |
+
+### 单机证据与审计加固
+
+| 验证 | 结果 | 证据 |
+|---|---|---|
+| 回归测试 | 本仓 **121/121** + MiniAgent **116/116**；调度/限流/steer/乐观锁/幂等原子判定均覆盖 | `tests/` |
+| F1–F8 修复 | 双提交竞态、取消态覆盖、归档续聊、限流器加锁、WAL、轮次连续、幂等原子判定、事件 TTL；每项独立回归 | `0def42d` |
+| 云端 SQLite 100 用户 | done 68 / cancelled 7 / queue_full 25；**5.75 task/s**；提交 p95 1.39s；排队 p95 9.32s；端到端 p95 11.53s | `loadtest/evidence_20261209/` |
+| 单机语义对账 | 幂等重放 **12/12**；取消 **7/7**；steer 26 投递/23 确认（差 3=已取消）；**114 请求全对账** | `loadtest/verify_evidence.py` |
+| 本地 100 用户复测 | 90 主任务成功 / 10 取消 / 20 二发成功；**120 请求全对账** | `loadtest/evidence_rl_preflight/` |
+| 同会话实测 | 四请求 **1 受理 + 3×409**；五轮完成→取消→完成→取消→完成，执行区间零重叠 | `rl/multiturn.json` |
+| 核验器反例 | 预定重放缺失、事件终态与运行表冲突、双端拒绝原因不一致均判败，各配反例测试 | `tests/test_loadtest_evidence.py` |
+| 分布式部署修复 | Celery 5.5.3 / Kombu 5.5.4 / redis-py 5.2.1 锁定；Nginx 连接槽 768→4096 后重跑全部波次 | `production/requirements.txt` |
+
+> **证据边界**：`store/concurrency` 仍只用于单进程多线程；跨进程持久会话由 `production/` 实现。容量数据来自确定性模拟模型，衡量会话服务而非真实供应商延迟；零错误是有限样本观察值。单机压测主体没有同会话多次执行，串行证据来自独立 409 探针、8 请求号竞争与五轮实测。单机细节见[机制深剖](#单机并发机制深剖sqlite--进程内调度)。
+
+---
+
+<a id="module-learning"></a>
+## 模块三 · Learning & Evaluation System（让 Agent 越来越好）
+
+> **数据采集 · 质量评估 · SFT · RL · 持续迭代** —— 从工单流程定义出发，构建「生成数据 → 质量审计 → 奖励设计 → 多算法训练 → 留出评测 → 配对统计」的完整学习评测闭环。全部数字可用仓内脚本复验；[实验 PDF](report/rl_workflows.pdf) · [数据审计](rl/workflow_audit.json) · [五种子统计](rl/interventions/audit.json)
+
+### 学习评测闭环知识图谱（SVG 矢量图）
+
+[![CarAgent 学习评测闭环知识图谱](docs/diagrams/learning-evaluation.svg)](docs/diagrams/learning-evaluation.svg)
+
+外环七步顺序流转，中心枢纽驱动持续迭代；虚线为新手册、新叙述与新算法进入同一评测口径的反馈路径。[查看原始 SVG](docs/diagrams/learning-evaluation.svg) · [在全景 HTML 中阅读](docs/caragent_overview.html#fig3)
 
 ### 任务定义（六步决策）
 
-每张工单依次作出六个决策：**接车 → 查适配手册 → 补充或核验证据 → 人工复核 → 结单 → 交付**，每步从三个动作中选择。车辆身份不足时暂缓引用手册；读数缺单位或矛盾时补证；安全关键项必须人工复核；只有材料齐备、原因已证实、复测通过并签名的工单才允许结单并交付；仍有未完成事项时交付待办清单。前序决策影响结单与交付时的可见状态。
+| 步 | 阶段 | 决策内容与硬约束 |
+|---:|---|---|
+| 1 | **接车** | 确定车辆身份与故障现象；车型/年款不足时暂缓引用手册 |
+| 2 | **查适配手册** | 按车系/年款/动力筛选后引用；错引版本属于严重错误 |
+| 3 | **补证** | 读数缺单位或相互矛盾时补测/核验，不补即引用属于不完整决策 |
+| 4 | **人工复核** | 制动/气囊/转向/高压/冒烟等安全关键项必须转持证技师复核 |
+| 5 | **结单** | 材料齐备 + 原因证实 + 复测通过并签名才允许结单 |
+| 6 | **交付** | 结单后交付技师版/车主版；有待办则保持开放并交付待办清单 |
+
+前序决策影响结单与交付时的可见状态，因此这是**流程决策**而非六道独立问答；资格不足时，正确答案可以以待办清单收尾。
 
 ### 数据采集与质量评估
 
@@ -157,13 +251,35 @@ flowchart LR
 | 轨迹 | **200,000 条**等长六步轨迹：参考答案、错一步、错三步、Qwen-plus 独立作答各一条 | SHA-256 全量锚定 |
 | 划分 | train 33,186 / dev 8,262 / test 8,552；按章节×证据×复核×复测组合分组，**集合间组合组互斥**（144/36/36 族） | 审计脚本 |
 | 结单状态（test） | 保持开放 8,334 / 提交复测 188 / 允许结单 30 | 审计脚本 |
-| 教师回执 | **828 个** Qwen-plus 批次回执覆盖全部工单；六步全对仅 455 单（0.91%），低分作答保留为训练候选 | `rl/qwen_workflows.py` |
+| 教师回执 | **828 个** Qwen-plus 批次回执覆盖全部工单；低分作答保留为训练候选 | `rl/qwen_workflows.py` |
+| 教师成绩分布 | 0 分 1,492 · 1 分 6,527 · 2 分 30,985 · 3 分 3,391 · 4 分 4,751 · 5 分 2,399 · **6 分 455（0.91%）** | 全量审计 |
 | 反例设计 | 每单内置「错一步」「错三步」答案；**步骤齐全但决策错误**（错引手册 / 绕过必要复核 / 违规结单 / 提前交付）**最高 2/6 分**——评分能识别「步骤齐全但决策错误」 | 评分规则穷举验证 |
 | 评分一致性 | 6 个手工标注案例穷举全部 **729 种**六步回答逐条复算；100 单 × 729 = **72,900 种回答 CPU 与 GPU 奖励完全一致** | `rl/workflows.py` |
 
-### 训练与评测（Qwen2.5-7B · RTX 3090）
+### 训练配置与 57 次训练（Qwen2.5-7B · RTX 3090）
 
-NF4 量化加载、**冻结主干**，只训练三个结构化动作输出的秩 8 适配器。初轮四算法（DPO/PPO/GRPO/GAPO-HDI-v1）× 3 种子共 12 次；复核轮 **9 种方法 × 5 种子共 45 次训练**（每次 99,558 次样本暴露 / 778 次优化器更新，在线方法每单采样 8 条轨迹）。留出集成绩（%，均值 ± 种子间标准差）：
+| 项 | 值 |
+|---|---|
+| 基座 | Qwen2.5-7B-Instruct，NF4 量化加载，**冻结主干**；只训练三个结构化动作输出的秩 8 适配器 |
+| 环境 | wen02 · RTX 3090；Torch 2.11.0+cu128 · Transformers 5.22.2 · bitsandbytes 0.50.2 |
+| 初轮 | DPO / PPO / GRPO / GAPO-HDI-v1 × 种子 17/29/41 = **12 次** |
+| 复核轮 | 8 种偏好/RL 方法 + SFT 对照 × 5 种子（17/29/41/53/67）= **45 次**；另 5 次冻结基线评估 |
+| 对齐量 | 每次 99,558 次样本暴露 / 778 次优化器更新；在线方法每单采样 8 条轨迹，离线方法读偏好对 |
+| 干预方法 | DPO-NLL = DPO + 0.25×正确轨迹 NLL；IPO 目标对数优势差 5；GAPO-risk 严重错误额外扣 0.25；LOO-clip 用留一均值基线替换组内标准化 |
+
+#### 初轮：四算法 × 三种子（8,552 单留出集，%）
+
+| 方法 | 六步全对 | 平均奖励 | 严重错误率 ↓ | 可结单全对（30 单） |
+|---|---:|---:|---:|---:|
+| Base | 6.8 ± 0.0 | 48.8 ± 0.0 | 67.9 ± 0.0 | 0.0 ± 0.0 |
+| DPO | 54.4 ± 4.6 | 84.4 ± 3.0 | 14.8 ± 3.8 | 53.3 ± 30.0 |
+| PPO | **68.9 ± 9.9** | **92.1 ± 1.9** | **3.6 ± 0.9** | 54.4 ± 13.5 |
+| GRPO | 40.8 ± 0.1 | 84.3 ± 0.1 | 7.6 ± 0.2 | **70.0 ± 0.0** |
+| GAPO-HDI-v1 | 46.6 ± 9.8 | 86.3 ± 3.1 | 5.7 ± 2.7 | 62.2 ± 13.5 |
+
+初轮 PPO 整单最高但种子波动大；GRPO 在允许结单的 30 单中 21 单全对。四种方法补证阶段均为 100%，冻结基线该阶段也已达 100%。
+
+#### 复核轮：九方法 + SFT 对照 × 五种子（%，均值 ± 种子间标准差）
 
 | 方法 | 六步全对 | 严重错误率 ↓ | 需复测全对（188 单） | 可结单全对（30 单） |
 |---|---:|---:|---:|---:|
@@ -178,26 +294,51 @@ NF4 量化加载、**冻结主干**，只训练三个结构化动作输出的秩
 | DPO-NLL | 95.21 ± 0.52 | 2.64 | 51.60 | 100.00 |
 | **SFT（监督对照）** | **97.75 ± 0.24** | 1.48 | **69.57** | **100.00** |
 
-**核验口径**：按工单编号独立重算开发 + 测试集共 **840,700 条**六步预测（六阶段、归一化奖励、严重错误、结单子集逐项检查）；原三种子的四项整单指标复现差为零；方法间差值按种子 × 工单组合组配对重采样 4,000 次给 95% 区间（探索性比较，未作多重比较校正）。
+**三个关键结论**：① 分布内结构化决策上，SFT 97.75% 高于纯偏好/RL 方法，最强纯 RL 为 LOO-clip 72.78%；② DPO 加正确轨迹 NLL 后提高 39.27 个百分点至 95.21%，说明主要失分来自正确动作似然不足；③ 需复测的 188 单只有含 NLL 项的方法能整单答对，纯优势类方法五种子均为 0%。
 
-### 持续迭代
+### 配对统计与核验口径
 
-复验命令链（[见下文](#完整工单强化学习实验2026-12-09)）覆盖：全量回归 → 双压测快照核验 → 同会话多轮实测 → 数据审计 → 训练 → PDF 报告重建。新手册 / 新接车叙述经 `rl/workflows.py` + `rl/qwen_workflows.py` 重新生成后自动进入同一审计口径；新算法只需注册进训练入口即可进入同一评测与统计口径。
+| 比较（前 − 后） | 六步全对差（pp） | 95% 配对区间 | 严重错误率差（pp） | 95% 区间 |
+|---|---:|---|---:|---|
+| DPO − GAPO-HDI-v1 | +7.21 | [−2.75, +17.06] | +8.02 | [+4.33, +12.70] |
+| DPO-NLL − DPO | +39.27 | 显著为正 | −10.7 | 显著为负（改善） |
+| SFT − DPO-NLL | +2.54 | — | −1.16 | — |
+| GAPO-risk − GAPO-HDI-v1 | — | — | −1.54 | 区间含零 |
+
+- **逐条重算**：按工单编号独立重算开发 + 测试集共 **840,700 条**六步预测，检查六阶段、归一化奖励、严重错误与结单子集；原三种子的四项整单指标复现差为零。
+- **区间方法**：按种子 × 工单组合组配对重采样 4,000 次取 95% 百分位；沿用已查看过的留出集，属于探索性比较，未作多重比较校正。
+- **原始证据**：[初轮逐种子指标](rl/comparison.json) · [复核轮成绩与预测](rl/interventions) · [统计审计](rl/interventions/audit.json)。
+
+### 持续迭代与复验命令链
+
+```bash
+# 全量回归 → 双单机快照核验 → 同会话多轮实测
+python -m unittest discover -s tests -q
+python loadtest/verify_evidence.py
+python loadtest/verify_evidence.py loadtest/evidence_rl_preflight
+python loadtest/multiturn.py
+
+# 分布式容量复验（需部署主机与私有测试账号文件）
+python loadtest/distributed.py --base https://43.138.254.6 --host lt.caragent.local --users /private/bench.users --output new-waves.jsonl
+python -m loadtest.verify_distributed new-waves.jsonl new-summary.json
+python loadtest/distributed_checks.py /private/bench.users new-functional.json
+
+# 数据审计 → 初轮/复核轮/监督对照 → 统计 → PDF
+python rl/audit_workflows.py
+python rl/train_workflows.py
+python rl/train_workflows.py --interventions
+python rl/train_workflows.py --sft-control
+python rl/audit_interventions.py
+python report/build_workflow_report.py
+```
+
+从源数据重新生成需要 `CARAGENT_QWEN_KEY_1..4`，依次运行 `python rl/workflows.py` 与 `python rl/qwen_workflows.py`；训练时以 `CARAGENT_BASE_MODEL` 指向本地 7B 权重。新手册/新叙述生成后进入同一审计口径，新算法注册后进入同一训练、评测与统计口径。
 
 > 边界：数据为结构化合成工单（3 手册 / 16 叙述），允许结单子集仅 30 张独立工单；成绩衡量流程决策能力，不外推自由文本诊断、真实手册检索与门店表现——泛化结论需补充真实手册与脱敏病例后独立评测。
 
-## 设计宪法
+## Harness 机制深剖：核心知识图谱（Mermaid）
 
-| | 宪法 | 落地 |
-|---|---|---|
-| 一 | **Prompt Cache 神圣** | 同一 Agent 会话内 system 前缀冻结；压缩只替换中段并保留头尾 |
-| 二 | **窄腰核心** | 核心 = 一个循环 + 一个消息列表 + 一个工具调用协议；沙盒/记忆/技能/Hooks/取消/账本/存储全部挂在边上 |
-| 三 | **取消是请求，不是强杀** | Python 线程不可安全强杀——取消 = 令牌请求 + 检查点生效；已启动的操作记录结果后收尾 |
-| 四 | **猜测不回流** | 未经技师证实的候选原因留在工单；只有"证实原因+复测结果"经确认才结单进案例库 |
-
-## 系统知识图谱
-
-下图是整个项目的**概念知识图谱**：节点是模块/机制，连线是真实的控制流与数据流关系（连线上的文字即二者之间的关系语义）。
+[模块一的全景 SVG](#module-harness)展示单机与生产部署全栈；下图保留为核心运行时的 Mermaid 文字版，便于在 GitHub 上直接查看模块关系。节点是模块/机制，连线是真实的控制流与数据流关系。
 
 ```mermaid
 graph LR
@@ -653,7 +794,7 @@ flowchart LR
 ```
 
 
-## 多用户会话与并发（Session & Concurrency）
+## 单机并发机制深剖（SQLite / 进程内调度）
 
 从单用户本地 Agent 发展为多用户服务端系统时，这是两个必须独立设计的基础设施问题。本节回答：harness 里**谁和谁并发、怎么隔离、怎么不冲突**。
 
@@ -704,7 +845,7 @@ flowchart TD
 | 任务 | 并行 Sub-Agent 上限 | `MINIAGENT_SUBAGENT_CONCURRENCY` | 3 |
 | 模型 | LLM RPM 滑窗限流（chat/stream 共用） | `MINIAGENT_RPM_LIMIT` | 0（关） |
 
-**锁的分层**：同会话单写入 = 队列串行（结构性互斥，无需抢锁）；会话状态更新 = `sessions.version` **乐观锁**（`upsert_session(expected_version=…)`，版本不匹配抛 `StaleVersionError` 防 Lost Update）；写操作副作用 = request_id 幂等 + 写核对队列；跨进程/多实例 = 有意留白（单进程多线程边界，见已知边界）。
+**锁的分层**：同会话单写入 = 队列串行（结构性互斥，无需抢锁）；会话状态更新 = `sessions.version` **乐观锁**（`upsert_session(expected_version=…)`，版本不匹配抛 `StaleVersionError` 防 Lost Update）；写操作副作用 = request_id 幂等 + 写核对队列。本模块只承担单进程多线程；跨进程唯一索引、advisory lock 与 Celery 队列由 `production/` 实现。
 
 **同会话并发请求的三种语义**（对齐 OpenAI Agents Session 的区分）：
 
@@ -813,27 +954,27 @@ flowchart TD
 | 15 | `llm.py` | 238 | OpenAI 兼容+退避重试+SSE 流式/流中取消+RPM 限流 | [L2] | 429/5xx、半截参数被执行、限速雪崩 | kimi 重试语义 |
 | 16 | `acp.py` | 104 | stdio JSON-RPC 多 session 分发 | [L1] | 一条 print 毁掉协议流 | ACP 协议 |
 | 17 | `cli.py` | 118 | 交互/一次性+resume/cleanup/acp+--role | [L1] | GBK 乱码、无恢复入口 | — |
-| 18 | `web.py` | 1221 | HTTP+SSE+取消/steer/续聊/幂等/用户/审计/核对 | [L2] | 请求串目录、超时闸失效、重启丢状态 | — |
-| 24 | `concurrency.py` | 156 | 调度器+队列+Worker 池+分层限流+准入控制 | [L2] | 忙时全拒；用户互相挤占；并发写冲突 | Worker Pool/Semaphore |
-| 19 | `repair.py` | 282 | 维修角色提示+8 工具+完备性/安全判定 | [L2] | 通用编码人设做维修；凭码确诊 | 领域角色约束 |
-| 20 | `workorder.py` | 302 | 车辆/工单/状态机/复核队列/案例库 | [L2] | 会话与案件混淆；猜测回流案例 | 结构化工单 |
-| 21 | `manuals.py` | 121 | 车系/年款/动力适配筛选+关键词评分+引用 | [L2] | 错版手册误导维修；无引用不可回原文 | EPC/TSB 检索 |
-| 22 | `reportimport.py` | 129 | 诊断仪 CSV/JSON 导入→工单字段+附件保留 | [L1] | 检测数据靠手抄；附件丢失 | 设备导出格式 |
-| 23 | `deliverables.py` | 105 | 技师版（证据链）/车主版（已发现/待确认） | [L1] | 交付口径混乱；车主看到内部字段 | 双报告交付 |
+| 18 | `web.py / web_ui.py` | 778+443 | HTTP+SSE+取消/steer/续聊/幂等/用户/审计/核对 + Web UI | [L2] | 请求串目录、超时闸失效、重启丢状态 | — |
+| 19 | `concurrency.py` | 156 | 调度器+队列+Worker 池+分层限流+准入控制 | [L2] | 忙时全拒；用户互相挤占；并发写冲突 | Worker Pool/Semaphore |
+| 20 | `repair.py` | 282 | 维修角色提示+8 工具+完备性/安全判定 | [L2] | 通用编码人设做维修；凭码确诊 | 领域角色约束 |
+| 21 | `workorder.py` | 302 | 车辆/工单/状态机/复核队列/案例库 | [L2] | 会话与案件混淆；猜测回流案例 | 结构化工单 |
+| 22 | `manuals.py` | 121 | 车系/年款/动力适配筛选+关键词评分+引用 | [L2] | 错版手册误导维修；无引用不可回原文 | EPC/TSB 检索 |
+| 23 | `reportimport.py` | 129 | 诊断仪 CSV/JSON 导入→工单字段+附件保留 | [L1] | 检测数据靠手抄；附件丢失 | 设备导出格式 |
+| 24 | `deliverables.py` | 105 | 技师版（证据链）/车主版（已发现/待确认） | [L1] | 交付口径混乱；车主看到内部字段 | 双报告交付 |
 
 ### 逐模块详述（维修业务 5 模块）
 
-**19. 维修角色 `repair.py`[C01+C04]** — `REPAIR_PROMPT` 约束回答固定四段（已知事实/待确认/建议检查/依据），手册引用只允许来自检索 citation；8 个工具：`query_workorder`（返回自动附 `missing_fields` 与 `review_flag`）/ `list_workorders` / `search_manuals`（车型年款动力适配）/ `suggest_next_check`（确定性追问：年款缺→第一优先，其次故障码→实测→故障条件→候选）/ `record_test_result`（唯一可信测量来源，写）/ `close_workorder`（证实+复测才结单，写）/ `import_diag_report`（写）/ `generate_reports`。`check_completeness` 五项完备性 + `needs_review` 安全关键词（制动/气囊/转向/高压/冒烟/失控…）→ 建议转 `pending_review`。
+**20. 维修角色 `repair.py`[C01+C04]** — `REPAIR_PROMPT` 约束回答固定四段（已知事实/待确认/建议检查/依据），手册引用只允许来自检索 citation；8 个工具：`query_workorder`（返回自动附 `missing_fields` 与 `review_flag`）/ `list_workorders` / `search_manuals`（车型年款动力适配）/ `suggest_next_check`（确定性追问：年款缺→第一优先，其次故障码→实测→故障条件→候选）/ `record_test_result`（唯一可信测量来源，写）/ `close_workorder`（证实+复测才结单，写）/ `import_diag_report`（写）/ `generate_reports`。`check_completeness` 五项完备性 + `needs_review` 安全关键词（制动/气囊/转向/高压/冒烟/失控…）→ 建议转 `pending_review`。
 
-**20. 工单 `workorder.py`[C02+C06]** — 车辆档案（`vehicles.json`）与工单（`orders/*.json`）分离，一车多单、一单多会话；状态机迁移守卫（非法迁移抛错）；复核队列 `review_queue()`；结单 `close_with_case()` 要求证实原因+复测结果，确认后写 `cases.jsonl`（案例库可按关键词检索）；全部操作追加审计行；tmp+rename 原子写。
+**21. 工单 `workorder.py`[C02+C06]** — 车辆档案（`vehicles.json`）与工单（`orders/*.json`）分离，一车多单、一单多会话；状态机迁移守卫（非法迁移抛错）；复核队列 `review_queue()`；结单 `close_with_case()` 要求证实原因+复测结果，确认后写 `cases.jsonl`（案例库可按关键词检索）；全部操作追加审计行；tmp+rename 原子写。
 
-**21. 手册 `manuals.py`[C03]** — 手册 JSON 声明 `series/years/powertrains/version` 与分章节正文；检索两段式：适配筛选（年款不匹配整册排除）→ 章节关键词评分；引用固定格式 `《标题》 v版本 §章节 (p.页码)`；workdir `manuals/` 优先于随仓 `docs/manuals/`（同名去重）。
+**22. 手册 `manuals.py`[C03]** — 手册 JSON 声明 `series/years/powertrains/version` 与分章节正文；检索两段式：适配筛选（年款不匹配整册排除）→ 章节关键词评分；引用固定格式 `《标题》 v版本 §章节 (p.页码)`；workdir `manuals/` 优先于随仓 `docs/manuals/`（同名去重）。
 
-**22. 报告导入 `reportimport.py`[C05]** — CSV（中英文表头容错映射）与 JSON（含数据流 values）两种导出；原始附件拷贝 `attachments/`（防覆盖加时间戳）；故障码合并去重、数据流逐条入 measurements（by=确认技师）；设备直连是上一级演化。
+**23. 报告导入 `reportimport.py`[C05]** — CSV（中英文表头容错映射）与 JSON（含数据流 values）两种导出；原始附件拷贝 `attachments/`（防覆盖加时间戳）；故障码合并去重、数据流逐条入 measurements（by=确认技师）；设备直连是上一级演化。
 
-**23. 交付 `deliverables.py`[C07]** — 技师版保留证据链（逐条实测含操作人/时间、复核原因、待补信息）；车主版只讲已发现/已维修/仍待确认，不露内部字段、不下未证实结论；落盘 `deliverables/<工单>-{technician,owner}.md`。
+**24. 交付 `deliverables.py`[C07]** — 技师版保留证据链（逐条实测含操作人/时间、复核原因、待补信息）；车主版只讲已发现/已维修/仍待确认，不露内部字段、不下未证实结论；落盘 `deliverables/<工单>-{technician,owner}.md`。
 
-共用 Harness 模块（1–18）的设计详述与 miniagent 仓一致，见其 README；沙盒/记忆/技能/Hooks/ACP/会话等原模块设计不变。
+共用 Harness 模块（1–19）的设计详述与 miniagent 仓一致，见其 README；沙盒/记忆/技能/Hooks/ACP/会话等原模块设计不变。
 
 ## 验证证据（本次回归 + 原仓库历史记录）
 
@@ -887,9 +1028,9 @@ A 组 3 个编译类任务 + B 组 5 个复杂编程任务 + C 组 5 用户×20 
 | 记忆 | MEMORY.md 冻结快照+安检；案例库（证实后回流） | 无跨会话记忆（有意） | 无 memory 模块（有意）：日志即记忆 | 双路注入+fork 巩固+漂移检测 |
 | 技能 | frontmatter 两层披露 | 双路激活+wire 记账 | 三件套+Provider 契约+双层注册表 | 纯文档契约+紧/松双闭环 curator |
 | 子代理 | delegate_task 单点派生+并行只读调查 | 扁平子代理+swarm 限速 | 编排层独立成章：6 provider+Workflow 引擎+Ralph | fork 5 重隔离 |
-| 持久化 | JSONL 追加重放+SQLite 状态/幂等/写核对 | wire.jsonl 事件溯源 | SessionEvent 日志，"logged" 不变量 | SQLite 双 FTS5+软删归档 |
+| 持久化 | JSONL+SQLite；生产模式 PostgreSQL 事务/检查点/事件游标+Redis/Celery | wire.jsonl 事件溯源 | SessionEvent 日志，"logged" 不变量 | SQLite 双 FTS5+软删归档 |
 | 预算/观测 | 任务级账本（主/子/压缩同预算）+耗时分解 | 预算 ledger | — | 预算驱动+refund |
-| 领域层 | 维修角色/结构化工单/手册适配引用/报告导入/双版交付 | —（通用编码） | —（通用） | —（通用） |
+| 领域层 | 维修角色/结构化工单/手册适配引用/报告导入/双版交付 + RL 流程决策训练 | —（通用编码） | —（通用） | —（通用） |
 | **设计理念** | **最小完备+领域约束，痛了再加** | 确定性优先，用户在场 | 归约主义：拒绝新状态容器 | 纵深防御，无人值守 |
 
 **三点结构性观察**：① 记忆的四种答案是四方分歧最大的地方 — CarAgent 平文件快照+案例库 / kimi 干脆不要 / dsh 用"没有 memory 模块"这个否定本身作答案（日志即记忆）/ Hermes 上双路注入+巩固流水线；② 沙盒的进程边界是第二个分水岭：CarAgent/kimi 在进程内做规则裁决（快但同进程），dsh/Hermes 把执行推到进程级沙盒（慢一档但爆炸半径小一档）；③ 领域层是 CarAgent 的差异化答案：把"角色提示+结构化工单+手册适配"做成数据模块而不是提示词玄学，验收可以离线回归。
@@ -957,9 +1098,8 @@ python -m miniagent --acp
 # Web 表面层（查询表单 + SSE 实时日志 + 取消 + 续聊 + 幂等 + 用户/审计）
 python -m miniagent.web
 
-# 测试（87 个离线模块测试 + 2 个端到端回归，FakeLLM/Mock 不触网）
-python tests/test_all.py
-python tests/test_e2e.py
+# 测试（121 项，含模块与端到端回归，FakeLLM/Mock 不触网）
+python -m unittest discover -s tests -q
 ```
 
 ### Web API 一览
@@ -1011,7 +1151,8 @@ def add_numbers(left: int, right: int) -> str:
 
 - 非流式模式下在途 LLM 请求不可中断（web 用的 SSE 日志流可观测全程；强中断需进程级沙盒）
 - 极小窗口压缩 thrash（第 6 级反抖动三件套，真实长会话逼近 30 万窗口时加）
-- `store.py`/`concurrency.py` 面向单进程多线程；多实例分布式锁（Redis/fencing token）与跨机队列是阶段 4 演化；调度为 FIFO 无优先级
+- `store.py`/`concurrency.py` 仅面向单进程多线程，FIFO 无优先级；跨进程持久会话使用 `production/`，其外部工具副作用仍无 exactly-once 保证，崩溃续办前必须人工核对
+- 生产容量数据来自 LoadTestLLM；真实模型供应商的延迟、限流与计费不在该容量结论内
 - 维修资料由使用方提供并负责版权；随仓手册为演示样例
 - 门店 DMS/配件库存/报价对接未做（C07 只交付文件版双报告；等字段与审核稳定后接）
 - 设备直连（OBD/CAN 实时流）未做（C05 只做文件导入）
@@ -1041,94 +1182,38 @@ miniagent/            # 24 个模块：19 个 Harness 模块 + 5 个维修业务
 ├── llm.py            # OpenAI 兼容客户端 + SSE 流式 + RPM 限流（238 行）
 ├── acp.py            # JSON-RPC 宿主（104 行）
 ├── cli.py            # 终端表面 + --role（118 行）
-├── web.py            # HTTP 表面 + SSE + 取消/steer/续聊/幂等（1221 行）
+├── web.py            # HTTP 表面 + SSE + 取消/steer/续聊/幂等（778 行）
+├── web_ui.py         # Web UI（443 行）
 ├── repair.py         # 维修角色提示 + 8 维修工具 + 完备性/安全判定（282 行）
 ├── workorder.py      # 车辆/工单/状态机/复核队列/案例库（302 行）
 ├── manuals.py        # 手册适配检索与引用（121 行）
 ├── reportimport.py   # 诊断报告 CSV/JSON 导入（129 行）
 └── deliverables.py   # 技师版/车主版交付报告（105 行）
-docs/                 # 完整报告 PDF + 工程问答 PDF
+docs/                 # 完整报告 PDF + 全景 HTML + 工程问答 PDF
+docs/diagrams/        # Harness / 会话并发 / 学习评测三张 SVG 矢量图
 docs/manuals/         # 示例手册库（A200 两个年款版 + B300，年款区分验收用）
 docs/samples/         # 诊断仪导出样例（CSV + JSON）
+production/           # FastAPI + PostgreSQL + Redis + Celery 持久会话服务
 skills/               # 内置技能（commit / py-test）
 hooks.d/              # 示例进程外 hook
-tests/                # 98 个离线模块测试 + 3 个端到端回归
-report/               # 报告源文件（XeLaTeX + HTML）
+tests/                # 121 项离线回归（含端到端与证据核验）
+report/               # 报告源文件（XeLaTeX + HTML + ReportLab）
 ```
 
 设计与决策详情见 `DESIGN.md`；完整论证见[技术报告 PDF](docs/caragent_report_full.pdf)。素材来源：《Agent 模块化设计教程 v2》· kimi-code v0.34 · hermes-agent 0.18.0。
 
-## 完整工单强化学习实验（2026-12-09）
+## 证据索引与复验边界
 
-每张工单依次作出六个决策。车辆身份不足时暂缓引用手册，读数缺单位或矛盾时补证，安全关键项要求人工复核。只有材料齐备、原因已证实、复测通过并签名的工单才允许结单并向指定收件人交付。仍有未完成事项时交付待办清单。
+| 证据 | 内容 |
+|---|---|
+| [全景 HTML](docs/caragent_overview.html) · [三张 SVG](docs/diagrams/) | 三大模块工作逻辑、知识图谱与全量表格 |
+| [分布式验收报告](loadtest/evidence_session_pg/REPORT.md) · [发布版对账](loadtest/evidence_session_pg/release-summary.json) | 100/200/500 人容量、16 项故障断言、迁移恢复、2,400 任务逐单对账 |
+| [单机云端证据](loadtest/evidence_20261209/) · [本地复测](loadtest/evidence_rl_preflight/) | SQLite 100 用户压测、114/120 请求对账 |
+| [同会话实测](rl/multiturn.json) · [实测脚本](loadtest/multiturn.py) | 四请求 1+3×409；五轮执行区间零重叠 |
+| [5 万工单](rl/workorders_50k.jsonl) · [数据审计](rl/workflow_audit.json) | 200,000 轨迹、组合组互斥、教师成绩与 SHA-256 锚定 |
+| [初轮指标](rl/comparison.json) · [复核轮统计](rl/interventions/audit.json) | 12 + 45 次训练、逐种子预测、配对重采样区间 |
+| [完整技术报告](docs/caragent_report_full.pdf) · [RL 实验报告](report/rl_workflows.pdf) | 可打印技术文档与实验报告 |
+| [生产部署手册](production/README.md) · [数据库结构](production/schema.sql) | 安装、接口、迁移与恢复 |
+| `tests/`（本仓 121）+ MiniAgent `tests/`（116） | FakeLLM/Mock 离线回归，不触网 |
 
-```mermaid
-flowchart LR
-  I[接车] --> M[查适配手册] --> E[补充或核验证据] --> R[人工复核]
-  R --> C{结单条件}
-  C -->|满足且已签名| D[结单并交付技师版或车主版]
-  C -->|有待办或需复测| H[保持开放并交付待办清单]
-```
-
-**数据与奖励。** 50,000 张合成工单组合了 3 份示例手册、6 个章节、16 种接车叙述及工单字段。每单包含参考轨迹、仅错一步、错三步和 Qwen-plus 给出的六步决策，共 200,000 条等长轨迹。模型作答按批次保留服务回执，Qwen-plus 可见目录匹配结果。按章节、证据状态、复核状态和复测状态分组后，训练、开发和测试集分别为 33,186、8,262、8,552 单。不同集合的组合组互斥，单步观察可能重复。[完整数据](rl/workorders_50k.jsonl) · [数据审计](rl/workflow_audit.json)
-
-Qwen-plus 的输入是压缩后的字段和目录匹配位置。828 个批次回执覆盖全部工单，其中 455 张工单的六步决策全对（0.91%）。生成轨迹的覆盖率和决策正确率分别核验，低分作答保留为候选。
-
-满分 6 分。错引手册、绕过必要复核、违规结单或提前交付，最高 2 分。测试穷举六个手工标注案例的全部 729 种六步回答，逐条复算正式集的四种答案，并对 100 张工单的 72,900 种回答交叉核验 CPU 与 GPU 奖励。[规则](rl/workflows.py) · [工单集成测试](tests/test_rl_workflow.py)
-
-**训练。** 在 RTX 3090 上以 NF4 加载 Qwen2.5-7B-Instruct。冻结主干，训练秩 8 的三个动作输出适配器。四种算法均用 17、29、41 三个种子，两次完整遍历训练集，再均衡补采保持开放、提交复测和允许结单三类工单。DPO 使用已评分偏好对，其余三种方法每单采样八条轨迹。前序决策影响结单和交付时的可见状态。环境为 Torch 2.11.0+cu128、Transformers 5.22.2、bitsandbytes 0.50.2。[训练入口](rl/train_workflows.py) · [逐种子指标](rl/comparison.json) · [12 个适配器](rl/adapters)
-
-**留出集成绩。** 数值为百分数，按三个种子报告均值 ± 样本标准差。平均奖励已除以 6，严重错误率越低越好。可结单全对率只统计满足结单条件的测试工单。
-
-| 方法 | 六步全对 | 平均奖励 | 严重错误率 | 可结单全对 |
-|---|---:|---:|---:|---:|
-| Base | 6.8 ± 0.0 | 48.8 ± 0.0 | 67.9 ± 0.0 | 0.0 ± 0.0 |
-| DPO | 54.4 ± 4.6 | 84.4 ± 3.0 | 14.8 ± 3.8 | 53.3 ± 30.0 |
-| PPO | 68.9 ± 9.9 | 92.1 ± 1.9 | 3.6 ± 0.9 | 54.4 ± 13.5 |
-| GRPO | 40.8 ± 0.1 | 84.3 ± 0.1 | 7.6 ± 0.2 | 70.0 ± 0.0 |
-| GAPO-HDI-v1 | 46.6 ± 9.8 | 86.3 ± 3.1 | 5.7 ± 2.7 | 62.2 ± 13.5 |
-
-PPO 的六步全对率最高（68.9%），严重错误率最低（3.6%）。GRPO 在允许结单的 30 单中有 21 单六步全对。四种训练方法的补证正确率均为 100%，冻结基线在这一阶段也达到 100%。
-
-测试集中 8,334 单应保持开放、188 单应提交复测、30 单允许结单。工单来自有限的手册和叙述，模型能读取规则系统提供的前置材料摘要。该实验衡量结构化流程决策，外推到其他手册、自由文本诊断及实际门店均需要独立证据。[实验 PDF](report/rl_workflows.pdf)
-
-**运行时核验。** 同一会话四个请求并发，受理一个，其余三个返回 409。五次受理覆盖运行中与队列中取消、相同请求号重放、新请求号续办。另对历史 100 用户快照和本地 100 用户回环快照分别复核。历史快照中二发请求实际使用了新会话，同会话保护的证据来自带会话 ID 的探针和五轮测试。[五轮记录](rl/multiturn.json) · [历史复核](loadtest/evidence_20261209/REPORT.md) · [本地复测](loadtest/evidence_rl_preflight/README.md)
-
-**复验。** 在仓库根目录运行以下命令。生成新一轮 Qwen 作答需要环境变量 CARAGENT_QWEN_KEY_1 至 CARAGENT_QWEN_KEY_4 各提供一个密钥。训练时用 CARAGENT_BASE_MODEL 指向本地 7B 权重目录，PDF 构建使用 ReportLab，字体可由 CARAGENT_CJK_FONT 指定。
-
-```sh
-python -m unittest discover -s tests -q
-python loadtest/verify_evidence.py
-python loadtest/verify_evidence.py loadtest/evidence_rl_preflight
-python loadtest/multiturn.py
-python rl/audit_workflows.py
-python rl/train_workflows.py
-python report/build_workflow_report.py
-```
-
-从源数据重新生成时依次执行 `python rl/workflows.py` 和 `python rl/qwen_workflows.py`，随后重新审计、训练和生成报告。早期接车样本质量审计与 7B 引用选择预实验保留在[阶段报告](report/rl_preflight.pdf)和[原始预实验指标](rl/metrics_calibrated.json)中。
-
-## DPO、GAPO 与训练干预的五种子复核
-
-沿用同一份 5 万单数据、冻结的 7B 主干和低秩动作头，保留原先的三个种子，再加入 53、67。八种偏好或强化学习方法和一个纯监督对照各运行五次，共 45 次训练。每次有 99,558 次训练样本暴露和 778 次优化器更新。在线方法每单采八条轨迹，离线方法读取已有轨迹，采样成本不同。五次基线评估共享同一冻结模型。
-
-| 方法 | 六步全对（均值 ± 种子间标准差，%） | 严重错误率（%） | 需复测全对（188 单，%） | 可结单全对（30 单，%） |
-|---|---:|---:|---:|---:|
-| Base | 6.82 ± 0.00 | 67.87 | 0.00 | 0.00 |
-| DPO | 55.94 ± 4.13 | 13.37 | 0.00 | 44.00 |
-| GAPO-HDI-v1 | 48.73 ± 10.82 | 5.34 | 0.00 | 60.67 |
-| PPO | 65.38 ± 16.26 | 3.68 | 0.00 | 51.33 |
-| GRPO | 44.23 ± 7.87 | 6.65 | 0.00 | 65.33 |
-| DPO-NLL | 95.21 ± 0.52 | 2.64 | 51.60 | 100.00 |
-| IPO | 45.21 ± 1.95 | 16.80 | 0.00 | 18.67 |
-| GAPO-risk | 49.19 ± 12.03 | 3.81 | 0.00 | 65.33 |
-| LOO-clip | 72.78 ± 9.59 | 1.25 | 0.00 | 65.33 |
-| SFT | 97.75 ± 0.24 | 1.48 | 69.57 | 100.00 |
-
-**DPO 与 GAPO。** DPO 的六步全对率比 GAPO-HDI-v1 高 7.21 个百分点，配对 95% 区间为 −2.75 到 +17.06。DPO 的严重错误率也高 8.02 个百分点，区间为 +4.33 到 +12.70。GAPO-risk 训练时在原回报上对严重错误额外扣 0.25，严重错误率再降 1.54 个百分点，区间包含零。
-
-**干预与对照。** DPO-NLL 在 DPO 损失上加 0.25 倍正确轨迹的逐步负对数似然，六步全对率提高 39.27 个百分点。纯监督对照 SFT 只保留这个正确动作损失，比 DPO-NLL 再高 2.54 个百分点。IPO 使用相同偏好对，目标对数优势差取 5。LOO-clip 将 GRPO 的组内标准化替换为留一均值基线，保留逐步裁剪和 KL 约束。其严重错误率为 1.25%，但需复测组的 188 单在五个种子下都没有整单答对。[IPO 原文](https://arxiv.org/abs/2310.12036) · [留一基线来源](https://arxiv.org/abs/2402.14740) · [GAPO 原文](https://arxiv.org/abs/2510.21830)
-
-**核验口径。** 按工单编号复算开发集和测试集共 840,700 条六步预测，检查六个阶段、归一化奖励、严重错误和结单子集。原三个种子的四项整单指标复现差为零。差值区间按种子与工单组合组配对重采样 4,000 次。沿用已查看过的留出集，区间用于探索性比较，未作多重比较校正。数据为结构化合成工单，允许结单子集只有 30 张独立工单。[逐种子成绩及原始预测](rl/interventions) · [统计与配对区间](rl/interventions/audit.json) · [实验报告](report/rl_workflows.pdf)
-
-复验顺序为 `python rl/train_workflows.py --interventions`、`python rl/train_workflows.py --sft-control`、`python rl/audit_interventions.py` 和 `python report/build_workflow_report.py`。损失与梯度测试可用 `python rl/check_objectives.py --device cuda`。
+**统一边界**：① 分布式容量使用确定性模拟模型，真实供应商耗时、限流与计费需另测；② 零错误率为每档 300/600/1,500 任务的有限样本观察值；③ RL 使用 3 手册/16 叙述的结构化合成数据，可结单子集仅 30 单，不外推真实门店；④ 外部工具副作用无 exactly-once 保证，崩溃后需人工核查；⑤ 同会话串行证据来自专门探针与多轮实测，而非压测主体中的重复会话。
