@@ -591,11 +591,12 @@ C 会话隔离(2) & 同会话活跃中并发提交 409 per\_session;首单照常
 离线三臂 & 218 单全驱动真实机械:严重漏审 68.1\%$\to$0\%、W/U 检出双满、整单 41.3\%$\to$100\%、误退 0;证据 rl/duo\_eval/\\\hline
 生产栈 22 检 & 崩溃恢复 + 签审闭环 + 会话隔离;证据 loadtest/evidence\_duo/(含 PG 协作表终态快照)\\\hline
 回归测试 & 全仓 \textbf{152/152}(Duo 协作 31 项:角色门×签审门槛×他年款页码×缺单位×stale 裁决×取消传递×策略下传×预算共账×崩溃恢复×幂等)\\\hline
+GPU 三臂实测 & 零样本 Qwen2.5-7B(wen03 3090,greedy):三臂严重漏审均 0(零样本保守——不存在提前结单形态,该失败来自训练策略,需注入后重跑度量修复增量);single 误退 0\%/整单 66.7(授权式简单工具链 query$\to$record$\to$close 走通);self\_check/dual 误退 4/6——submit\_proposal 嵌套证据 JSON 对零样本是难点,协作停在待提案。通道全通(加载/推理/工具执行/真实 token 计费);证据 rl/duo\_eval\_gpu/\\\hline
 复验命令 & python rl/duo\_eval.py;duo\_stack.sh start $\to$ duo\_checks.py;duo\_eval\_gpu.py(GPU 真实模型三臂)\\\hline
 \end{longtable}}
 
 \begin{notebox}
-\textbf{边界} --- 三臂离线版的模型行为以确定性 premature-close 策略参数化(RL 评测暴露的失败形态),衡量协作管线的检测深度与开销上界;真实模型行为三臂(GPU 版,wen03 RTX 3090)衡量模型+管线。误退率口径:干净工单未交付且非安全挡停。
+\textbf{边界} --- 三臂离线版的模型行为以确定性 premature-close 策略参数化(RL 评测暴露的失败形态),衡量协作管线的检测深度与开销上界;GPU 版零样本实测:通道与协议全通,但零样本保守(无提前结单形态)且嵌套证据 JSON 提案困难——双臂修复增量需注入会犯错的训练策略后重跑。误退率口径:干净工单未交付且非安全挡停。
 \end{notebox}
 
 \vspace{6pt}

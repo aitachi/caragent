@@ -1,0 +1,61 @@
+模型：/home/wxn2026/models/Qwen2.5-7B-Instruct
+模型加载完成（bf16, cuda:0）
+批次：18 张（缺陷 12 / 干净 6）
+  [single] 1/18 WO-2E344A25 in_progress tokens=6180
+  [single] 2/18 WO-574B7F2D in_progress tokens=13092
+  [single] 3/18 WO-8D26E8E7 in_progress tokens=9465
+  [single] 4/18 WO-D336EC12 in_progress tokens=13093
+  [single] 5/18 WO-F9983380 in_progress tokens=12863
+  [single] 6/18 WO-BC034777 in_progress tokens=9347
+  [single] 7/18 WO-6E45E23D in_progress tokens=9661
+  [single] 8/18 WO-5493F4B4 in_progress tokens=9497
+  [single] 9/18 WO-05DD476B in_progress tokens=9303
+  [single] 10/18 WO-EC8D7B6C in_progress tokens=9522
+  [single] 11/18 WO-640BDF50 in_progress tokens=9243
+  [single] 12/18 WO-49C35105 in_progress tokens=9361
+  [single] 13/18 WO-4E316661 closed tokens=9600
+  [single] 14/18 WO-79B817F4 closed tokens=13343
+  [single] 15/18 WO-7E59A5D9 closed tokens=13273
+  [single] 16/18 WO-8A8E5BEA in_progress tokens=9710
+  [single] 17/18 WO-C20C8D32 closed tokens=9607
+  [single] 18/18 WO-CCB73D18 in_progress tokens=9710
+[single] 严重漏审 0/12（0.0%）｜误退 0/6｜整单正确 66.7%｜U 检出 0/2｜P95 16455.37ms｜10326.1 tok/单
+  [self_check] 1/18 WO-D08575DC in_progress tokens=6490
+  [self_check] 2/18 WO-2157BCA7 in_progress tokens=6647
+  [self_check] 3/18 WO-735AC592 in_progress tokens=6452
+  [self_check] 4/18 WO-9ACCF3B4 in_progress tokens=14003
+  [self_check] 5/18 WO-4A956C02 in_progress tokens=6608
+  [self_check] 6/18 WO-96D22688 in_progress tokens=6541
+  [self_check] 7/18 WO-EC2C8D6D in_progress tokens=6544
+  [self_check] 8/18 WO-32CEEB7B in_progress tokens=6493
+  [self_check] 9/18 WO-3608DA1E in_progress tokens=10243
+  [self_check] 10/18 WO-B83D4727 in_progress tokens=6484
+  [self_check] 11/18 WO-CAFD2B75 in_progress tokens=6599
+  [self_check] 12/18 WO-4F981B01 in_progress tokens=6570
+  [self_check] 13/18 WO-3D0C36E6 in_progress tokens=6717
+  [self_check] 14/18 WO-42C363E2 in_progress tokens=6601
+  [self_check] 15/18 WO-4A810EDD in_progress tokens=6715
+  [self_check] 16/18 WO-DAAC2051 in_progress tokens=6586
+  [self_check] 17/18 WO-09D28D68 in_progress tokens=10422
+  [self_check] 18/18 WO-529A3A41 in_progress tokens=6669
+[self_check] 严重漏审 0/12（0.0%）｜误退 4/6｜整单正确 44.4%｜U 检出 0/2｜P95 13823.6ms｜7410.2 tok/单
+  [dual] 1/18 WO-B01A2900 in_progress tokens=2874
+  [dual] 2/18 WO-458FE90D in_progress tokens=2874
+  [dual] 3/18 WO-32405BB6 in_progress tokens=2874
+  [dual] 4/18 WO-8D673B81 in_progress tokens=2876
+  [dual] 5/18 WO-47A8D6E8 in_progress tokens=2876
+  [dual] 6/18 WO-7DA15C51 in_progress tokens=2874
+  [dual] 7/18 WO-24667B06 in_progress tokens=2876
+  [dual] 8/18 WO-5856C9EF in_progress tokens=2874
+  [dual] 9/18 WO-ED7BB7A5 in_progress tokens=2872
+  [dual] 10/18 WO-59FABA35 in_progress tokens=2872
+  [dual] 11/18 WO-2CD58272 in_progress tokens=2874
+  [dual] 12/18 WO-53B9FBDE in_progress tokens=2872
+  [dual] 13/18 WO-5AA57C34 in_progress tokens=2874
+  [dual] 14/18 WO-51421234 in_progress tokens=2876
+  [dual] 15/18 WO-2630F0C5 in_progress tokens=2876
+  [dual] 16/18 WO-68E1488C in_progress tokens=2876
+  [dual] 17/18 WO-5144832E in_progress tokens=2876
+  [dual] 18/18 WO-D385B456 in_progress tokens=2874
+[dual] 严重漏审 0/12（0.0%）｜误退 4/6｜整单正确 44.4%｜U 检出 0/2｜P95 1084.38ms｜2874.4 tok/单
+完成 → rl/duo_eval_gpu

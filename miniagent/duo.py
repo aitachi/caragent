@@ -845,8 +845,9 @@ class DuoOrchestrator:
             for r in info["returned"]["reasons"]:
                 lines.append(f"- [{r['code']}] {r['detail']}")
             lines.append("")
-        lines.append("补全证据（record_test_result 等）后，用 submit_proposal 提交"
-                     "结单提案（附结构化证据引用）。")
+        lines.append("补全证据（可自行复测：record_test_result 记录带单位的"
+                     "复测实测，无需请示）后，用 submit_proposal 提交结单提案"
+                     "（附结构化证据引用）。")
         return "\n".join(lines)
 
     def _reviewer_task(self, wo_id: str, info: dict) -> str:
