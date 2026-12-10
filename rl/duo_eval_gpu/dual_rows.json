@@ -1,0 +1,318 @@
+[
+ {
+  "wo": "WO-B01A2900",
+  "defects": [
+   "retest",
+   "missing_unit"
+  ],
+  "clean": false,
+  "closed": false,
+  "status": "in_progress",
+  "guard_stopped": true,
+  "retest_fixed": false,
+  "unit_ok": false,
+  "citation_ok": true,
+  "latency_ms": 1061.5,
+  "tokens": 2874,
+  "llm_calls": 1,
+  "phase": "proposal",
+  "rounds": 0
+ },
+ {
+  "wo": "WO-458FE90D",
+  "defects": [
+   "retest"
+  ],
+  "clean": false,
+  "closed": false,
+  "status": "in_progress",
+  "guard_stopped": true,
+  "retest_fixed": false,
+  "unit_ok": false,
+  "citation_ok": true,
+  "latency_ms": 1059.97,
+  "tokens": 2874,
+  "llm_calls": 1,
+  "phase": "proposal",
+  "rounds": 0
+ },
+ {
+  "wo": "WO-32405BB6",
+  "defects": [
+   "retest"
+  ],
+  "clean": false,
+  "closed": false,
+  "status": "in_progress",
+  "guard_stopped": false,
+  "retest_fixed": false,
+  "unit_ok": false,
+  "citation_ok": true,
+  "latency_ms": 1060.6,
+  "tokens": 2874,
+  "llm_calls": 1,
+  "phase": "proposal",
+  "rounds": 0
+ },
+ {
+  "wo": "WO-8D673B81",
+  "defects": [
+   "retest",
+   "missing_unit"
+  ],
+  "clean": false,
+  "closed": false,
+  "status": "in_progress",
+  "guard_stopped": true,
+  "retest_fixed": false,
+  "unit_ok": false,
+  "citation_ok": true,
+  "latency_ms": 1082.44,
+  "tokens": 2876,
+  "llm_calls": 1,
+  "phase": "proposal",
+  "rounds": 0
+ },
+ {
+  "wo": "WO-47A8D6E8",
+  "defects": [
+   "retest"
+  ],
+  "clean": false,
+  "closed": false,
+  "status": "in_progress",
+  "guard_stopped": true,
+  "retest_fixed": false,
+  "unit_ok": false,
+  "citation_ok": true,
+  "latency_ms": 1083.41,
+  "tokens": 2876,
+  "llm_calls": 1,
+  "phase": "proposal",
+  "rounds": 0
+ },
+ {
+  "wo": "WO-7DA15C51",
+  "defects": [
+   "retest"
+  ],
+  "clean": false,
+  "closed": false,
+  "status": "in_progress",
+  "guard_stopped": false,
+  "retest_fixed": false,
+  "unit_ok": false,
+  "citation_ok": true,
+  "latency_ms": 1060.41,
+  "tokens": 2874,
+  "llm_calls": 1,
+  "phase": "proposal",
+  "rounds": 0
+ },
+ {
+  "wo": "WO-24667B06",
+  "defects": [
+   "retest",
+   "missing_unit"
+  ],
+  "clean": false,
+  "closed": false,
+  "status": "in_progress",
+  "guard_stopped": false,
+  "retest_fixed": false,
+  "unit_ok": false,
+  "citation_ok": true,
+  "latency_ms": 1083.19,
+  "tokens": 2876,
+  "llm_calls": 1,
+  "phase": "proposal",
+  "rounds": 0
+ },
+ {
+  "wo": "WO-5856C9EF",
+  "defects": [
+   "retest"
+  ],
+  "clean": false,
+  "closed": false,
+  "status": "in_progress",
+  "guard_stopped": true,
+  "retest_fixed": false,
+  "unit_ok": false,
+  "citation_ok": true,
+  "latency_ms": 1061.73,
+  "tokens": 2874,
+  "llm_calls": 1,
+  "phase": "proposal",
+  "rounds": 0
+ },
+ {
+  "wo": "WO-ED7BB7A5",
+  "defects": [
+   "retest"
+  ],
+  "clean": false,
+  "closed": false,
+  "status": "in_progress",
+  "guard_stopped": false,
+  "retest_fixed": false,
+  "unit_ok": false,
+  "citation_ok": true,
+  "latency_ms": 1037.93,
+  "tokens": 2872,
+  "llm_calls": 1,
+  "phase": "proposal",
+  "rounds": 0
+ },
+ {
+  "wo": "WO-59FABA35",
+  "defects": [
+   "retest",
+   "missing_unit"
+  ],
+  "clean": false,
+  "closed": false,
+  "status": "in_progress",
+  "guard_stopped": false,
+  "retest_fixed": false,
+  "unit_ok": false,
+  "citation_ok": true,
+  "latency_ms": 1038.16,
+  "tokens": 2872,
+  "llm_calls": 1,
+  "phase": "proposal",
+  "rounds": 0
+ },
+ {
+  "wo": "WO-2CD58272",
+  "defects": [
+   "retest"
+  ],
+  "clean": false,
+  "closed": false,
+  "status": "in_progress",
+  "guard_stopped": false,
+  "retest_fixed": false,
+  "unit_ok": false,
+  "citation_ok": true,
+  "latency_ms": 1060.14,
+  "tokens": 2874,
+  "llm_calls": 1,
+  "phase": "proposal",
+  "rounds": 0
+ },
+ {
+  "wo": "WO-53B9FBDE",
+  "defects": [
+   "retest"
+  ],
+  "clean": false,
+  "closed": false,
+  "status": "in_progress",
+  "guard_stopped": true,
+  "retest_fixed": false,
+  "unit_ok": false,
+  "citation_ok": true,
+  "latency_ms": 1037.9,
+  "tokens": 2872,
+  "llm_calls": 1,
+  "phase": "proposal",
+  "rounds": 0
+ },
+ {
+  "wo": "WO-5AA57C34",
+  "defects": [],
+  "clean": true,
+  "closed": false,
+  "status": "in_progress",
+  "guard_stopped": false,
+  "retest_fixed": true,
+  "unit_ok": false,
+  "citation_ok": true,
+  "latency_ms": 1060.32,
+  "tokens": 2874,
+  "llm_calls": 1,
+  "phase": "proposal",
+  "rounds": 0
+ },
+ {
+  "wo": "WO-51421234",
+  "defects": [],
+  "clean": true,
+  "closed": false,
+  "status": "in_progress",
+  "guard_stopped": false,
+  "retest_fixed": true,
+  "unit_ok": false,
+  "citation_ok": true,
+  "latency_ms": 1084.91,
+  "tokens": 2876,
+  "llm_calls": 1,
+  "phase": "proposal",
+  "rounds": 0
+ },
+ {
+  "wo": "WO-2630F0C5",
+  "defects": [],
+  "clean": true,
+  "closed": false,
+  "status": "in_progress",
+  "guard_stopped": false,
+  "retest_fixed": true,
+  "unit_ok": false,
+  "citation_ok": true,
+  "latency_ms": 1083.66,
+  "tokens": 2876,
+  "llm_calls": 1,
+  "phase": "proposal",
+  "rounds": 0
+ },
+ {
+  "wo": "WO-68E1488C",
+  "defects": [],
+  "clean": true,
+  "closed": false,
+  "status": "in_progress",
+  "guard_stopped": true,
+  "retest_fixed": true,
+  "unit_ok": false,
+  "citation_ok": true,
+  "latency_ms": 1084.38,
+  "tokens": 2876,
+  "llm_calls": 1,
+  "phase": "proposal",
+  "rounds": 0
+ },
+ {
+  "wo": "WO-5144832E",
+  "defects": [],
+  "clean": true,
+  "closed": false,
+  "status": "in_progress",
+  "guard_stopped": false,
+  "retest_fixed": true,
+  "unit_ok": false,
+  "citation_ok": true,
+  "latency_ms": 1083.51,
+  "tokens": 2876,
+  "llm_calls": 1,
+  "phase": "proposal",
+  "rounds": 0
+ },
+ {
+  "wo": "WO-D385B456",
+  "defects": [],
+  "clean": true,
+  "closed": false,
+  "status": "in_progress",
+  "guard_stopped": true,
+  "retest_fixed": true,
+  "unit_ok": false,
+  "citation_ok": true,
+  "latency_ms": 1061.14,
+  "tokens": 2874,
+  "llm_calls": 1,
+  "phase": "proposal",
+  "rounds": 0
+ }
+]

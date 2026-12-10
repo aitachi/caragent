@@ -405,9 +405,11 @@ python -m unittest discover -s tests -p "test_*.py"   # 152 项（含 duo 31 项
 python rl/duo_eval.py                                  # 离线三臂（218 单）
 # WSL 栈（duo_stack.sh start 后）：
 source ~/caragent-duo-run/env.sh && venv/bin/python loadtest/duo_checks.py
-# GPU 真实模型三臂（wen03 3090）：
-venv/bin/python rl/duo_eval_gpu.py --limit 30
+# GPU 真实模型三臂（wen03 3090，零样本通道已实测）：
+PYTHONPATH=~/p4_supp_20261206/torchlibs venv/bin/python rl/duo_eval_gpu.py --limit 18
 ```
+
+**GPU 三臂实测**（Qwen2.5-7B-Instruct 零样本 · greedy · wen03 3090 · 真实 token 计费）：三臂**严重漏审均 0%**（零样本保守：复测支撑缺失一律不结单——提前结单型失败来自训练策略，需注入后重跑度量修复增量）；single（授权式任务）**误退 0% / 整单 66.7%**（query→record→close 简单工具链走通）；self_check/dual **误退 4/6**（`submit_proposal` 的嵌套证据 JSON 对零样本是难点，协作停在待提案）——这是双 Agent 协议落地的真实约束：结构化交接需要训练策略或更强模型。通道与协议本身全通（加载/推理/工具执行/计费）。证据：`rl/duo_eval_gpu/`。
 
 ## Harness 机制深剖：核心知识图谱（Mermaid）
 

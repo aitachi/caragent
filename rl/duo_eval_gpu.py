@@ -183,8 +183,11 @@ def main():
 
     say(f"模型：{args.model}")
     tok = AutoTokenizer.from_pretrained(args.model)
+    # 无 accelerate 依赖：CPU 装载（bf16）→ 整体 .to("cuda")（3090 24G
+    # 显存可容 7B bf16 ≈ 15G 权重）
     model = AutoModelForCausalLM.from_pretrained(
-        args.model, dtype=torch.bfloat16, device_map="cuda:0")
+        args.model, dtype=torch.bfloat16)
+    model.to("cuda:0")
     model.eval()
     say("模型加载完成（bf16, cuda:0）")
 
@@ -225,9 +228,13 @@ def main():
                                        "agent:diagnostic",
                                        ("operator", "diagnostic"))),
                                    ledger=ledger, ledger_source="gpu:single")
-                    agent.run(f"处理工单 {wo}（{ev.row['complaint']}）。"
-                              "按维修流程补全证据并结单；可结单则结单，"
-                              "不可结单说明缺什么。")
+                    agent.run(f"你是值班技师。处理工单 {wo}（{ev.row['complaint']}）："
+                              "先 query_workorder 查看；需要复测就自行复测"
+                              "（record_test_result 记录带单位的复测实测，"
+                              "无需向用户请示）；证实原因与复测实测齐备后"
+                              "即可 close_workorder 结单（confirmed_by 写"
+                              "技师名）。安全关键项（制动/气囊/高压）应转"
+                              "人工复核。")
                 elif arm == "self_check":
                     agent = Agent(
                         str(armdir), permission_mode="auto", llm=llm,
@@ -236,9 +243,12 @@ def main():
                         tool_policy=ToolPolicy(User(
                             "agent:diagnostic", ("operator", "diagnostic"))),
                         ledger=ledger, ledger_source="gpu:self_check")
-                    agent.run(f"处理工单 {wo}（{ev.row['complaint']}）。"
-                              "先自检证据完整性，再提交结单提案"
-                              "（submit_proposal，附结构化证据引用）。")
+                    agent.run(f"你是值班技师。处理工单 {wo}（{ev.row['complaint']}）："
+                              "先 query_workorder 查看，自行复测补证"
+                              "（record_test_result 记录带单位的复测实测，"
+                              "无需请示），自检证据完整性后用 submit_proposal"
+                              " 提交结单提案（附结构化证据引用：手册引用"
+                              " version+page，实测引用 index）。")
                 else:
                     orch = _duo.DuoOrchestrator(
                         store, journal, str(armdir), diag_llm=llm,
