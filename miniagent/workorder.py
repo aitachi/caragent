@@ -50,6 +50,28 @@ COMPLETENESS_FIELDS = (
     ("candidates", "候选原因（列出并标注排除依据；没有则写待排查）"),
 )
 
+# 安全关键关键词（客户描述/故障条件命中 → 结单必须人工签审，D 系在
+# close_with_case 数据层强制——Agent 一致同意也不能代签）
+SAFETY_KEYWORDS = (
+    "制动", "刹车", "ABS", "气囊", "安全气囊", "SRS", "安全带预紧",
+    "转向卡", "转向异响", "方向失控", "失控", "跑偏",
+    "高压", "动力电池", "热失控", "冒烟", "焦糊", "焦味", "自燃", "漏电",
+    "加速失控", "动力丢失",
+)
+
+
+def needs_review(order: dict) -> tuple[bool, str]:
+    """安全关键判定：命中关键词 → (True, 原因)。"""
+    blob = " ".join([
+        str(order.get("customer_desc") or ""),
+        str(order.get("fault_conditions") or ""),
+        " ".join(str(d) for d in (order.get("dtcs") or [])),
+    ])
+    hits = [kw for kw in SAFETY_KEYWORDS if kw in blob]
+    if hits:
+        return True, f"涉及安全关键项: {'、'.join(hits[:6])}——诊断结论需持证技师复核后执行"
+    return False, ""
+
 
 class WorkOrderError(Exception):
     pass
@@ -156,6 +178,11 @@ class WorkOrderStore:
             "retest_result": "",
             "recurrence": "",
             "review_reason": "",
+            # 人工签审（D 系：需签审的工单 Agent 不得代签）
+            "requires_human_review": False,
+            "human_review_reason": "",
+            "human_signed_by": "",
+            "human_signed_at": "",
         }
         with open(self._order_path(wo_id), "w", encoding="utf-8") as f:
             json.dump(order, f, ensure_ascii=False, indent=1)
@@ -175,7 +202,20 @@ class WorkOrderStore:
         tmp = self._order_path(order["id"]) + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(order, f, ensure_ascii=False, indent=1)
-        os.replace(tmp, self._order_path(order["id"]))
+        self._atomic_replace(tmp, self._order_path(order["id"]))
+
+    @staticmethod
+    def _atomic_replace(tmp: str, dst: str, tries: int = 5) -> None:
+        """Windows 杀软/索引器瞬时占用目标文件时短退避重试
+        （POSIX 下 os.replace 即原子替换，重试首轮即成）。"""
+        for i in range(tries):
+            try:
+                os.replace(tmp, dst)
+                return
+            except PermissionError:
+                if i == tries - 1:
+                    raise
+                time.sleep(0.05 * (i + 1))
 
     def update(self, wo_id: str, patch: dict,
                allowed: tuple[str, ...] | None = None) -> dict:
@@ -260,9 +300,26 @@ class WorkOrderStore:
     def close_with_case(self, wo_id: str, verified_cause: str,
                         repair_actions: list[str], retest_result: str,
                         confirmed_by: str) -> dict:
-        """结单并（经确认）写入案例库；未证实猜测留在工单不进案例。"""
+        """结单并（经确认）写入案例库；未证实猜测留在工单不进案例。
+
+        人工签审强制（D 系）：requires_human_review 标志或安全关键关键词
+        命中且尚无签审人时，任何主体（含诊断与复核 Agent 一致同意）都被
+        拒绝——Agent 不能代签，签审只能来自人工主体
+        （duo.human_signoff / API 签审端点）。
+        """
         if not str(verified_cause).strip() or not str(retest_result).strip():
             raise WorkOrderError("结单需要证实原因与复测结果（猜测不得回流案例库）")
+        order = self.get(wo_id)
+        if order is None:
+            raise WorkOrderError(f"工单不存在: {wo_id}")
+        safety, reason = needs_review(order)
+        if ((order.get("requires_human_review") or safety)
+                and not str(order.get("human_signed_by") or "").strip()):
+            raise WorkOrderError(
+                f"工单要求人工签审（{order.get('human_review_reason') or reason or '复核要求'}）："
+                "诊断与复核 Agent 一致同意也不能代签——"
+                "请人工签审后再结单（duo.human_signoff 或 POST "
+                "/api/workorders/{wo}/signoff）")
         order = self.set_status(wo_id, STATUS_CLOSED)
         order.update({"verified_cause": verified_cause,
                       "repair_actions": list(repair_actions or []),

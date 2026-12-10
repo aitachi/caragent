@@ -62,10 +62,15 @@ class ToolRuntime:
     ContextVar 只在 handler 调用期间暴露当前实例，因此线程/子代理不会串绑。
     """
 
-    def __init__(self, sandbox=None, skills=None, memory=None, registry=None):
+    def __init__(self, sandbox=None, skills=None, memory=None, registry=None,
+                 tool_policy=None, cancel=None):
         self.sandbox = sandbox
         self.skills = skills
         self.memory = memory
+        # 角色策略与取消令牌绑定：工具 handler 可见（submit_proposal 的
+        # 角色门、delegate_task 的取消/权限传递都从这里取）
+        self.tool_policy = tool_policy
+        self.cancel = cancel
         source = REGISTRY if registry is None else registry
         self.registry = {name: dict(spec) for name, spec in source.items()}
 
@@ -377,16 +382,21 @@ def save_lesson(text: str) -> str:
 
 
 @tool("delegate_task", "派生一个隔离子代理执行子任务（独立上下文/预算/transcript，"
-                       "只回传最终报告）。适合探索性、会污染主线上下文的子任务。", {
+                       "只回传最终报告）。子代理继承父任务的取消令牌（父取消→"
+                       "子在安全点停）与工具策略（不得取得父级未授予的写权限）；"
+                       "用量回卷父任务同一账本。", {
     "type": "object",
     "properties": {"task": {"type": "string", "description": "子任务描述"}},
     "required": ["task"],
 })
 def delegate_task(task: str) -> str:
     from . import subagent
-    sandbox = _runtime().sandbox
+    runtime = _runtime()
+    sandbox = runtime.sandbox
     mode = sandbox.mode if sandbox is not None else None
-    return subagent.run_subagent(task, _workdir(), permission_mode=mode)
+    return subagent.run_subagent(
+        task, _workdir(), permission_mode=mode,
+        cancel=runtime.cancel, tool_policy=runtime.tool_policy)
 
 
 @tool("memory_search", "在长期记忆 MEMORY.md 中按关键词检索条目（只读）。", {

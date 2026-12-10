@@ -127,11 +127,22 @@ class TestRepairE2E(unittest.TestCase):
         # 安全关键词 → 查单结果带复核标记（技师可据此转 pending_review）
         self.assertIn("复核", tool_results[0])
 
-        # 结单回流：猜测被拒 → 证实后结单入案例库（经注册表执行，runtime 已绑定）
+        # 结单回流：猜测被拒 → 安全关键单需人工签审（Agent 不得代签）→
+        # 签审后证实结单入案例库（经注册表执行，runtime 已绑定）
         r = tools.execute("close_workorder",
                           {"workorder_id": self.wid, "verified_cause": "",
                            "retest_result": "", "confirmed_by": "李工"})
         self.assertTrue(r.startswith("error:"))
+        from miniagent import duo as _duo
+        r = tools.execute("close_workorder",
+                          {"workorder_id": self.wid,
+                           "verified_cause": "燃油泵压力不足",
+                           "repair_actions": "更换燃油泵总成",
+                           "retest_result": "怠速 400kPa，路试正常",
+                           "confirmed_by": "李工"})
+        self.assertIn("人工签审", r)               # 未签审：数据层拒绝
+        _duo.human_signoff(self.store, _duo.DuoJournal(self.workdir),
+                           self.wid, "李工")
         r = tools.execute("close_workorder",
                           {"workorder_id": self.wid,
                            "verified_cause": "燃油泵压力不足",

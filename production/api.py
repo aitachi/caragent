@@ -37,6 +37,8 @@ class Job(BaseModel):
     text: str = Field(min_length=1, max_length=32000)
     session_id: str | None = Field(None, max_length=64)
     request_id: str | None = Field(None, max_length=128)
+    # Duo 模式：带工单号的提交在根任务下跑双角色协作（诊断→复核）。
+    workorder_id: str | None = Field(None, max_length=16)
 
 
 def owned(c, rid, user, lock=False):
@@ -91,7 +93,8 @@ def submit(job: Job, req: Request, user=Depends(owner)):
         raise HTTPException(429, "rate limit")
     key = job.request_id or req.headers.get("Idempotency-Key") or uuid.uuid4().hex
     try:
-        r = db.submit(user, job.text, job.session_id, key)
+        r = db.submit(user, job.text, job.session_id, key,
+                      duo_workorder=job.workorder_id or "")
     except KeyError:
         raise HTTPException(404, "session")
     except db.Conflict as exc:
@@ -240,6 +243,36 @@ def steer(rid: str, note: Guidance, user=Depends(owner)):
         )
         db.event(c, rid, "steered")
         return {"ok": True}
+
+
+@app.post("/api/workorders/{wo_id}/signoff")
+def workorder_signoff(wo_id: str, user=Depends(owner)):
+    """Duo 人工签审：operator/admin（人工主体）可签；viewer 403；
+    Agent 主体在数据层被拒（agent:* 不可代签）。幂等。"""
+    u = next((x for x in users().values() if x.name == user), None)
+    roles = set(u.roles) if u else set()
+    try:
+        from .duo import signoff_api
+        order = signoff_api(wo_id.strip().upper(), user, roles)
+    except KeyError:
+        raise HTTPException(404, "workorder")
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc))
+    return {"ok": True, "workorder": order["id"],
+            "human_signed_by": order["human_signed_by"],
+            "status": order["status"]}
+
+
+@app.get("/api/workorders/{wo_id}/duo")
+def workorder_duo(wo_id: str, user=Depends(owner)):
+    """协作状态：当前阶段/谁在等谁/历史裁决与理由/签审（owner 域内）。"""
+    try:
+        from .duo import duo_view
+        return {"ok": True, **duo_view(wo_id.strip().upper(), user)}
+    except KeyError:
+        raise HTTPException(404, "workorder")
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc))
 
 
 @app.exception_handler(RedisError)

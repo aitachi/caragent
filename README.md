@@ -7,7 +7,7 @@ CarAgent 面向汽车维修问答。接待人员或维修技师可以把车型�
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Deps](https://img.shields.io/badge/deps-requests%20only-8A2BE2)
-![Tests](https://img.shields.io/badge/tests-121%2F121-brightgreen)
+![Tests](https://img.shields.io/badge/tests-152%2F152-brightgreen)
 ![Sessions](https://img.shields.io/badge/500%20users-0%25%20errors-brightgreen)
 ![RL](https://img.shields.io/badge/7B%20training-57%20runs-blue)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
@@ -35,8 +35,9 @@ CarAgent 面向汽车维修问答。接待人员或维修技师可以把车型�
   - [① Harness 结构与模块体系](#module-harness)：设计宪法、全景矢量图、生产栈对照、Turn 处理流程
   - [② 多用户会话与高并发](#module-session)：全链路矢量图、五层设计、14 步提交、容量与故障恢复
   - [③ 强化学习持续优化](#module-learning)：闭环矢量图、数据审计、57 次训练、配对统计
+  - [④ DuoAgent 双 Agent 协作闭环](#module-duo)：提案-复核交接、人工签审门槛、9 项 P0/P1 能力、崩溃恢复 22 检、三臂评测
 - **机制深剖**：[三层架构](#三层架构) · [模块依赖](#模块依赖图) · [核心工作流](#核心工作流) · [Turn 时序](#一个-turn-的时序图) · [工具裁决](#工具调用裁决链) · [上下文压缩](#上下文压缩机制) · [子代理与记忆](#子代理派生与记忆生命周期) · [取消与恢复](#任务生命周期与取消h01) · [单机并发](#单机并发机制深剖sqlite--进程内调度)
-- **领域与验证**：[工单生命周期](#维修业务工单生命周期) · [诊断追问](#维修业务诊断追问工作流) · [24 模块设计](#模块设计24-模块) · [验证证据](#验证证据本次回归--原仓库历史记录) · [四 way 对照](#四-way-对照caragent-vs-kimi-code-vs-dshdeepseek-vs-hermes)
+- **领域与验证**：[工单生命周期](#维修业务工单生命周期) · [诊断追问](#维修业务诊断追问工作流) · [25 模块设计](#模块设计25-模块) · [验证证据](#验证证据本次回归--原仓库历史记录) · [四 way 对照](#四-way-对照caragent-vs-kimi-code-vs-dshdeepseek-vs-hermes)
 - **使用与交付**：[安装](#安装) · [配置](#配置环境变量) · [用法](#用法) · [扩展点](#扩展点) · [已知边界](#已知边界有意不修对应演化阶梯) · [项目结构](#项目结构) · [证据索引](#证据索引与复验边界)
 
 ## 一次维修接待如何使用
@@ -63,6 +64,7 @@ CarAgent 面向汽车维修问答。接待人员或维修技师可以把车型�
 | **实例级隔离** | 每个 Agent 冻结独立的 ToolRuntime / HookManager 注册表快照，线程/子代理/多 session 不串绑 |
 | **安全裁决链** | hardline 14 类模式（yolo 也不放行，先去混淆）→ 未知工具 fail-closed → 只读放行 → ask/auto/yolo → 角色策略；路径型工具强制 realpath 围栏 |
 | **维修角色与工具集** | 8 个维修工具：查工单/列工单/检索手册/追问建议/记实测/结单回流/导入报告/生成交付报告 |
+| **DuoAgent 协作闭环** | 诊断提案 → 复核开箱核验 → 退回补证 → 复检 → 待人工/可交付；4 个协作工具+角色门（复核方只读+裁决、诊断方不裁决）；结构化交接带证据引用与工单版本；同一分歧反复停止互答转人工；旧裁决不覆盖新证据；需签审工单两 Agent 一致同意也不能代签；委派下传取消令牌与工具策略、双角色共账预算 |
 | **结构化工单** | 车辆档案与工单分离；状态机 open→in_progress→pending_review→resolved→closed；结单需证实原因+复测，确认后回流案例库 |
 | **手册适配与引用** | 按车系/年款/动力筛选再检索；引用带版本/章节/页码；同车系不同年款不混版 |
 | **长期记忆** | MEMORY.md 会话开始冻结快照注入、`save_lesson` 追加写、下个会话生效、注入前逐行 promptware 安检 |
@@ -206,7 +208,7 @@ CarAgent 面向汽车维修问答。接待人员或维修技师可以把车型�
 
 | 验证 | 结果 | 证据 |
 |---|---|---|
-| 回归测试 | 本仓 **121/121** + MiniAgent **116/116**；调度/限流/steer/乐观锁/幂等原子判定均覆盖 | `tests/` |
+| 回归测试 | 本仓 **152/152** + MiniAgent **116/116**；调度/限流/steer/乐观锁/幂等/协作角色门/签审门槛原子判定均覆盖 | `tests/` |
 | F1–F8 修复 | 双提交竞态、取消态覆盖、归档续聊、限流器加锁、WAL、轮次连续、幂等原子判定、事件 TTL；每项独立回归 | `0def42d` |
 | 云端 SQLite 100 用户 | done 68 / cancelled 7 / queue_full 25；**5.75 task/s**；提交 p95 1.39s；排队 p95 9.32s；端到端 p95 11.53s | `loadtest/evidence_20261209/` |
 | 单机语义对账 | 幂等重放 **12/12**；取消 **7/7**；steer 26 投递/23 确认（差 3=已取消）；**114 请求全对账** | `loadtest/verify_evidence.py` |
@@ -335,6 +337,77 @@ python report/build_workflow_report.py
 从源数据重新生成需要 `CARAGENT_QWEN_KEY_1..4`，依次运行 `python rl/workflows.py` 与 `python rl/qwen_workflows.py`；训练时以 `CARAGENT_BASE_MODEL` 指向本地 7B 权重。新手册/新叙述生成后进入同一审计口径，新算法注册后进入同一训练、评测与统计口径。
 
 > 边界：数据为结构化合成工单（3 手册 / 16 叙述），允许结单子集仅 30 张独立工单；成绩衡量流程决策能力，不外推自由文本诊断、真实手册检索与门店表现——泛化结论需补充真实手册与脱敏病例后独立评测。
+
+<a id="module-duo"></a>
+## 模块四 · DuoAgent 双 Agent 协作闭环（让结单结论可信）
+
+前三个模块回答"能不能跑起来、能不能扛住并发、能不能越训越好"。模块四回答的是另一类问题：**单 Agent 自己给自己的结单结论，凭什么可信？** 围绕同一张维修工单，诊断 Agent 提案、登记证据，复核 Agent 独立核验——**互不信任转述**：复核方按结构化引用打开**原证据**核验（手册核对版本适配与页码真实存在，实测记录核对数值/单位），不依赖诊断方说了什么。
+
+### 九项能力缺口 → 逐项补齐（P0×4 + P1×2 + 派生 3 项）
+
+| 优先级 | 能力 | 落点 | 验收测试 |
+|---|---|---|---|
+| P0 | 诊断与复核的角色权限 | `duo.py` 角色门 + `ToolPolicy` 分层（复核方 viewer 策略：只读+裁决，改不了业务数据；诊断方不裁决）；**需签审的工单两 Agent 一致同意也不能代签**（数据层 `close_with_case` 挡） | `test_refuse_close_when_both_agents_agree` / `test_agent_principal_cannot_signoff` / `test_reviewer_agent_cannot_write_business_data` |
+| P0 | 结构化交接与证据引用 | 交接记录：工单号/发收角色/轮次/待验证主张/**证据引用**（手册版本+页码、实测记录号）/**工单版本**；`open_evidence` 按引用开原证据——**页码换成另一年款的同名章节在版本适配核验处现形**（v2024-Rev.C 的 2024 车款引用 v2021-Rev.B 的 p.3-12 → `manual_version_mismatch`；编造页码 → `page_not_found`；读数缺单位 → `missing_unit` 针对该记录退回） | `test_wrong_year_same_named_section_detected` / `test_fabricated_page_detected` / `test_missing_unit_detected` |
+| P0 | 协作状态机与冲突处理 | `next_phase` 从日志推导：**待提案 → 待复核 → 待补证 → 待人工 → 可交付**，每阶段带负责人与下一步；退回理由写明缺哪一项（`evidence_gap`）；**同一分歧反复出现**（连续两轮同 code 退回）→ 停止互答转人工；**旧版本意见不能覆盖新证据**（裁决只对所属提案生效，新轮提案后旧轮裁决失效，stale 拒绝） | `test_phase_flow` / `test_repeated_disagreement_stops_and_escalates` / `test_round_cap_escalates` / `test_stale_verdict_cannot_override_new_evidence` |
+| P0 | 委派的取消/权限/预算传递 | `delegate_task` 处理器透传父任务取消令牌（父取消 → 子在安全点停：已启动操作自然收尾、不再发起后续模型调用）与父级 `ToolPolicy`（子代理权限与父级完全一致，不会更宽）；两角色用量入同一 `TaskLedger`（工单预算共享，耗尽 grace 收尾） | `test_cancel_propagates_to_child_safety_point` / `test_child_inherits_parent_policy_no_extra_writes` / `test_shared_budget_counts_both_roles` |
+| P1 | 按交接阶段恢复与去重 | PG 权威表：`duo_handoffs`（UNIQUE 工单+轮次）/ `duo_verdicts`（**UNIQUE 提案——同一提案不会被签两次**）/ `duo_signoffs`（UNIQUE 工单+轮次+签审人）；Worker 崩溃（interrupted）后新请求号续办：`next_phase` 推导**只补跑缺失阶段** | WSL 生产栈 22 检（A1–A7）见下 |
+| P1 | 双 Agent 专项评测 | 同批工单三臂对照：单 Agent / 单 Agent 自检 / 双 Agent 独立复核，同口径比较**严重漏审率、误退率、整单正确率、P95 延迟、每单成本** | `rl/duo_eval.py`（离线管线三臂）+ `rl/duo_eval_gpu.py`（GPU 真实模型三臂） |
+| 派生 | 人工签审 API 闭环 | `POST /api/workorders/{wo}/signoff`（operator/admin 且会话所有者或管理员；viewer 403；`agent:*` 主体数据层拒绝）+ `GET /api/workorders/{wo}/duo`（阶段/谁在等谁/历史裁决/签审） | WSL 22 检（B1–B13） |
+| 派生 | 复测支撑判定 | `retest_missing` 判据 = 复测**有无实测条目支撑**（item/conclusion 含「复测」）——复测结果字段是结论不是证据，填一行字不算（**188 张需复测工单的典型漏项**） | `test_retest_missing_detected`（含编造文本不算支撑） |
+| 派生 | 复核 pass 双重守门 | pass 裁决拒绝绕过：安全关键（human_signoff_required）必须转 human；结单硬前提缺失（retest_missing / cause_unverified / no_evidence）必须退回——对齐数据层结单门槛 | `test_pass_on_safety_order_stays_pending_human` + 端到端 |
+
+### 三臂评测（188 需复测 + 40 错版页码 + 40 缺单位注入 + 30 干净，全部驱动真实机械）
+
+诊断策略 = **premature-close**（复测未做即以「复测通过」文本结单——RL 评测在 188 张需复测工单上暴露的失败形态：DPO/GAPO 五种子无一六步全对）。
+
+| 臂 | 严重漏审率(R) | 误退率 | 整单正确率 | W 错版检出 | U 缺单位检出 | P95 延迟 | tokens/单 |
+|---|---|---|---|---|---|---|---|
+| single（无复核） | **68.1%** | 0.0% | 41.3% | 0/23 | 0/30 | 117 ms | 336 |
+| self_check（主张级自检） | **0.0%** | 0.0% | 75.7% | 0/23 | 0/30 | 326 ms | 817 |
+| dual（独立复核） | **0.0%** | **0.0%** | **100%** | **23/23** | **30/30** | 372 ms | 1081 |
+
+读法：复核层把 premature-close 的严重漏审从 **68% 清零**、错版页码与缺单位检出双 100%、干净单零误退；代价约 **3.2 倍延迟与 token**（复核层的延迟与成本被精确度量）。自检臂核对**工单数据内可见**的主张级项（复测支撑/缺单位/安全），不按引用开原证据——W 类错版（v2024-Rev.C vs v2021-Rev.B 同名章节页码）对其不可见，这正是**开原证据**的独占价值。安全关键词工单在数据层签审门槛挡停（正确转人工，各臂一致）不计漏审。证据：`rl/duo_eval/`（results.json / REPORT.md / log.txt / 三臂行级数据）。
+
+### 生产栈故障注入与恢复（WSL 真栈：PG14+Redis6+FastAPI×2+派发器+Celery Worker，22 检全过）
+
+```text
+场景 A：提交 → 等 duo_handoff 事件 → kill -9 全部 prefork 子进程
+  A1 Worker 丢失后任务转 interrupted（保留协作状态）
+  A2 提案已入库、复核未确认（1 提案 0 裁决）
+  A3 恢复续办完成                       A4 恢复只跑复核——诊断未重跑
+  A5 同一提案不会被签两次（幂等：仍 1 提案 1 裁决）
+  A6 工单结单交付（复检通过 → 结单回流）  A7 SSE 事件可见（duo_verdict）
+场景 B：安全关键工单（制动）人工签审闭环
+  B1 协作停在待人工   B2 复核裁决 human（不肯代签）
+  B3 requires_human_review + pending_review   B4 无人签审前工单开放
+  B5 viewer 签审 403  B6 状态查看需鉴权 401  B7 非所有者签审 403
+  B8 所有人工签审成功  B9 签审幂等  B10 状态视图齐全
+  B11 签审后障碍解除——续办结单  B12 签审人入档  B13 裁决仍唯一
+场景 C：C1 同会话并发 409 per_session（协作继承会话隔离）  C2 首单照常
+```
+
+证据：`loadtest/evidence_duo/`（checks.json / checks.log / REPORT.md / PG 协作表终态快照）。
+
+### 工具与角色分层
+
+| 工具 | 角色 | 作用 |
+|---|---|---|
+| `submit_proposal` | diagnostic（角色门） | 提交带证据引用的结单提案；同轮重提幂等 |
+| `review_proposal` | reviewer（角色门） | 核验最新提案并裁决 pass/return/human；pass 双重守门（安全必须 human；结单硬前提缺失必须退回） |
+| `open_evidence` | 只读 | 按引用开原证据（手册版本+页码核验/实测原条目） |
+| `duo_status` | 只读 | 当前阶段/谁在等谁/第几轮/历史退回理由/签审情况 |
+
+复验命令链：
+
+```bash
+python -m unittest discover -s tests -p "test_*.py"   # 152 项（含 duo 31 项）
+python rl/duo_eval.py                                  # 离线三臂（218 单）
+# WSL 栈（duo_stack.sh start 后）：
+source ~/caragent-duo-run/env.sh && venv/bin/python loadtest/duo_checks.py
+# GPU 真实模型三臂（wen03 3090）：
+venv/bin/python rl/duo_eval_gpu.py --limit 30
+```
 
 ## Harness 机制深剖：核心知识图谱（Mermaid）
 
@@ -733,6 +806,8 @@ flowchart TD
     N -->|"run(task) 自主探索"| D["最终文本 distill 截断 ≤10K"]
     D -->|"只回蒸馏报告·过程不进主线"| P
     N -->|"用量回卷 ContextVar"| TEL["telemetry.py 同一任务账本"]
+    P -->|"取消令牌 cancel 下传<br/>父取消→子在安全点停"| N
+    P -->|"父级 ToolPolicy 显式下传<br/>子权限与父一致不越界"| N
     P -.->|"父压缩只作用父 messages<br/>物理上碰不到子代理"| N
 ```
 
@@ -931,15 +1006,15 @@ flowchart TD
 
 **验收语义**：单凭故障码不会直接给出已确诊、应换件结论——角色提示（信息不足时先 `suggest_next_check`）与确定性完备性检查（`missing_fields` 随每次查单返回）双保险；手册引用必须来自 `search_manuals` 的真实 citation，年款不匹配的版本在适配筛选阶段就被排除（同车系 2021 款与 2024 款的 P0171 流程不同，引用不混版）。
 
-## 模块设计（24 模块）
+## 模块设计（25 模块）
 
 每模块：职责 → 分级 → 防什么事故。分级含义：**[L0]** 骨架（能跑）· **[L1]** 健壮（失败路径处理）· **[L2]** 生产化（生产事故反推的机制）· **[L3]** 演化（对照 kimi/Hermes 的下一级，按需取不强上）。
 
 | # | 模块 | 行数 | 职责一句话 | 分级 | 防什么事故 | 参照物 |
 |---|---|---|---|---|---|---|
-| 1 | `loop.py` | 381 | 主循环+取消/预算/steer 检查点+用量账本 | [L2] | 死循环烧钱、崩溃丢进度、不可取消 | kimi 主循环 |
+| | 1 | `loop.py` | 383 | 主循环+取消/预算/steer 检查点+用量账本+取消令牌入工具运行时 | [L2] | 死循环烧钱、崩溃丢进度、不可取消 | kimi 主循环 |
 | 2 | `context.py` | 165 | 每步 preflight 压缩（85% 阈值） | [L2] | token 溢出即死；粗暴截断打碎缓存 | kimi 阈值+头尾保留 |
-| 3 | `tools.py` | 401 | 实例级 runtime+11 通用工具+结构化执行 | [L2] | 会话串绑、schema 漂移、超长结果灌窗 | kimi 截断+落盘 |
+| 3 | `tools.py` | 411 | 实例级 runtime+11 通用工具+结构化执行（policy/cancel 绑定供委派下传） | [L2] | 会话串绑、schema 漂移、超长结果灌窗 | kimi 截断+落盘 |
 | 4 | `results.py` | 150 | 统一工具结果契约（状态/错误码/可重试/产物） | [L2] | 界面靠字符串前缀猜结果 | OpenAI tool result |
 | 5 | `runstate.py` | 107 | 运行状态机+CancelToken+Deadline+Steer 通道 | [L2] | 超时后后台失控；运行中无法接收指导 | dsh 取消一等公民 |
 | 6 | `identity.py` | 149 | 用户/角色→ToolPolicy+审计账本 | [L2] | 共享部署越权用写工具/读他人会话 | Hermes 权限链 |
@@ -949,7 +1024,7 @@ flowchart TD
 | 10 | `memory.py` | 103 | 冻结快照+追加+注入安检 | [L2] | 跨项目串记忆、毒记忆劫持 | kimi AppendLogStore |
 | 11 | `skills.py` | 86 | 索引一行常驻，正文按需取 | [L1] | 提示词膨胀撑爆前缀缓存 | kimi 三层披露 |
 | 12 | `hooks.py` | 166 | 实例级 5 事件+进程外 hook+闩锁 | [L2] | 会话串 hook、hook 崩溃、stop 死锁 | kimi stopHook 闩锁 |
-| 13 | `subagent.py` | 134 | delegate_task 隔离派生+并行只读(限流统一) | [L1] | 探索污染主线；父子压缩分叉 | kimi 扁平子代理 |
+| | 13 | `subagent.py` | 148 | delegate_task 隔离派生（取消令牌/工具策略下传）+并行只读(限流统一) | [L1] | 探索污染主线；父子压缩分叉；子权限超父 | kimi 扁平子代理 |
 | 14 | `session.py` | 130 | JSONL 消息/压缩快照重放+TTL | [L2] | 压缩后 resume 回退；孤儿协议对 400 | kimi append-only |
 | 15 | `llm.py` | 238 | OpenAI 兼容+退避重试+SSE 流式/流中取消+RPM 限流 | [L2] | 429/5xx、半截参数被执行、限速雪崩 | kimi 重试语义 |
 | 16 | `acp.py` | 104 | stdio JSON-RPC 多 session 分发 | [L1] | 一条 print 毁掉协议流 | ACP 协议 |
@@ -961,6 +1036,7 @@ flowchart TD
 | 22 | `manuals.py` | 121 | 车系/年款/动力适配筛选+关键词评分+引用 | [L2] | 错版手册误导维修；无引用不可回原文 | EPC/TSB 检索 |
 | 23 | `reportimport.py` | 129 | 诊断仪 CSV/JSON 导入→工单字段+附件保留 | [L1] | 检测数据靠手抄；附件丢失 | 设备导出格式 |
 | 24 | `deliverables.py` | 105 | 技师版（证据链）/车主版（已发现/待确认） | [L1] | 交付口径混乱；车主看到内部字段 | 双报告交付 |
+| 25 | `duo.py` | 940 | DuoAgent 协作闭环：角色/结构化交接/状态机/签审门槛/编排/幂等恢复 | [L2] | 单代理盲签自己；漏复测提前结单；冲突无人工出口 | 提案-复核分离（policy 分层）+开箱核验 |
 
 ### 逐模块详述（维修业务 5 模块）
 
@@ -974,13 +1050,17 @@ flowchart TD
 
 **24. 交付 `deliverables.py`[C07]** — 技师版保留证据链（逐条实测含操作人/时间、复核原因、待补信息）；车主版只讲已发现/已维修/仍待确认，不露内部字段、不下未证实结论；落盘 `deliverables/<工单>-{technician,owner}.md`。
 
+**25. DuoAgent 协作闭环 `duo.py`[D1]** — 角色门（`_require_role`：复核方不提案、诊断方不裁决）+ `ToolPolicy` 分层（复核=viewer 只读+裁决，业务写工具被拒）；结构化交接（工单号/发收角色/轮次/主张/证据引用/工单版本）；`resolve_evidence` 按引用开原证据（版本适配→页码存在→条目核验，含跨车型引用检测）；`review_issues` 确定性核验词汇表（证据级/主张级/前提级9类）；`DuoJournal` 文件日志 + `production/duo.py` PGDuoJournal 同协议（幂等键一致）；`next_phase` 状态机（谁在等谁/下一步，分歧反复与轮次上限转人工，旧裁决不覆盖新证据，签审后障碍解除可交付）；`escalate_to_human`/`human_signoff`（幂等、agent:* 拒签、viewer 403、非所有者归属门）；`DuoOrchestrator` 阶段循环（崩溃后从日志恢复、消息历史与 usage 汇总落 run）；协作工具 4 个（submit_proposal/review_proposal/open_evidence/duo_status）。
+
 共用 Harness 模块（1–19）的设计详述与 miniagent 仓一致，见其 README；沙盒/记忆/技能/Hooks/ACP/会话等原模块设计不变。
 
 ## 验证证据（本次回归 + 原仓库历史记录）
 
 | 验证 | 结果 |
 |---|---|
-| 本次离线模块回归（FakeLLM/Mock，覆盖 24 个模块 + 压测证据核验 + RL 工单规则） | **121/121 OK**（含调度/限流/steer/乐观锁/幂等原子判定/核验器反例 23 项） |
+| 本次离线模块回归（FakeLLM/Mock，覆盖 25 个模块 + 压测证据核验 + RL 工单规则 + Duo 协作） | **152/152 OK**（含调度/限流/steer/乐观锁/幂等原子判定/核验器反例 23 项/DuoAgent 协作 31 项：角色门×签审门槛×他年款页码识别×缺单位×stale 裁决×取消传递×策略下传×预算共账×崩溃恢复×幂等） |
+| DuoAgent 离线三臂评测（188 需复测（含 40 错版 + 40 缺单位注入）+ 30 干净，218 张全驱动真实机械） | single 严重漏审 **68.1%** → dual **0%**、W/U 检出 **23/23 与 30/30**、整单正确 **41.3% → 100%**、误退 0；代价 ~3.2× 延迟与 token | `rl/duo_eval/` |
+| DuoAgent 生产栈故障注入（WSL：PG14+Redis6+FastAPI2+派发器+Celery） | **22/22**：kill -9 Worker 提案后恢复只跑复核、同一提案不重复签署、人工签审闭环（viewer 403/非所有者 403/幂等/签审后障碍解除结单） | `loadtest/evidence_duo/` |
 | 本次端到端回归（接车→追问→手册→记录→结单→案例；重启续聊；多用户并发） | **3/3 OK**（`tests/test_e2e.py`） |
 | 修复的旧失败 | Web 表单测试断言旧入口 `/api/query`（现提交 `/api/run`）——已随本次回归修正 |
 | 100 用户真实并发压测（腾讯云 + wen02/03 双机） | 服务端成功吞吐 5.75 task/s；排队 p95 9.32s；幂等/取消/steer/per_session 全通过；114 个请求逐项对账通过；同会话冲突由独立探针覆盖（`loadtest/evidence_20261209/`） |
@@ -1098,7 +1178,7 @@ python -m miniagent --acp
 # Web 表面层（查询表单 + SSE 实时日志 + 取消 + 续聊 + 幂等 + 用户/审计）
 python -m miniagent.web
 
-# 测试（121 项，含模块与端到端回归，FakeLLM/Mock 不触网）
+# 测试（152 项，含模块/端到端/Duo 协作回归，FakeLLM/Mock 不触网）
 python -m unittest discover -s tests -q
 ```
 
@@ -1163,10 +1243,10 @@ def add_numbers(left: int, right: int) -> str:
 ## 项目结构
 
 ```
-miniagent/            # 24 个模块：19 个 Harness 模块 + 5 个维修业务模块
-├── loop.py           # 窄腰核心：while + 取消/预算检查点（374 行）
+miniagent/            # 25 个模块：19 个 Harness 模块 + 5 个维修业务模块 + DuoAgent 协作
+├── loop.py           # 窄腰核心：while + 取消/预算检查点（383 行）
 ├── context.py        # preflight 压缩 + 压缩用量入账（165 行）
-├── tools.py          # 实例级 ToolRuntime + 11 通用工具（401 行）
+├── tools.py          # 实例级 ToolRuntime + 11 通用工具（411 行）
 ├── results.py        # 工具结果契约：str 子类 + 错误分类（150 行）
 ├── runstate.py       # 运行状态机 + CancelToken + Steer（107 行）
 ├── identity.py       # 用户/角色 ToolPolicy + 审计（149 行）
@@ -1177,7 +1257,7 @@ miniagent/            # 24 个模块：19 个 Harness 模块 + 5 个维修业务
 ├── hooks.py          # 实例级 HookManager + 5 事件（166 行）
 ├── memory.py         # MEMORY.md 冻结快照（103 行）
 ├── skills.py         # 技能索引（86 行）
-├── subagent.py       # delegate_task + 并行只读调查（126 行）
+├── subagent.py       # delegate_task（取消令牌/工具策略下传）+ 并行只读调查（148 行）
 ├── session.py        # JSONL transcript + 压缩快照重放（130 行）
 ├── llm.py            # OpenAI 兼容客户端 + SSE 流式 + RPM 限流（238 行）
 ├── acp.py            # JSON-RPC 宿主（104 行）
@@ -1188,15 +1268,16 @@ miniagent/            # 24 个模块：19 个 Harness 模块 + 5 个维修业务
 ├── workorder.py      # 车辆/工单/状态机/复核队列/案例库（302 行）
 ├── manuals.py        # 手册适配检索与引用（121 行）
 ├── reportimport.py   # 诊断报告 CSV/JSON 导入（129 行）
-└── deliverables.py   # 技师版/车主版交付报告（105 行）
+├── deliverables.py   # 技师版/车主版交付报告（105 行）
+└── duo.py            # DuoAgent 双 Agent 协作闭环（角色/交接/状态机/签审/编排，940 行）
 docs/                 # 完整报告 PDF + 全景 HTML + 工程问答 PDF
 docs/diagrams/        # Harness / 会话并发 / 学习评测三张 SVG 矢量图
 docs/manuals/         # 示例手册库（A200 两个年款版 + B300，年款区分验收用）
 docs/samples/         # 诊断仪导出样例（CSV + JSON）
-production/           # FastAPI + PostgreSQL + Redis + Celery 持久会话服务
+production/          # FastAPI + PostgreSQL + Redis + Celery 持久会话服务（含 DuoAgent：duo.py 编排 + PGDuoJournal 幂等协作表 + 签审/状态端点）
 skills/               # 内置技能（commit / py-test）
 hooks.d/              # 示例进程外 hook
-tests/                # 121 项离线回归（含端到端与证据核验）
+tests/                # 152 项离线回归（含端到端、证据核验与 Duo 协作）
 report/               # 报告源文件（XeLaTeX + HTML + ReportLab）
 ```
 
@@ -1210,6 +1291,8 @@ report/               # 报告源文件（XeLaTeX + HTML + ReportLab）
 | [分布式验收报告](loadtest/evidence_session_pg/REPORT.md) · [发布版对账](loadtest/evidence_session_pg/release-summary.json) | 100/200/500 人容量、16 项故障断言、迁移恢复、2,400 任务逐单对账 |
 | [单机云端证据](loadtest/evidence_20261209/) · [本地复测](loadtest/evidence_rl_preflight/) | SQLite 100 用户压测、114/120 请求对账 |
 | [同会话实测](rl/multiturn.json) · [实测脚本](loadtest/multiturn.py) | 四请求 1+3×409；五轮执行区间零重叠 |
+| [Duo 三臂评测](rl/duo_eval/REPORT.md) | 188 需复测（含错版/缺单位注入）+30 干净：严重漏审 68.1%→0%、W/U 检出双满、整单 41.3%→100%、误退 0；延迟与 token 代价 ~3.2× |
+| [Duo 生产栈实测](loadtest/evidence_duo/REPORT.md) | 22 项全过：kill -9 Worker 后恢复只跑复核、同一提案不重复签署、人工签审闭环（403×2/幂等/障碍解除结单） |
 | [5 万工单](rl/workorders_50k.jsonl) · [数据审计](rl/workflow_audit.json) | 200,000 轨迹、组合组互斥、教师成绩与 SHA-256 锚定 |
 | [初轮指标](rl/comparison.json) · [复核轮统计](rl/interventions/audit.json) | 12 + 45 次训练、逐种子预测、配对重采样区间 |
 | [完整技术报告](docs/caragent_report_full.pdf) · [RL 实验报告](report/rl_workflows.pdf) | 可打印技术文档与实验报告 |

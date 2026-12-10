@@ -59,7 +59,7 @@ class Agent:
         self.skills = Skills(self.workdir)
         self.tools = _tools.ToolRuntime(
             sandbox=self.sandbox, skills=self.skills, memory=self.memory,
-            registry=tool_registry,
+            registry=tool_registry, tool_policy=tool_policy,
         )
         self.sandbox.known_tools = self.tools.readonly_map()
 
@@ -217,6 +217,9 @@ class Agent:
 
     def _run_turn(self, user_text: str, cancel: CancelToken,
                   steer: Steer | None = None) -> str:
+        # turn 级取消令牌绑定进工具运行时：delegate_task 派生的子代理
+        # 在安全点继承同一取消信号（父取消 → 子停）。
+        self.tools.cancel = cancel
         self.hooks.fire("session_start", {"workdir": self.workdir, "task": user_text})
         self._record({"role": "user", "content": user_text})
         latch = StopLatch()

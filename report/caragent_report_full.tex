@@ -452,7 +452,7 @@ telemetry.py & 主代理/子代理/压缩摘要消耗入同一任务 token 预�
 \textbf{repair.py}(角色提示:回答固定四段``已知事实/待确认/建议检查/依据'';8 个维修工具;五项完备性追问;安全关键词$\to$转人工复核) · \textbf{workorder.py}(车辆档案与工单分离;状态机 open$\to$in\_progress$\to$pending\_review$\to$resolved$\to$closed;\textbf{证实原因+复测经确认才结单回流案例库,猜测不回流}) · \textbf{manuals.py}(按车系/年款/动力适配筛选再检索;引用带 v版本/§章节/(p.页码),同年款不同版本不混用) · \textbf{reportimport.py}(诊断仪 CSV/JSON 导入$\to$故障码合并+数据流入实测,原始附件保留) · \textbf{deliverables.py}(技师版证据链 / 车主版``已发现/已维修/仍待确认''双报告)。
 
 \subsection{验证增量}
-当前离线回归 \textbf{121/121}(含取消/身份/结果契约/流式/维修业务/调度/限流/证据核验)+ 姊妹仓 miniagent \textbf{116/116};端到端覆盖接车$\to$追问$\to$手册引用$\to$记录实测$\to$结单$\to$案例回流、服务重启续聊与双用户双会话并发。Web 冒烟覆盖取消、幂等、写核对队列与审计。
+当前离线回归 \textbf{152/152}(含取消/身份/结果契约/流式/维修业务/调度/限流/证据核验/Duo 双 Agent 协作)+ 姊妹仓 miniagent \textbf{116/116};端到端覆盖接车$\to$追问$\to$手册引用$\to$记录实测$\to$结单$\to$案例回流、服务重启续聊与双用户双会话并发。Web 冒烟覆盖取消、幂等、写核对队列与审计。
 
 \section{三大核心模块(2026-12):Harness × 会话并发 × 学习评测}
 
@@ -500,7 +500,7 @@ telemetry.py & 主代理/子代理/压缩摘要消耗入同一任务 token 预�
 \begin{longtable}{|L{0.24\textwidth}|L{0.70\textwidth}|}
 \hline
 \rowcolor{headc}\textbf{单机与质量证据} & \textbf{结果}\\\hline\endhead
-回归测试 & 本仓 \textbf{121/121} + miniagent \textbf{116/116};调度/限流/steer/乐观锁/幂等/证据核验均覆盖\\\hline
+回归测试 & 本仓 \textbf{152/152} + miniagent \textbf{116/116};调度/限流/steer/乐观锁/幂等/证据核验/Duo 协作均覆盖\\\hline
 F1--F8 & 双提交竞态/取消态覆盖/归档续聊/限流器加锁/WAL/轮次连续/幂等原子判定/事件 TTL,每项独立回归\\\hline
 云端 SQLite 100 用户 & 成功吞吐 5.75 task/s;提交 p95 1.39s;排队 p95 9.32s;端到端 p95 11.53s;114 请求全对账\\\hline
 本地 100 用户复测 & 90 主任务成功/10 取消/20 二发成功;120 请求全对账\\\hline
@@ -552,6 +552,50 @@ SFT(监督对照) & \textbf{97.75 ± 0.24} & 1.48 & \textbf{69.57} & \textbf{100
 
 \begin{notebox}
 \textbf{边界} --- 数据为结构化合成工单(3 手册/16 叙述),允许结单子集仅 30 张独立工单;成绩衡量流程决策能力,不外推自由文本诊断、真实手册检索与门店表现。泛化结论需补充真实手册与脱敏病例后独立评测。
+\end{notebox}
+
+\section{DuoAgent 双 Agent 协作闭环(2026-12):让结单结论可信}
+
+\textbf{940 行新模块 duo.py + production/duo.py}。单 Agent 自己给自己的结单结论,凭什么可信?围绕同一张维修工单:诊断 Agent 提案、登记证据,复核 Agent 独立核验——\textbf{互不信任转述}:复核方按结构化引用打开\textbf{原证据}(手册核对版本适配与页码真实存在,实测记录核对数值/单位),不依赖诊断方说了什么。
+
+\textbf{P0 × 4 + P1 × 2 能力补齐}。①角色权限:复核方 viewer 策略只读+裁决(业务写工具被拒),诊断方不裁决;需签审工单(requires\_human\_review 或安全关键词)\textbf{两 Agent 一致同意也不能代签}(close\_with\_case 数据层挡),agent:* 主体拒签。②结构化交接:工单号/发收角色/轮次/主张/证据引用(手册版本+页码、实测记录号)/工单版本;\textbf{页码换成另一年款的同名章节}在版本适配核验处现形(2024 车款引用 v2021-Rev.B 的 p.3-12 $\to$ manual\_version\_mismatch);读数缺单位针对该记录退回;复测需\textbf{实测支撑}(复测结果字段是结论不是证据)。③状态机:待提案$\to$待复核$\to$待补证$\to$待人工$\to$可交付,每阶段带负责人与下一步;\textbf{同一分歧反复(连续两轮同 code 退回)停止互答转人工};\textbf{旧裁决不覆盖新证据}(裁决只对所属提案生效;新轮提案后旧轮 stale 拒绝);human 裁决签审后障碍解除可交付。④委派传递:delegate\_task 下传父取消令牌(父取消$\to$子在安全点停)与父级 ToolPolicy(子权限与父一致不越界);双角色用量入同一 TaskLedger。\textbf{⑤阶段恢复}:PG 权威表 duo\_handoffs(UNIQUE 工单+轮次)/duo\_verdicts(UNIQUE 提案——同一提案不会被签两次)/duo\_signoffs;Worker 崩溃后按 next\_phase 推导\textbf{只补跑缺失阶段}。\textbf{⑥三臂专项评测}:同批工单对照单 Agent/单 Agent 自检/双 Agent 独立复核。
+
+\textbf{三臂评测}(诊断策略 = RL 暴露的失败形态 premature-close:复测未做即以「复测通过」文本结单——DPO/GAPO 五种子在 188 需复测单无一六步全对;三臂全部驱动真实工具执行与真实账本计费;批次 = test split 188 需复测(40 错版 + 40 缺单位注入)+ 30 干净):
+
+{\small
+\begin{longtable}{|L{0.20\textwidth}|L{0.11\textwidth}|L{0.10\textwidth}|L{0.12\textwidth}|L{0.13\textwidth}|L{0.13\textwidth}|r|r|}
+\hline
+\rowcolor{headc}\textbf{臂} & \textbf{严重漏审} & \textbf{误退} & \textbf{整单正确} & \textbf{W 错版检出} & \textbf{U 缺单位检出} & \textbf{p95(ms)} & \textbf{tok/单}\\\hline\endhead
+single(无复核) & \textbf{68.1\%} & 0.0\% & 41.3\% & 0/23 & 0/30 & 117 & 336\\\hline
+self\_check(主张级) & 0.0\% & 0.0\% & 75.7\% & 0/23 & 0/30 & 326 & 817\\\hline
+dual(独立复核) & \textbf{0.0\%} & \textbf{0.0\%} & \textbf{100\%} & \textbf{23/23} & \textbf{30/30} & 372 & 1081\\\hline
+\end{longtable}}
+
+安全关键词单在数据层签审门槛挡停(正确转人工,各臂一致)不计漏审。读法:复核层把严重漏审 68\% 清零、错版页码与缺单位检出双满、误退 0;\textbf{代价约 3.2 倍延迟与 token}——复核层的延迟与成本被精确度量。自检臂对工单数据内可见项(复测支撑/缺单位/安全)有效,不按引用开原证据——W 类错版对其不可见,这正是开箱核验的独占价值。
+
+\textbf{生产栈故障注入 22 检全过}(WSL:PG14+Redis6+FastAPI×2+派发器+Celery Worker;验证栈 loadtest/duo\_stack.sh + duo\_checks.py):
+
+{\small
+\begin{longtable}{|L{0.16\textwidth}|L{0.78\textwidth}|}
+\hline
+\rowcolor{headc}\textbf{场景} & \textbf{断言(全部通过)}\\\hline\endhead
+A 崩溃恢复(7) & 提案已提交复核未确认窗口 kill -9 全部 prefork 子进程$\to$interrupted;新请求号续办\textbf{只跑复核}(诊断未重跑);仍 1 提案 1 裁决(不重复签署);复检通过结单回流;SSE 事件可见\\\hline
+B 签审闭环(13) & 安全关键单裁决 human(不代签);待签审前工单开放;viewer 签审 403;状态查看未带凭据 401;非所有者签审 403;所有人工签审幂等落 PG;签审后障碍解除续办结单;签审人入档\\\hline
+C 会话隔离(2) & 同会话活跃中并发提交 409 per\_session;首单照常完成\\\hline
+\end{longtable}}
+
+{\small
+\begin{longtable}{|L{0.24\textwidth}|L{0.70\textwidth}|}
+\hline
+\rowcolor{headc}\textbf{协作证据} & \textbf{结果}\\\hline\endhead
+离线三臂 & 218 单全驱动真实机械:严重漏审 68.1\%$\to$0\%、W/U 检出双满、整单 41.3\%$\to$100\%、误退 0;证据 rl/duo\_eval/\\\hline
+生产栈 22 检 & 崩溃恢复 + 签审闭环 + 会话隔离;证据 loadtest/evidence\_duo/(含 PG 协作表终态快照)\\\hline
+回归测试 & 全仓 \textbf{152/152}(Duo 协作 31 项:角色门×签审门槛×他年款页码×缺单位×stale 裁决×取消传递×策略下传×预算共账×崩溃恢复×幂等)\\\hline
+复验命令 & python rl/duo\_eval.py;duo\_stack.sh start $\to$ duo\_checks.py;duo\_eval\_gpu.py(GPU 真实模型三臂)\\\hline
+\end{longtable}}
+
+\begin{notebox}
+\textbf{边界} --- 三臂离线版的模型行为以确定性 premature-close 策略参数化(RL 评测暴露的失败形态),衡量协作管线的检测深度与开销上界;真实模型行为三臂(GPU 版,wen03 RTX 3090)衡量模型+管线。误退率口径:干净工单未交付且非安全挡停。
 \end{notebox}
 
 \vspace{6pt}

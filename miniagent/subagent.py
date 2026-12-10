@@ -23,11 +23,15 @@ AGENT_FACTORY = None
 
 
 def run_subagent(task: str, workdir: str, permission_mode: str | None = None,
-                 ledger=None) -> str:
+                 ledger=None, cancel=None, tool_policy=None) -> str:
     """派生一个隔离子代理执行任务，只回传最终文本（distill）。
 
     H05：ledger 不显式给时回卷当前任务账本（ContextVar）——子代理用量
     计入父任务同一预算；上下文/步数仍然隔离。
+    D 系（委派传递）：cancel 透传父任务的取消令牌——父取消时子代理在
+    安全点（下一步模型调用 / 下一个工具前）停；tool_policy 显式下传
+    父级工具策略——子代理不得取得父级未授予的写权限（此前串行路径
+    两项都缺省，子代理反而比父级权限更宽）。
     """
     from . import telemetry as _telemetry
     factory = AGENT_FACTORY
@@ -38,14 +42,16 @@ def run_subagent(task: str, workdir: str, permission_mode: str | None = None,
     ledger = ledger if ledger is not None else _telemetry.current_ledger()
     try:
         child = factory(workdir, permission_mode=permission_mode,
-                        ledger=ledger, ledger_source="subagent")
+                        ledger=ledger, ledger_source="subagent",
+                        tool_policy=tool_policy)
     except TypeError:   # 测试注入的旧签名工厂
         child = factory(workdir, permission_mode=permission_mode)
     if ledger is not None:
         ledger.record("subagent_start", detail=task[:120])
     # 独立预算（kimi 子代理默认 50 的最小对应物），不侵蚀父代理步数
     child.max_steps = int(os.environ.get("MINIAGENT_SUBAGENT_MAX_STEPS", "30"))
-    result = child.run(task)
+    # cancel=None（无父令牌的旧宿主/测试注入工厂）时退化为旧签名调用
+    result = child.run(task, cancel=cancel) if cancel is not None else child.run(task)
     if len(result) > DISTILL_LIMIT:
         result = result[:DISTILL_LIMIT] + "\n...[子代理报告已截断]"
     return result
@@ -67,9 +73,11 @@ def _subagent_concurrency() -> int:
 
 def run_parallel_readonly(tasks: list[str], workdir: str,
                           permission_mode: str | None = None,
-                          max_workers: int | None = None) -> list[str]:
+                          max_workers: int | None = None,
+                          cancel=None) -> list[str]:
     """并行运行**只读调查**子任务：每个子代理强制 viewer 工具策略（禁止一切
-    写工具），独立上下文与步数，报告截断回传；用量回卷当前任务账本。
+    写工具），独立上下文与步数，报告截断回传；用量回卷当前任务账本；
+    cancel 透传父任务取消令牌（父取消 → 各并行子代理在安全点停）。
 
     边界（有意）：不做独立工作区与写入合并——并行写入的冲突与预算归属
     是下一级演化；本版只放开只读探索。
@@ -99,7 +107,8 @@ def run_parallel_readonly(tasks: list[str], workdir: str,
         child.max_steps = int(os.environ.get("MINIAGENT_SUBAGENT_MAX_STEPS", "30"))
         prompt = ("[只读调查任务] 不得修改任何文件；只使用只读工具收集信息，"
                   "输出简明调查报告。\n" + task)
-        result = child.run(prompt)
+        result = (child.run(prompt, cancel=cancel) if cancel is not None
+                  else child.run(prompt))
         if len(result) > PARALLEL_REPORT_LIMIT:
             result = result[:PARALLEL_REPORT_LIMIT] + "\n...[并行报告已截断]"
         return result
@@ -123,9 +132,14 @@ def register_parallel() -> str:
     }, readonly=True)
     def delegate_parallel(tasks: str) -> str:
         parts = [t for t in str(tasks).split("；") if t.strip()]
-        reports = run_parallel_readonly(parts, _cwd_workdir())
+        reports = run_parallel_readonly(parts, _cwd_workdir(),
+                                        cancel=_runtime_cancel())
         head = [f"[调查 {i+1}] {parts[i]}" for i in range(len(parts))]
         return "\n".join(f"{h}\n{r}" for h, r in zip(head, reports))
+
+    def _runtime_cancel():
+        from .tools import _runtime
+        return _runtime().cancel
 
     def _cwd_workdir() -> str:
         from .tools import _workdir

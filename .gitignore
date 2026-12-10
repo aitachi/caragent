@@ -10,3 +10,6 @@ report/*.aux
 report/*.log
 report/*.out
 report/*.toc
+report/*.xdv
+rl/duo_eval/workdirs/
+rl/duo_eval_gpu/workdirs/

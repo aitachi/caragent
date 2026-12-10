@@ -54,7 +54,7 @@ def session(c, owner, sid=None):
     )
 
 
-def submit(owner, text, sid, key):
+def submit(owner, text, sid, key, duo_workorder=""):
     with pool().connection() as c:
         c.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,1))", (owner,))
         prior = fetch(
@@ -79,8 +79,8 @@ def submit(owner, text, sid, key):
             raise Conflict("per_user")
         row = fetch(
             c,
-            "INSERT INTO runs(id,session_id,owner,request_id,text) VALUES(%s,%s,%s,%s,%s) RETURNING *",
-            (uuid.uuid4().hex, obj["id"], owner, key, text),
+            "INSERT INTO runs(id,session_id,owner,request_id,text,duo_workorder) VALUES(%s,%s,%s,%s,%s,%s) RETURNING *",
+            (uuid.uuid4().hex, obj["id"], owner, key, text, duo_workorder),
         )
         event(c, row["id"], "queued", session_id=obj["id"])
         return row

@@ -72,12 +72,14 @@ class TestTools(TmpDirCase):
 
     def test_registry_has_builtin_tools(self):
         import miniagent.repair  # noqa: F401  维修工具随包注册
+        import miniagent.duo  # noqa: F401  双 Agent 协作工具随包注册
         base = {"read_file", "list_dir", "grep", "glob", "write_file",
                 "edit_file", "bash", "skill_view", "save_lesson", "delegate_task",
                 "memory_search"}
         repair = set(miniagent.repair.REPAIR_TOOLS)
-        self.assertEqual(set(tools.REGISTRY), base | repair)
-        self.assertEqual(len(tools.schemas_for_llm()), 19)
+        duo = set(miniagent.duo.DUO_TOOLS)
+        self.assertEqual(set(tools.REGISTRY), base | repair | duo)
+        self.assertEqual(len(tools.schemas_for_llm()), 23)
 
     def test_validation_missing_and_type(self):
         r = tools.execute("write_file", {"path": "a.txt"})
@@ -1514,6 +1516,18 @@ class TestRepairBusiness(TmpDirCase):
                           {"workorder_id": o["id"], "verified_cause": "",
                            "retest_result": "", "confirmed_by": "李工"})
         self.assertTrue(r.startswith("error:"))        # 猜测不得结单回流
+        # 该夹具工单含安全关键项（刹车）：D 系起结单必须人工签审——
+        # Agent（含确认人栏伪造）不能代签；签审后结单回流照常。
+        from miniagent import duo as _duo
+        r = tools.execute("close_workorder",
+                          {"workorder_id": o["id"],
+                           "verified_cause": "燃油泵压力不足",
+                           "repair_actions": "更换燃油泵总成",
+                           "retest_result": "怠速 400kPa，路试正常",
+                           "confirmed_by": "李工"})
+        self.assertIn("人工签审", r)                  # 数据层拒绝代签
+        j = _duo.DuoJournal(self.workdir)
+        _duo.human_signoff(self.store, j, o["id"], "李工")
         r = tools.execute("close_workorder",
                           {"workorder_id": o["id"],
                            "verified_cause": "燃油泵压力不足",

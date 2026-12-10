@@ -139,33 +139,47 @@ def execute(rid):
                             (rid, payload["tool"], Jsonb(payload.get("args", {}))),
                         )
 
-            agent = Agent(
-                str(wd),
-                permission_mode="auto",
-                llm=model,
-                system_prompt=REPAIR_PROMPT,
-                tool_policy=ToolPolicy(
-                    next(
-                        (
-                            u
-                            for u in parse_users(
-                                Path(os.environ["CARAGENT_USERS"]).read_text()
-                            ).values()
-                            if u.name == r["owner"]
-                        ),
-                        User(r["owner"], ["viewer"]),
-                    )
-                ),
-                on_event={
-                    "before_tool": lambda payload: log("tool_start", payload),
-                    "after_tool": lambda payload: log("tool_end", payload),
-                },
-            )
-            if cp:
-                agent.messages = cp["messages"]
-            start = len(agent.messages)
             token = RemoteCancel(rid)
-            result = agent.run(r["text"], cancel=token, steer=RemoteSteer(rid))
+            if r["duo_workorder"]:
+                # Duo 模式：根任务下双角色子任务 + PG 交接日志（同一提案
+                # 不会被签两次；崩溃后按 duo 日志恢复阶段）。检查点不写
+                # ——协作权威状态在 duo 日志与工单文件；消息落角色代理历史。
+                # 模型选择交给 run_duo（loadtest=1 时用角色化脚本 LLM，
+                # 否则真实 API 模型）。
+                from .duo import run_duo
+
+                result, usage, role_msgs, cp_msgs = run_duo(
+                    r, str(wd), None, token, log)
+            else:
+                agent = Agent(
+                    str(wd),
+                    permission_mode="auto",
+                    llm=model,
+                    system_prompt=REPAIR_PROMPT,
+                    tool_policy=ToolPolicy(
+                        next(
+                            (
+                                u
+                                for u in parse_users(
+                                    Path(os.environ["CARAGENT_USERS"]).read_text()
+                                ).values()
+                                if u.name == r["owner"]
+                            ),
+                            User(r["owner"], ["viewer"]),
+                        )
+                    ),
+                    on_event={
+                        "before_tool": lambda payload: log("tool_start", payload),
+                        "after_tool": lambda payload: log("tool_end", payload),
+                    },
+                )
+                if cp:
+                    agent.messages = cp["messages"]
+                start = len(agent.messages)
+                result = agent.run(r["text"], cancel=token, steer=RemoteSteer(rid))
+                usage = agent.usage
+                role_msgs = agent.messages[start:]
+                cp_msgs = agent.messages
             cancelled = token.requested
             with pool().connection() as c:
                 current = fetch(
@@ -186,16 +200,17 @@ def execute(rid):
                         "UPDATE sessions SET turn=%s WHERE id=%s",
                         (turn, r["session_id"]),
                     )
-                    c.execute(
-                        "INSERT INTO checkpoints VALUES(%s,%s,%s) ON CONFLICT(session_id) DO UPDATE SET turn=excluded.turn,messages=excluded.messages",
-                        (r["session_id"], turn, Jsonb(agent.messages)),
-                    )
-                    for i, m in enumerate(agent.messages[start:]):
+                    if cp_msgs is not None:
+                        c.execute(
+                            "INSERT INTO checkpoints VALUES(%s,%s,%s) ON CONFLICT(session_id) DO UPDATE SET turn=excluded.turn,messages=excluded.messages",
+                            (r["session_id"], turn, Jsonb(cp_msgs)),
+                        )
+                    for i, m in enumerate(role_msgs):
                         c.execute(
                             "INSERT INTO messages VALUES(%s,%s,%s)", (rid, i, Jsonb(m))
                         )
                 event(c, rid, "session_bound", session_id=r["session_id"])
-                end(c, r, status, result, usage=agent.usage)
+                end(c, r, status, result, usage=usage)
         except Exception as exc:
             logging.exception("run %s failed", rid)
             with pool().connection() as c:

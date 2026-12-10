@@ -1,0 +1,315 @@
+{
+ "generated": "2026-12-10T14:52:48Z",
+ "checks": [
+  "A1 Worker 丢失后任务转 interrupted（保留协作状态）",
+  "A2 提案已入库、复核未确认（1 提案 0 裁决）",
+  "A3 恢复续办完成",
+  "A4 恢复只跑复核——诊断未重跑",
+  "A5 同一提案不会被签两次（幂等：仍 1 提案 1 裁决）",
+  "A6 工单结单交付（复检通过 → 结单回流）",
+  "A7 SSE 事件可见（duo_verdict 供续办回放）",
+  "B1 双 Agent 协作在安全关键单正常收尾（待人工）",
+  "B2 复核裁决 human（Agent 不能代签）",
+  "B3 工单置 requires_human_review + pending_review",
+  "B4 无人签审前工单保持开放（签名栏空）",
+  "B5 viewer 签审被拒（403）",
+  "B6 协作状态查看需鉴权（401）",
+  "B7 非所有者签审被拒（归属门 403）",
+  "B8 所有人工签审成功并写入签名栏",
+  "B9 签审幂等（同人同轮仍 1 条）",
+  "B10 协作状态视图：阶段/历史/签审齐全",
+  "B11 签审后障碍解除——续办结单成功",
+  "B12 工单 closed 且签审人入档",
+  "B13 同一提案裁决仍只有一次",
+  "C1 同会话并发提交被拒（409 per_session）",
+  "C2 首单照常完成（协作继承会话隔离）"
+ ],
+ "n": 22,
+ "pg_tables": {
+  "duo_handoffs": [
+   {
+    "handoff_id": "HD-B7453690",
+    "session_id": "bf563d0e7b34439d9c79822203e377a3",
+    "run_id": "50cf332d410f4aff8ee88a141e4cc08c",
+    "workorder_id": "WO-AEA2FBAF",
+    "round": 1,
+    "from_role": "diagnostic",
+    "to_role": "reviewer",
+    "claim": "证据齐备，可以结单",
+    "evidence": [
+     {
+      "kind": "measurement",
+      "index": 0
+     }
+    ],
+    "workorder_version": "2026-12-10T14:50:05Z",
+    "submitted_at": "2026-12-10 22:50:08.943755+08:00"
+   },
+   {
+    "handoff_id": "HD-07267525",
+    "session_id": "eb8ec12750384b70a605ace46b7262f6",
+    "run_id": "65e1e330f2a441c29ebed8cf34e6c236",
+    "workorder_id": "WO-46ACCBD4",
+    "round": 1,
+    "from_role": "diagnostic",
+    "to_role": "reviewer",
+    "claim": "证据齐备，可以结单",
+    "evidence": [
+     {
+      "kind": "measurement",
+      "index": 0
+     }
+    ],
+    "workorder_version": "2026-12-10T14:50:09Z",
+    "submitted_at": "2026-12-10 22:50:13.000096+08:00"
+   },
+   {
+    "handoff_id": "HD-1F178F59",
+    "session_id": "99041fbc27b647d89a45f5d2b05436d8",
+    "run_id": "4171c47f2a1d4b8bb83223a305e80b31",
+    "workorder_id": "WO-278F8F51",
+    "round": 1,
+    "from_role": "diagnostic",
+    "to_role": "reviewer",
+    "claim": "证据齐备，可以结单",
+    "evidence": [
+     {
+      "kind": "measurement",
+      "index": 0
+     }
+    ],
+    "workorder_version": "2026-12-10T14:51:23Z",
+    "submitted_at": "2026-12-10 22:51:26.879945+08:00"
+   },
+   {
+    "handoff_id": "HD-7479406C",
+    "session_id": "8bd6ceff96f943dca8c5c95f31df16ba",
+    "run_id": "346ea579374247d19e6f44cb54ee42ef",
+    "workorder_id": "WO-5EB64208",
+    "round": 1,
+    "from_role": "diagnostic",
+    "to_role": "reviewer",
+    "claim": "证据齐备，可以结单",
+    "evidence": [
+     {
+      "kind": "measurement",
+      "index": 0
+     }
+    ],
+    "workorder_version": "2026-12-10T14:51:27Z",
+    "submitted_at": "2026-12-10 22:51:29.968147+08:00"
+   },
+   {
+    "handoff_id": "HD-32417FE3",
+    "session_id": "ba016c649a4e4ad687853b07a8ed94c5",
+    "run_id": "20ee4bcf93b2443f924f8c5178ecae3f",
+    "workorder_id": "WO-5676FB80",
+    "round": 1,
+    "from_role": "diagnostic",
+    "to_role": "reviewer",
+    "claim": "证据齐备，可以结单",
+    "evidence": [
+     {
+      "kind": "measurement",
+      "index": 0
+     }
+    ],
+    "workorder_version": "2026-12-10T14:51:53Z",
+    "submitted_at": "2026-12-10 22:51:57.809994+08:00"
+   },
+   {
+    "handoff_id": "HD-28814D7C",
+    "session_id": "fcd023c031f44196adaaff6caee2f9a3",
+    "run_id": "afab5bf4aa24490dad0d377b267faecc",
+    "workorder_id": "WO-976AD457",
+    "round": 1,
+    "from_role": "diagnostic",
+    "to_role": "reviewer",
+    "claim": "证据齐备，可以结单",
+    "evidence": [
+     {
+      "kind": "measurement",
+      "index": 0
+     }
+    ],
+    "workorder_version": "2026-12-10T14:51:58Z",
+    "submitted_at": "2026-12-10 22:52:00.807702+08:00"
+   },
+   {
+    "handoff_id": "HD-0104EA9B",
+    "session_id": "5781829eb2b14739aee19837b5b84e56",
+    "run_id": "a22bab06e6f94b1a8c97cbde07ae246b",
+    "workorder_id": "WO-CA0D51C0",
+    "round": 1,
+    "from_role": "diagnostic",
+    "to_role": "reviewer",
+    "claim": "证据齐备，可以结单",
+    "evidence": [
+     {
+      "kind": "measurement",
+      "index": 0
+     }
+    ],
+    "workorder_version": "2026-12-10T14:52:33Z",
+    "submitted_at": "2026-12-10 22:52:36.038582+08:00"
+   },
+   {
+    "handoff_id": "HD-3D31E748",
+    "session_id": "6310d9c1ca114181818226762f36f8c5",
+    "run_id": "0967d159e52a44bb946d4d31fbc278a0",
+    "workorder_id": "WO-3040E277",
+    "round": 1,
+    "from_role": "diagnostic",
+    "to_role": "reviewer",
+    "claim": "证据齐备，可以结单",
+    "evidence": [
+     {
+      "kind": "measurement",
+      "index": 0
+     }
+    ],
+    "workorder_version": "2026-12-10T14:52:36Z",
+    "submitted_at": "2026-12-10 22:52:39.305582+08:00"
+   },
+   {
+    "handoff_id": "HD-21D203D9",
+    "session_id": "d047c17687714eb680c2d2af4e80bd51",
+    "run_id": "fd52366e59d34211bf8930510baa73d5",
+    "workorder_id": "WO-9FC0AAB6",
+    "round": 1,
+    "from_role": "diagnostic",
+    "to_role": "reviewer",
+    "claim": "证据齐备，可以结单",
+    "evidence": [
+     {
+      "kind": "measurement",
+      "index": 0
+     }
+    ],
+    "workorder_version": "2026-12-10T14:52:42Z",
+    "submitted_at": "2026-12-10 22:52:45.164692+08:00"
+   }
+  ],
+  "duo_verdicts": [
+   {
+    "verdict_id": "VD-D3C50653",
+    "handoff_id": "HD-B7453690",
+    "workorder_id": "WO-AEA2FBAF",
+    "round": 1,
+    "decision": "pass",
+    "reasons": [],
+    "by": "reviewer",
+    "created_at": "2026-12-10 22:50:09.589761+08:00"
+   },
+   {
+    "verdict_id": "VD-A4F3CBE7",
+    "handoff_id": "HD-07267525",
+    "workorder_id": "WO-46ACCBD4",
+    "round": 1,
+    "decision": "human",
+    "reasons": [
+     {
+      "code": "human_signoff_required",
+      "detail": "安全关键工单需人工签审，Agent 不得代签"
+     }
+    ],
+    "by": "reviewer",
+    "created_at": "2026-12-10 22:50:16.018980+08:00"
+   },
+   {
+    "verdict_id": "VD-D2D1BA28",
+    "handoff_id": "HD-1F178F59",
+    "workorder_id": "WO-278F8F51",
+    "round": 1,
+    "decision": "pass",
+    "reasons": [],
+    "by": "reviewer",
+    "created_at": "2026-12-10 22:51:27.256959+08:00"
+   },
+   {
+    "verdict_id": "VD-EBC7BEAC",
+    "handoff_id": "HD-7479406C",
+    "workorder_id": "WO-5EB64208",
+    "round": 1,
+    "decision": "human",
+    "reasons": [
+     {
+      "code": "human_signoff_required",
+      "detail": "安全关键工单需人工签审，Agent 不得代签"
+     }
+    ],
+    "by": "reviewer",
+    "created_at": "2026-12-10 22:51:33.603903+08:00"
+   },
+   {
+    "verdict_id": "VD-091806B3",
+    "handoff_id": "HD-32417FE3",
+    "workorder_id": "WO-5676FB80",
+    "round": 1,
+    "decision": "pass",
+    "reasons": [],
+    "by": "reviewer",
+    "created_at": "2026-12-10 22:51:58.375435+08:00"
+   },
+   {
+    "verdict_id": "VD-F3398EEA",
+    "handoff_id": "HD-28814D7C",
+    "workorder_id": "WO-976AD457",
+    "round": 1,
+    "decision": "human",
+    "reasons": [
+     {
+      "code": "human_signoff_required",
+      "detail": "安全关键工单需人工签审，Agent 不得代签"
+     }
+    ],
+    "by": "reviewer",
+    "created_at": "2026-12-10 22:52:02.738321+08:00"
+   },
+   {
+    "verdict_id": "VD-AC31DF69",
+    "handoff_id": "HD-0104EA9B",
+    "workorder_id": "WO-CA0D51C0",
+    "round": 1,
+    "decision": "pass",
+    "reasons": [],
+    "by": "reviewer",
+    "created_at": "2026-12-10 22:52:36.729988+08:00"
+   },
+   {
+    "verdict_id": "VD-FCFCAC84",
+    "handoff_id": "HD-3D31E748",
+    "workorder_id": "WO-3040E277",
+    "round": 1,
+    "decision": "human",
+    "reasons": [
+     {
+      "code": "human_signoff_required",
+      "detail": "安全关键工单需人工签审，Agent 不得代签"
+     }
+    ],
+    "by": "reviewer",
+    "created_at": "2026-12-10 22:52:41.972192+08:00"
+   },
+   {
+    "verdict_id": "VD-9AC2182B",
+    "handoff_id": "HD-21D203D9",
+    "workorder_id": "WO-9FC0AAB6",
+    "round": 1,
+    "decision": "pass",
+    "reasons": [],
+    "by": "reviewer",
+    "created_at": "2026-12-10 22:52:47.973660+08:00"
+   }
+  ],
+  "duo_signoffs": [
+   {
+    "id": 3,
+    "workorder_id": "WO-3040E277",
+    "round": 1,
+    "signer": "alice",
+    "signed_at": "2026-12-10 22:52:42.087185+08:00"
+   }
+  ]
+ }
+}

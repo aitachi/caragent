@@ -40,6 +40,7 @@ _ROLE = os.environ.get("MINIAGENT_ROLE", "repair")
 if _ROLE != "general":
     from .repair import REPAIR_PROMPT as _ROLE_PROMPT
     import miniagent.repair as _repair  # noqa: F401  注册工具
+    import miniagent.duo as _duo  # noqa: F401  注册双 Agent 协作工具
 else:
     _ROLE_PROMPT = None
 

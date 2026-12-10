@@ -31,11 +31,17 @@ python -m production.migrate /path/to/snapshot.db | sudo -u caragentsvc /opt/car
 | 请求 | 用途 |
 |---|---|
 | POST /api/new_session、GET /api/sessions | 创建与列出本人的会话 |
-| POST /api/run | 异步提交，立即取得 run_id 和 session_id |
+| POST /api/run | 异步提交，立即取得 run_id 和 session_id；带 `workorder_id` 时在根任务下跑 DuoAgent 双角色协作 |
 | GET /api/run/{rid}、GET /api/run/{rid}/events?after=序号 | 状态与事件回放 |
 | GET /api/stream/{rid} | 任务 SSE，支持 Last-Event-ID |
-| GET /api/sessions/{sid}/stream | 从会话事件开头订阅，遇到首个终态结束；容量测试在空会话上预建连接 |
+| GET /api/sessions/{sid}/stream | 从会话事件开头订阅；遇到首个终态结束；容量测试在空会话上预建连接 |
 | GET /api/sessions/{sid}/checkpoint | 本人会话的最近已提交消息及轮次 |
 | POST /api/cancel/{rid}、POST /api/steer/{rid} | 取消或追加指导 |
 | POST /api/query | 同步等待，同样经过持久化队列 |
 | GET /api/stats、/api/queue、/api/audit、/api/writes | 管理员统计、事件与写操作核对 |
+| POST /api/workorders/{wo}/signoff | 人工签审（operator/admin 且会话所有者或管理员；幂等落 PG；agent 主体数据层拒绝） |
+| GET /api/workorders/{wo}/duo | 协作状态查看：当前阶段/谁在等谁/历史裁决与理由/签审（owner 域内） |
+
+## DuoAgent 双 Agent 协作（根任务内的角色子任务）
+
+带 `workorder_id` 的提交在同一个根任务下执行双角色协作（不与单代理模式争抢队列语义之外的新约束——仍是每会话一个活跃任务）：诊断 Agent 提案（`duo_handoffs`，UNIQUE 工单+轮次）→ 复核 Agent 开原证据核验并裁决（`duo_verdicts`，UNIQUE 提案——同一提案不会被签两次）→ 退回则补证复检 → 需签审停在 pending_human，人工经 `/api/workorders/{wo}/signoff` 签审（`duo_signoffs`）后以新请求号续办结单。Worker 崩溃（interrupted）后从 PG 日志推导阶段：**「提案已提交、复核未确认」→ 只补跑复核**；检查点不写（协作权威状态在 duo 表与工单文件）。SSE 事件：`duo_start/duo_phase/duo_role_start/duo_role_end/duo_handoff/duo_verdict/duo_pending_human/duo_signed`——「谁正在处理、为什么被退回」实时可见。WSL 验证栈（`loadtest/duo_stack.sh` + `loadtest/duo_checks.py`）22 项故障注入与恢复实测全过，证据在 `loadtest/evidence_duo/`。

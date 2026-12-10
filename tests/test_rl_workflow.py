@@ -89,6 +89,11 @@ class WorkflowTests(unittest.TestCase):
                     with self.assertRaises(WorkOrderError):
                         store.close_with_case(oid, "", [], "", "")
                     store.set_status(oid, "resolved", reason="教学审核完成")
+                    # D 系：安全关键工单结单需人工签审（Agent 不得代签）；
+                    # 签审后结单与交付报告照常。
+                    if repair.needs_review(order)[0]:
+                        from miniagent import duo as _duo
+                        _duo.human_signoff(store, _duo.DuoJournal(tmp), oid, "测试技师")
                     result = store.close_with_case(
                         oid, "教学工单确认项", ["记录复测"], "教学复测通过", "测试技师"
                     )

@@ -65,6 +65,7 @@ def main(argv: list[str] | None = None) -> int:
     ask_fn = _make_ask_fn() if args.permission == "ask" else None
     system_prompt = None
     if args.role == "repair":
+        import miniagent.duo as _duo  # noqa: F401  注册双 Agent 协作工具
         from .repair import REPAIR_PROMPT
         system_prompt = REPAIR_PROMPT
     from .telemetry import TaskLedger

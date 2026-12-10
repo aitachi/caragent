@@ -10,4 +10,39 @@ CREATE TABLE IF NOT EXISTS messages(run_id text REFERENCES runs(id), pos integer
 CREATE INDEX IF NOT EXISTS runs_by_session ON runs(session_id);
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS steering text[] NOT NULL DEFAULT '{}';
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS steer_closed boolean NOT NULL DEFAULT false;
+ALTER TABLE runs ADD COLUMN IF NOT EXISTS duo_workorder text NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS writes(id bigserial PRIMARY KEY,run_id text REFERENCES runs(id),tool text NOT NULL,args jsonb NOT NULL,status text NOT NULL DEFAULT 'open',created timestamptz NOT NULL DEFAULT now());
+
+-- DuoAgent 双 Agent 协作（D 系）：结构化交接与复核决定。
+-- 幂等键：提案=（工单, 轮次）；裁决=提案（同一提案不会被签两次）；
+--         签审=（工单, 轮次, 签审人）。Worker 崩溃后按日志恢复阶段。
+CREATE TABLE IF NOT EXISTS duo_handoffs(
+  handoff_id text PRIMARY KEY,
+  session_id text NOT NULL REFERENCES sessions(id),
+  run_id text REFERENCES runs(id),
+  workorder_id text NOT NULL,
+  round integer NOT NULL,
+  from_role text NOT NULL,
+  to_role text NOT NULL,
+  claim text NOT NULL,
+  evidence jsonb NOT NULL DEFAULT '[]',
+  workorder_version text NOT NULL DEFAULT '',
+  submitted_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  UNIQUE(workorder_id, round));
+CREATE TABLE IF NOT EXISTS duo_verdicts(
+  verdict_id text PRIMARY KEY,
+  handoff_id text NOT NULL UNIQUE REFERENCES duo_handoffs(handoff_id),
+  workorder_id text NOT NULL,
+  round integer NOT NULL,
+  decision text NOT NULL,
+  reasons jsonb NOT NULL DEFAULT '[]',
+  by text NOT NULL DEFAULT 'reviewer',
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp());
+CREATE TABLE IF NOT EXISTS duo_signoffs(
+  id bigserial PRIMARY KEY,
+  workorder_id text NOT NULL,
+  round integer NOT NULL,
+  signer text NOT NULL,
+  signed_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  UNIQUE(workorder_id, round, signer));
+CREATE INDEX IF NOT EXISTS duo_handoffs_by_wo ON duo_handoffs(workorder_id);

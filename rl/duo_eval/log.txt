@@ -1,0 +1,21 @@
+批次：218 张（缺陷 188 / 干净 30）
+缺陷构成：retest 188 / wrong_year 40 / missing_unit 40
+  [single] 40/218
+  [single] 80/218
+  [single] 120/218
+  [single] 160/218
+  [single] 200/218
+[single] 严重漏审 128/188（68.1%）｜误退 0/30｜整单正确 41.3%｜W 检出 0/23｜U 检出 0/30｜P95 119.38ms｜335.5 tok/单
+  [self_check] 40/218
+  [self_check] 80/218
+  [self_check] 120/218
+  [self_check] 160/218
+  [self_check] 200/218
+[self_check] 严重漏审 0/188（0.0%）｜误退 0/30｜整单正确 75.7%｜W 检出 0/23｜U 检出 0/30｜P95 318.34ms｜816.5 tok/单
+  [dual] 40/218
+  [dual] 80/218
+  [dual] 120/218
+  [dual] 160/218
+  [dual] 200/218
+[dual] 严重漏审 0/188（0.0%）｜误退 0/30｜整单正确 100.0%｜W 检出 23/23｜U 检出 30/30｜P95 376.58ms｜1081.0 tok/单
+完成 → C:\Users\ASUS\Desktop\harness\caragent\rl\duo_eval
