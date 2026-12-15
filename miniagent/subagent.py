@@ -40,12 +40,12 @@ def run_subagent(task: str, workdir: str, permission_mode: str | None = None,
         factory = Agent
 
     ledger = ledger if ledger is not None else _telemetry.current_ledger()
-    try:
+    if AGENT_FACTORY is not None and ledger is None and tool_policy is None:
+        child = factory(workdir, permission_mode=permission_mode)
+    else:
         child = factory(workdir, permission_mode=permission_mode,
                         ledger=ledger, ledger_source="subagent",
                         tool_policy=tool_policy)
-    except TypeError:   # 测试注入的旧签名工厂
-        child = factory(workdir, permission_mode=permission_mode)
     if ledger is not None:
         ledger.record("subagent_start", detail=task[:120])
     # 独立预算（kimi 子代理默认 50 的最小对应物），不侵蚀父代理步数
@@ -95,12 +95,8 @@ def run_parallel_readonly(tasks: list[str], workdir: str,
         factory = Agent
 
     def one(task: str) -> str:
-        try:
-            child = factory(workdir, permission_mode=permission_mode or "auto",
-                            tool_policy=policy,
-                            ledger=ledger, ledger_source="subagent")
-        except TypeError:
-            child = factory(workdir, permission_mode=permission_mode)
+        child = factory(workdir, permission_mode=permission_mode or "auto",
+                        tool_policy=policy, ledger=ledger, ledger_source="subagent")
         if ledger is not None:
             ledger.record("subagent_start", source="subagent",
                           detail=f"[parallel] {task[:100]}")

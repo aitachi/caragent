@@ -46,3 +46,16 @@ CREATE TABLE IF NOT EXISTS duo_signoffs(
   signed_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   UNIQUE(workorder_id, round, signer));
 CREATE INDEX IF NOT EXISTS duo_handoffs_by_wo ON duo_handoffs(workorder_id);
+
+CREATE TABLE IF NOT EXISTS duo_orders(
+  workorder_id text PRIMARY KEY,
+  session_id text NOT NULL REFERENCES sessions(id));
+INSERT INTO duo_orders SELECT DISTINCT workorder_id,session_id FROM duo_handoffs
+ON CONFLICT DO NOTHING;
+CREATE UNIQUE INDEX IF NOT EXISTS duo_owner_key ON duo_orders(workorder_id,session_id);
+DO $$ BEGIN
+ IF NOT EXISTS (SELECT FROM pg_constraint WHERE conname='duo_bound_owner') THEN
+ ALTER TABLE duo_handoffs ADD CONSTRAINT duo_bound_owner FOREIGN KEY(workorder_id,session_id)
+ REFERENCES duo_orders(workorder_id,session_id);
+ END IF;
+END $$;

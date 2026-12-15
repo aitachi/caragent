@@ -1,16 +1,7 @@
-"""DuoAgent 生产栈故障注入与恢复实测（WSL 验证栈，破坏性）。
-
-对应 P1 验收两行：
-- 「提案已提交、复核未确认」时杀掉 Worker：恢复后只处理待复核步骤，
-  同一提案不会被签两次（PG 幂等约束 + next_phase 恢复语义）；
-- 人工签审闭环：安全关键工单复核裁决 human（Agent 不能代签）→
-  viewer 签审 403 → operator 人工签审 → PG 签审记录 + 工单签名栏 →
-  签审后障碍解除续办结单成功；
-- 附带：同会话并发提交 per-session 409（协作继承会话隔离）、
-  SSE 事件可见性（duo_handoff / duo_verdict）、协作状态查看鉴权。
-
-前置：bash loadtest/duo_stack.sh start（栈起后本脚本在同一 WSL 环境跑）
-运行：CARAGENT_WORKDIR=... venv/bin/python loadtest/duo_checks.py [--out DIR]
+"""Isolated integration test. Set DUO_ISOLATED=1, CARAGENT_USERS, CARAGENT_DSN,
+CARAGENT_WORKDIR and CARAGENT_DUO_BASE for the private test instance.
+Only the prefork child holding the tested run's database lease is terminated.
+Use alice (admin), bob (operator), carol (viewer) and the scripted model.
 """
 from __future__ import annotations
 
@@ -18,7 +9,6 @@ import argparse
 import json
 import os
 import signal
-import subprocess
 import sys
 import time
 import uuid
@@ -30,8 +20,9 @@ import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-BASE = "http://127.0.0.1:19121"
-USERS = {"alice": "t1alice", "bob": "t2bob", "carol": "t3carol"}
+BASE = os.environ.get("CARAGENT_DUO_BASE", "http://127.0.0.1:19121")
+from miniagent.identity import parse_users
+USERS = {v.name: k for k,v in parse_users(Path(os.environ["CARAGENT_USERS"]).read_text()).items()}
 DSN = os.environ.get("CARAGENT_DSN", "dbname=caragent_sessions")
 
 
@@ -62,6 +53,8 @@ def wait_event(rid, etype, timeout_s=90):
     while time.time() - t0 < timeout_s:
         evs = events_of(rid)
         hit = [e for e in evs if e.get("type") == etype]
+        if any(e.get("type")=="end" for e in evs) and not hit:
+            raise AssertionError((etype, evs[-1]))
         if hit:
             return hit[-1]
         time.sleep(0.2)
@@ -88,37 +81,23 @@ def duo_counts(wo_id):
             "decisions": {v["decision"]: v["n"] for v in vs}}
 
 
-def kill_celery_children():
-    """杀掉全部 celery prefork 子进程（worker 父进程存活：
-    reject_on_worker_lost 立即重投丢失任务）。"""
-    parents = subprocess.run(
-        ["pgrep", "-f", "celery.*duo-w1"],
-        capture_output=True, text=True).stdout.strip().splitlines()
-    assert parents, "无 celery worker 进程"
-    killed = []
-    for parent in parents:
-        for kid in subprocess.run(
-                ["pgrep", "-P", parent],
-                capture_output=True, text=True).stdout.strip().splitlines():
-            os.kill(int(kid), signal.SIGKILL)
-            killed.append(int(kid))
-    assert killed, "无 prefork 子进程"
-    return killed
+def kill_celery_children(rid):
+    if os.environ.get("DUO_ISOLATED") != "1" or not __debug__:
+        raise RuntimeError("仅限隔离测试实例")
+    rows = db_rows("SELECT application_name FROM pg_stat_activity WHERE datname=current_database() AND application_name LIKE %s",
+                   ("caragent:" + rid + ":%",))
+    assert len(rows) == 1
+    pid = int(rows[0]["application_name"].split(":")[-1])
+    assert pid > 1
+    os.kill(pid, signal.SIGKILL)
+    return [pid]
 
 
 def seed_workorder(sid, spec):
-    """在会话工作目录落一张可结单工单（直写文件层——宿主数据面）。"""
-    from miniagent.workorder import WorkOrderStore
-    wd = str(Path(os.environ["CARAGENT_WORKDIR"]) / sid)
-    store = WorkOrderStore(wd)
-    order = store.create_work_order({
-        "customer_desc": spec["desc"], "model": "A200",
-        "year": 2024, "powertrain": "1.5T"})
-    wo = order["id"]
-    store.add_measurement(wo, spec["item"], spec["value"], spec["unit"],
-                          spec["conclusion"], by="agent:diagnostic")
-    store.update(wo, {"verified_cause": "燃油泵压力不足",
-                      "retest_result": "复测通过"})
+    path = f"/api/sessions/{sid}/workorders"
+    wo = call("POST", path, json=dict(customer_desc=spec["desc"],model="A200",
+              year=2024,powertrain="1.5T", verified_cause="燃油泵压力不足"))["workorder_id"]
+    call("POST", path + f"/{wo}/measurements", json={k:v for k,v in spec.items() if k!="desc"})
     return wo
 
 
@@ -162,7 +141,7 @@ def main():
     # 等到「提案已提交」（duo_handoff）——诊断代理第一段模拟延迟后落库
     ev = wait_event(run_a, "duo_handoff")
     say(f"A 提案已提交（round={ev.get('round')}）、复核未确认——杀 Worker")
-    kids = kill_celery_children()
+    kids = kill_celery_children(run_a)
     say(f"A 已 kill -9 prefork 子进程 {kids}")
     poll(run_a, {"interrupted", "error"}, timeout_s=30)
     check("A1 Worker 丢失后任务转 interrupted（保留协作状态）",
@@ -179,7 +158,7 @@ def main():
     check("A3 恢复续办完成", rb["status"] == "done")
     roles = [e.get("role") for e in events_of(run_b)
              if e.get("type") == "duo_role_start"]
-    check("A4 恢复只跑复核——诊断未重跑", "diagnostic" not in roles)
+    check("A4 恢复只跑复核——诊断未重跑", roles == ["reviewer"])
     ca2 = duo_counts(wo_a)
     check("A5 同一提案不会被签两次（幂等：仍 1 提案 1 裁决）",
           ca2["handoffs"] == 1 and ca2["verdicts"] == 1)
@@ -259,6 +238,65 @@ def main():
     check("C2 首单照常完成（协作继承会话隔离）",
           call("GET", f"/api/run/{run_e}")["status"] == "done")
 
+    sid = call("POST", "/api/new_session")["session_id"]
+    wo = seed_workorder(sid, dict(desc="检测压力", item="压力复测",value="0",unit="kPa",conclusion="复测失败"))
+    path = f"/api/sessions/{sid}/workorders/{wo}/measurements"
+    body = dict(session_id=sid,workorder_id=wo,text="续办")
+    sample = dict(item="压力复测",value="380",unit="kPa",conclusion="复测正常")
+    call("POST","/api/run",code=403,user="carol",json=body)
+    call("POST","/api/run",code=404,json=dict(body,session_id=sid_a))
+    call("POST",path,code=404,user="bob",json=sample)
+    call("POST",f"/api/workorders/{wo}/signoff",code=409)
+    check("D1 拒绝只读提交、跨会话运行、跨用户补证及提前签审")
+    key = uuid.uuid4().hex
+    def run(**kw):
+        return call("POST","/api/run",json=dict(body,**kw))["run_id"]
+    rid = run(request_id=key)
+    check("D2 同请求幂等", run(request_id=key)==rid)
+    call("POST","/api/run",code=409,json=dict(body,workorder_id=wo_b,request_id=key))
+    wait_event(rid,"duo_handoff")
+    call("POST",path,code=409,json=sample)
+    call("POST",f"/api/cancel/{rid}")
+    check("D3 运行中取消，不执行复核", poll(rid,{"cancelled","error","done"})["status"]=="cancelled"
+          and duo_counts(wo)["verdicts"]==0)
+    check("D4 取消后续办，失败复测退回", poll(run(),{"done","error"})["status"]=="done"
+          and duo_counts(wo)["decisions"]=={"return":1})
+    call("POST",path,json=sample)
+    check("D5 补测后重新交接，复核通过", poll(run(),{"done","error"})["status"]=="done"
+          and duo_counts(wo)["decisions"]=={"return":1,"pass":1}
+          and order_of(sid,wo)["status"]=="closed")
+    call("POST",path,code=409,json=sample)
+    check("D6 重放不重复裁决，生成两版报告", poll(run(),{"done","error"})["status"]=="done"
+          and duo_counts(wo)["verdicts"]==2 and all(
+          (Path(os.environ["CARAGENT_WORKDIR"])/sid/"deliverables"/f"{wo}-{name}.md").is_file()
+          for name in ("owner","technician")))
+
+    call("GET",f"/api/workorders/{wo}/reports",code=404,user="bob")
+    reports = call("GET",f"/api/workorders/{wo}/reports")
+    call("POST","/api/run",code=409,json=dict(session_id=sid,text="绕开复核"))
+    check("D7 交付物仅所属用户可读，协作会话禁止绕过工单入口",
+          all(wo in reports[k] for k in ("owner","technician")))
+
+    if os.getenv("DUO_TEST_POOL") == "2":
+        # Fill both prefork slots so cancellation is observable before dispatch.
+        jobs = []
+        for n in range(3):
+            queue_sid = call("POST", "/api/new_session")["session_id"]
+            queue_wo = seed_workorder(queue_sid, dict(desc="压力检测",**sample))
+            jobs.append((queue_sid,queue_wo))
+        first = [run(session_id=s,workorder_id=w) for s,w in jobs[:2]]
+        for r in first:
+            poll(r, {"running"}, timeout_s=10)
+        s,w = jobs[2]
+        queued = run(session_id=s,workorder_id=w)
+        check("E1 双进程占满时第三单排队", call("GET",f"/api/run/{queued}")["status"]=="queued")
+        call("POST",f"/api/cancel/{queued}")
+        for r in first:
+            assert poll(r,{"done","error"})["status"]=="done"
+        check("E2 取消排队任务，空出进程后仍无提案",
+              call("GET",f"/api/run/{queued}")["status"]=="cancelled"
+              and duo_counts(w)["handoffs"]==0)
+
     # ---------------- 收尾 ----------------
     result = {
         "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -280,9 +318,8 @@ def main():
 
 def _md(r: dict) -> str:
     lines = [f"# DuoAgent 生产栈故障注入实测（{r['generated']}）",
-             "", "WSL Ubuntu-22.04 · PostgreSQL 14 + Redis 6 + "
-             "FastAPI×2 + 派发器 + Celery Worker(duo-w1, concurrency 4) · "
-             "MINIAGENT_LOADTEST=1（模拟模型延迟 3s）· MINIAGENT_DUO_RULES=1",
+             "", "FastAPI + PostgreSQL + Redis + Celery prefork · 隔离部署",
+             f"脚本模型延迟参数 {os.environ.get('MINIAGENT_LOADTEST_LATENCY_MS')} ms",
              "", f"**{r['n']} 项检查全过**：", ""]
     lines += [f"- PASS {c}" for c in r["checks"]]
     lines += ["", "## PG 协作表（终态快照）", "",
@@ -290,7 +327,7 @@ def _md(r: dict) -> str:
               f"- duo_verdicts: {len(r['pg_tables']['duo_verdicts'])} 行",
               f"- duo_signoffs: {len(r['pg_tables']['duo_signoffs'])} 行",
               "",
-              "破坏性操作：kill -9 全部 prefork 子进程（提案已提交、复核未"
+              "破坏性操作：仅终止目标任务所属的 prefork 子进程（提案已提交、复核未"
               "确认窗口内）→ 任务 interrupted → 新请求号续办只跑复核 → "
               "幂等约束保证同一提案只被签一次。"]
     return "\n".join(lines)

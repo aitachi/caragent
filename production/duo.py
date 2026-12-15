@@ -180,7 +180,7 @@ class PGDuoJournal:
         signer = str(signer or "").strip()
         if not signer:
             raise _duo.DuoError("签审人不能为空")
-        if signer.startswith(_duo.AGENT_PRINCIPAL):
+        if signer.casefold().startswith(_duo.AGENT_PRINCIPAL):
             raise _duo.DuoError(f"Agent 主体不得代签（{signer}）")
         with pool().connection() as c:
             row = fetch(
@@ -347,20 +347,16 @@ def run_duo(r: dict, wd: str, model, token, log) -> tuple[str, dict, list, None]
               session_id=r["session_id"])
 
     # 阶段恢复：提案已提交且复核未确认 → 只跑复核（诊断不再重跑）
-    prior = _duo.next_phase(journal, store.get(wo_id))
-    out = None
-    try:
-        orch = _duo.DuoOrchestrator(
-            store, journal, wd, diag_llm=diag_llm, review_llm=review_llm,
-            reviewer_mode=("rules" if os.environ.get("MINIAGENT_DUO_RULES")
-                            else "model"),
-            ledger=_duo_ledger(), cancel=token,
-            on_event=lambda kind, payload: log(kind, {"tool": ""}))
-        out = orch.run(wo_id)
-    except _duo.DuoError as e:
-        out = {"phase": "error", "round": prior.get("round", 0),
-               "reason": str(e), "next_step": "检查 duo 日志与工单状态",
-               "phases_run": [prior["phase"]]}
+    def before_close():
+        with pool().connection() as c:
+            return bool(fetch(c, "UPDATE runs SET steer_closed=true WHERE id=%s "
+                                 "AND status='running' RETURNING id", (r["id"],)))
+
+    orch = _duo.DuoOrchestrator(
+        store, journal, wd, diag_llm=diag_llm, review_llm=review_llm,
+        reviewer_mode="rules" if os.getenv("MINIAGENT_DUO_RULES") == "1" else "model",
+        ledger=_duo_ledger(), cancel=token, on_event=log, before_close=before_close)
+    out = orch.run(wo_id)
 
     result = json.dumps(
         {k: out.get(k) for k in ("phase", "round", "reason", "next_step",
@@ -383,9 +379,9 @@ def workorder_session(wo_id: str) -> tuple[str, str] | None:
     with pool().connection() as c:
         h = fetch(
             c,
-            "SELECT s.id AS sid, s.owner FROM duo_handoffs h"
+            "SELECT s.id AS sid, s.owner FROM duo_orders h"
             " JOIN sessions s ON s.id = h.session_id"
-            " WHERE h.workorder_id=%s ORDER BY h.round DESC LIMIT 1",
+            " WHERE h.workorder_id=%s LIMIT 1",
             (wo_id,))
     return (h["sid"], h["owner"]) if h else None
 
@@ -411,9 +407,22 @@ def signoff_api(wo_id: str, user: str, roles: set[str]) -> dict:
     order = store.get(wo_id)
     if order is None:
         raise KeyError(wo_id)
-    rnd = (journal.latest_handoff(wo_id) or {}).get("round", 1)
-    journal.record_signoff(wo_id, rnd, user)
-    return _duo.human_signoff(store, journal, wo_id, user, round=rnd)
+    from .state import idle, Conflict
+    # The journal takes short pooled connections under this lock. Avoid
+    # holding a pool slot while waiting on another session's signoff.
+    with psycopg.connect(DSN, row_factory=psycopg.rows.dict_row) as c:
+        idle(c, owner, sid)
+        order = store.get(wo_id)
+        if order.get("human_signed_by") == user:
+            return order
+        phase = _duo.next_phase(journal, order)
+        if phase["phase"] != _duo.PHASE_PENDING_HUMAN:
+            raise Conflict("not awaiting signature")
+        gaps = _duo.review_issues(journal.latest_handoff(wo_id), order,
+                                  _duo.ManualLibrary(workdir=store.workdir))
+        if any(i["code"] != "human_signoff_required" for i in gaps):
+            raise Conflict("evidence incomplete")
+        return _duo.human_signoff(store, journal, wo_id, user, round=phase["round"])
 
 
 def duo_view(wo_id: str, user: str) -> dict:

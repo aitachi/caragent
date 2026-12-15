@@ -54,6 +54,18 @@ def session(c, owner, sid=None):
     )
 
 
+def bind(c, sid, wo):
+    c.execute("INSERT INTO duo_orders VALUES(%s,%s) ON CONFLICT DO NOTHING", (wo, sid))
+    if not fetch(c, "SELECT 1 FROM duo_orders WHERE workorder_id=%s AND session_id=%s", (wo, sid)):
+        raise KeyError("workorder")
+
+
+def idle(c, owner, sid):
+    session(c, owner, sid)
+    if fetch(c, "SELECT 1 FROM runs WHERE session_id=%s AND status IN ('queued','running','cancelling')", (sid,)):
+        raise Conflict("per_session")
+
+
 def submit(owner, text, sid, key, duo_workorder=""):
     with pool().connection() as c:
         c.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,1))", (owner,))
@@ -61,10 +73,21 @@ def submit(owner, text, sid, key, duo_workorder=""):
             c, "SELECT * FROM runs WHERE owner=%s AND request_id=%s", (owner, key)
         )
         if prior:
-            if prior["text"] != text or (sid and sid != prior["session_id"]):
+            if prior["duo_workorder"] != duo_workorder or prior["text"] != text or (sid and sid != prior["session_id"]):
                 raise Conflict("request_id reused with different input")
             return prior
         obj = session(c, owner, sid)
+        if not duo_workorder and fetch(c, "SELECT 1 FROM duo_orders WHERE session_id=%s", (sid,)):
+            raise Conflict("Duo session requires workorder_id")
+        if duo_workorder:
+            from .duo import _session_store
+            import re
+            if not sid or not re.fullmatch(r"WO-[A-F0-9]{8}", duo_workorder):
+                raise KeyError("workorder")
+            if not fetch(c, "SELECT 1 FROM duo_orders WHERE session_id=%s AND workorder_id=%s", (sid, duo_workorder)):
+                raise KeyError("workorder")
+            if not _session_store(sid)[0].get(duo_workorder):
+                raise KeyError("workorder")
         if fetch(
             c,
             "SELECT id FROM runs WHERE session_id=%s AND status IN ('queued','running','cancelling')",

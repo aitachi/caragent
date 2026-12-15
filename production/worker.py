@@ -104,7 +104,7 @@ def execute(rid):
             cp = fetch(
                 c, "SELECT * FROM checkpoints WHERE session_id=%s", (r["session_id"],)
             )
-            turn = (cp["turn"] if cp else 0) + 1
+            turn = fetch(c, "SELECT turn FROM sessions WHERE id=%s", (r["session_id"],))["turn"] + 1
             event(
                 c,
                 rid,
@@ -126,6 +126,9 @@ def execute(rid):
             def log(kind, payload):
                 nonlocal recorded_write
                 with pool().connection() as c:
+                    if kind.startswith("duo_"):
+                        event(c, rid, kind, **payload)
+                        return
                     event(c, rid, kind, tool=payload.get("tool", ""))
                     info = payload.get("structured") or {}
                     if (

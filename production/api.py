@@ -30,6 +30,7 @@ def owner(req: Request):
     user = users().get(token)
     if not user or user.name != name:
         raise HTTPException(401, "invalid credentials")
+    req.state.actor = user
     return user.name
 
 
@@ -81,8 +82,72 @@ def sessions(user=Depends(owner)):
         }
 
 
+def operator(req):
+    actor = req.state.actor
+    if actor.name.lower().startswith("agent:") or not {"operator", "admin"}.intersection(actor.roles):
+        raise HTTPException(403, "operator required")
+    return actor
+
+
+class Intake(BaseModel):
+    model: str = Field(min_length=1, max_length=128)
+    year: int = Field(ge=1886, le=2100)
+    powertrain: str = Field(max_length=128)
+    customer_desc: str = Field(min_length=1, max_length=4096)
+    verified_cause: str = Field("", max_length=1024)
+
+
+class Measurement(BaseModel):
+    item: str = Field(min_length=1, max_length=128)
+    value: str = Field(min_length=1, max_length=128)
+    unit: str = Field(min_length=1, max_length=64)
+    conclusion: str = Field(min_length=1, max_length=1024)
+    verified_cause: str = Field("", max_length=1024)
+
+
+def record(req, user, sid, data, wo=None):
+    from .duo import _session_store
+    operator(req)
+    try:
+        with db.pool().connection() as c:
+            db.idle(c, user, sid)
+            store, _ = _session_store(sid)
+            fields = data.model_dump()
+            cause = fields.pop("verified_cause").strip()
+            if not all(str(v).strip() for v in fields.values()):
+                raise HTTPException(422, "empty field")
+            if wo is None:
+                wo = store.create_work_order(dict(fields, operator=user))["id"]
+                db.bind(c, sid, wo)
+            else:
+                if not db.fetch(c, "SELECT 1 FROM duo_orders WHERE session_id=%s AND workorder_id=%s", (sid, wo)):
+                    raise KeyError(wo)
+                if store.get(wo)["status"] == "closed":
+                    raise db.Conflict("closed")
+                store.add_measurement(wo, by=user, **fields)
+            if cause:
+                store.update(wo, {"verified_cause": cause})
+            return {"workorder_id": wo, "ok": True}
+    except KeyError:
+        raise HTTPException(404, "session or workorder")
+    except db.Conflict as exc:
+        raise HTTPException(409, str(exc))
+
+
+@app.post("/api/sessions/{sid}/workorders")
+def intake(sid: str, data: Intake, req: Request, user=Depends(owner)):
+    return record(req, user, sid, data)
+
+
+@app.post("/api/sessions/{sid}/workorders/{wo}/measurements")
+def supplement(sid: str, wo: str, data: Measurement, req: Request, user=Depends(owner)):
+    return record(req, user, sid, data, wo)
+
+
 @app.post("/api/run")
 def submit(job: Job, req: Request, user=Depends(owner)):
+    if job.workorder_id:
+        operator(req)
     bucket = "caragent:rate:" + user
     count = db.cache.eval(
         "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],60) end; return n",
@@ -134,6 +199,8 @@ def cancel(rid: str, user=Depends(owner)):
         if r["status"] == "queued":
             db.end(c, r, "cancelled")
         elif r["status"] == "running":
+            if r["duo_workorder"] and r["steer_closed"]:
+                raise HTTPException(409, "closing")
             c.execute("UPDATE runs SET status='cancelling' WHERE id=%s", (rid,))
         return {"ok": True, "status": owned(c, rid, user)["status"]}
 
@@ -235,7 +302,7 @@ class Guidance(BaseModel):
 def steer(rid: str, note: Guidance, user=Depends(owner)):
     with db.pool().connection() as c:
         r = owned(c, rid, user, True)
-        if r["status"] not in {"queued", "running"} or r["steer_closed"]:
+        if r["duo_workorder"] or r["status"] not in {"queued", "running"} or r["steer_closed"]:
             raise HTTPException(409, "steer_closed")
         c.execute(
             "UPDATE runs SET steering=array_append(steering,%s) WHERE id=%s",
@@ -246,21 +313,36 @@ def steer(rid: str, note: Guidance, user=Depends(owner)):
 
 
 @app.post("/api/workorders/{wo_id}/signoff")
-def workorder_signoff(wo_id: str, user=Depends(owner)):
+def workorder_signoff(wo_id: str, req: Request, user=Depends(owner)):
     """Duo 人工签审：operator/admin（人工主体）可签；viewer 403；
     Agent 主体在数据层被拒（agent:* 不可代签）。幂等。"""
-    u = next((x for x in users().values() if x.name == user), None)
+    u = operator(req)
     roles = set(u.roles) if u else set()
     try:
         from .duo import signoff_api
         order = signoff_api(wo_id.strip().upper(), user, roles)
     except KeyError:
         raise HTTPException(404, "workorder")
+    except db.Conflict as exc:
+        raise HTTPException(409, str(exc))
     except PermissionError as exc:
         raise HTTPException(403, str(exc))
     return {"ok": True, "workorder": order["id"],
             "human_signed_by": order["human_signed_by"],
             "status": order["status"]}
+
+
+@app.get("/api/workorders/{wo_id}/reports")
+def reports(wo_id: str, user=Depends(owner)):
+    from .duo import workorder_session, _session_store
+    from miniagent.deliverables import technician_report, owner_report
+    found = workorder_session(wo_id)
+    if not found or found[1] != user:
+        raise HTTPException(404, "workorder")
+    store, _ = _session_store(found[0])
+    if store.get(wo_id)["status"] != "closed":
+        raise HTTPException(409, "not delivered")
+    return dict(technician=technician_report(store, wo_id), owner=owner_report(store, wo_id))
 
 
 @app.get("/api/workorders/{wo_id}/duo")

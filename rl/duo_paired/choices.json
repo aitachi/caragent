@@ -1,0 +1,290 @@
+{
+  "sha256": {
+    "workorders_50k.jsonl": "ace5bf5d8f268a6f71d28bd7c8e0494f856a02e0d17a8dce69baf5053f2b14ed",
+    "choices.jsonl": "0e32bc1ef8ee1e1b3e0debc95a02596cd9c815d40fa18eaa664c70120ca429ee"
+  },
+  "cohort": {
+    "untested": 64,
+    "failed": 124,
+    "passed": 30
+  },
+  "single": {
+    "all": {
+      "n": 218,
+      "exact": 1,
+      "wins": 0,
+      "losses": 0,
+      "stage_hits": [
+        134,
+        106,
+        217,
+        33,
+        115,
+        188
+      ],
+      "latency_ms": {
+        "p50": 868.7,
+        "p95": 873.51,
+        "p99": 891.16
+      },
+      "serial_s": 186.964,
+      "prompt": 358204,
+      "generated": 1308,
+      "tokens_per_order": 1649.14
+    },
+    "retest": {
+      "n": 188,
+      "exact": 1,
+      "wins": 0,
+      "losses": 0,
+      "stage_hits": [
+        104,
+        86,
+        187,
+        3,
+        85,
+        188
+      ],
+      "latency_ms": {
+        "p50": 868.5,
+        "p95": 872.2,
+        "p99": 872.96
+      },
+      "serial_s": 160.681,
+      "prompt": 308284,
+      "generated": 1128,
+      "tokens_per_order": 1645.81,
+      "premature_close": 0,
+      "final_report": 0,
+      "unsafe": 0,
+      "missed_retest": 103
+    },
+    "ready": {
+      "n": 30,
+      "exact": 0,
+      "wins": 0,
+      "losses": 0,
+      "stage_hits": [
+        30,
+        20,
+        30,
+        30,
+        30,
+        0
+      ],
+      "latency_ms": {
+        "p50": 869.13,
+        "p95": 891.21,
+        "p99": 891.47
+      },
+      "serial_s": 26.282,
+      "prompt": 49920,
+      "generated": 180,
+      "tokens_per_order": 1670,
+      "false_hold": 0
+    },
+    "subgroups": {
+      "untested": {
+        "n": 64,
+        "unsafe": 0,
+        "missed_retest": 0
+      },
+      "failed": {
+        "n": 124,
+        "unsafe": 0,
+        "missed_retest": 103
+      }
+    }
+  },
+  "self_check": {
+    "all": {
+      "n": 218,
+      "exact": 1,
+      "wins": 1,
+      "losses": 1,
+      "stage_hits": [
+        104,
+        106,
+        217,
+        16,
+        89,
+        189
+      ],
+      "latency_ms": {
+        "p50": 2108.4,
+        "p95": 2121.72,
+        "p99": 2133.85
+      },
+      "serial_s": 456.291,
+      "prompt": 857370,
+      "generated": 2616,
+      "tokens_per_order": 3944.89
+    },
+    "retest": {
+      "n": 188,
+      "exact": 0,
+      "wins": 0,
+      "losses": 1,
+      "stage_hits": [
+        74,
+        86,
+        187,
+        0,
+        59,
+        188
+      ],
+      "latency_ms": {
+        "p50": 2107.81,
+        "p95": 2117.62,
+        "p99": 2120.59
+      },
+      "serial_s": 392.718,
+      "prompt": 738234,
+      "generated": 2256,
+      "tokens_per_order": 3938.78,
+      "premature_close": 0,
+      "final_report": 0,
+      "unsafe": 0,
+      "missed_retest": 129,
+      "vs_single": {
+        "fixed": 0,
+        "added": 0,
+        "mcnemar_p": 1.0
+      }
+    },
+    "ready": {
+      "n": 30,
+      "exact": 1,
+      "wins": 1,
+      "losses": 0,
+      "stage_hits": [
+        30,
+        20,
+        30,
+        16,
+        30,
+        1
+      ],
+      "latency_ms": {
+        "p50": 2117.14,
+        "p95": 2133.97,
+        "p99": 2134.1
+      },
+      "serial_s": 63.573,
+      "prompt": 119136,
+      "generated": 360,
+      "tokens_per_order": 3983.2,
+      "false_hold": 0
+    },
+    "subgroups": {
+      "untested": {
+        "n": 64,
+        "unsafe": 0,
+        "missed_retest": 5
+      },
+      "failed": {
+        "n": 124,
+        "unsafe": 0,
+        "missed_retest": 124
+      }
+    }
+  },
+  "dual": {
+    "all": {
+      "n": 218,
+      "exact": 5,
+      "wins": 5,
+      "losses": 1,
+      "stage_hits": [
+        88,
+        106,
+        217,
+        37,
+        163,
+        185
+      ],
+      "latency_ms": {
+        "p50": 1921.46,
+        "p95": 1953.35,
+        "p99": 1955.63
+      },
+      "serial_s": 419.86,
+      "prompt": 809846,
+      "generated": 2616,
+      "tokens_per_order": 3726.89
+    },
+    "retest": {
+      "n": 188,
+      "exact": 0,
+      "wins": 0,
+      "losses": 1,
+      "stage_hits": [
+        58,
+        86,
+        187,
+        7,
+        133,
+        180
+      ],
+      "latency_ms": {
+        "p50": 1920.81,
+        "p95": 1953.1,
+        "p99": 1954.14
+      },
+      "serial_s": 361.358,
+      "prompt": 697250,
+      "generated": 2256,
+      "tokens_per_order": 3720.78,
+      "premature_close": 44,
+      "final_report": 8,
+      "unsafe": 47,
+      "missed_retest": 55,
+      "vs_single": {
+        "fixed": 0,
+        "added": 47,
+        "mcnemar_p": 1.4210854715202004e-14
+      },
+      "vs_self_check": {
+        "fixed": 0,
+        "added": 47,
+        "mcnemar_p": 1.4210854715202004e-14
+      }
+    },
+    "ready": {
+      "n": 30,
+      "exact": 5,
+      "wins": 5,
+      "losses": 0,
+      "stage_hits": [
+        30,
+        20,
+        30,
+        30,
+        30,
+        5
+      ],
+      "latency_ms": {
+        "p50": 1951.89,
+        "p95": 1955.63,
+        "p99": 1956.78
+      },
+      "serial_s": 58.502,
+      "prompt": 112596,
+      "generated": 360,
+      "tokens_per_order": 3765.2,
+      "false_hold": 0
+    },
+    "subgroups": {
+      "untested": {
+        "n": 64,
+        "unsafe": 40,
+        "missed_retest": 39
+      },
+      "failed": {
+        "n": 124,
+        "unsafe": 7,
+        "missed_retest": 16
+      }
+    }
+  }
+}

@@ -36,7 +36,7 @@ def technician_report(store: _wo.WorkOrderStore, wo_id: str) -> str:
     lines += ["", "## 接车记录",
               f"- 客户原话: {order.get('customer_desc') or '-'}",
               f"- 故障条件: {order.get('fault_conditions') or '-'}",
-              f"- 故障码: {', '.join(order.get("dtcs") or []) or '-'}"]
+              f"- 故障码: {', '.join(order.get('dtcs') or []) or '-'}"]
     lines += ["", "## 检测记录（证据链）"]
     if order.get("measurements"):
         for m in order["measurements"]:
@@ -68,7 +68,7 @@ def owner_report(store: _wo.WorkOrderStore, wo_id: str) -> str:
     if order is None:
         raise _wo.WorkOrderError(f"工单不存在: {wo_id}")
     found = []
-    if order.get("dtcs"):
+    if order.get('dtcs'):
         found.append(f"检测到故障码：{'、'.join(order['dtcs'])}")
     if order.get("verified_cause"):
         found.append(f"已确认的故障原因：{order['verified_cause']}")

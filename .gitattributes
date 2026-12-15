@@ -1,0 +1,3 @@
+
+loadtest/duo_stack.sh text eol=lf
+rl/duo_paired/*.jsonl text eol=lf

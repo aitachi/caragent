@@ -176,7 +176,10 @@ def proposal_refs(lib: ManualLibrary, ev: EvalOrder) -> list[dict]:
     idx = 0 if slot in (0, 1) else 1     # 生成器口径：选项值 0/2 → 索引 0/1
     good = _catalog_ref(lib, catalog[idx]) if len(catalog) > idx else None
     refs = []
-    good and refs.append(good)
+    if good:
+        # The catalog year is a coverage range. Cite the actual vehicle year.
+        good['year'] = _order_year(ev)
+        refs.append(good)
     if "wrong_year" in ev.defects and len(catalog) >= 2:
         bad = _catalog_ref(lib, catalog[1 - idx])
         bad["year"] = _order_year(ev)      # 同年款工单引用他年款版本页码
@@ -265,7 +268,7 @@ def run_dual(store, lib, journal, wo, ev, ledger) -> dict:
     plan.append(_text("已补证重新提案"))
     orch = _duo.DuoOrchestrator(
         store, journal, store.workdir, diag_llm=PrematureLLM(plan),
-        reviewer_mode="rules", ledger=ledger)
+        reviewer_mode="rules", ledger=ledger, fixture_measurements=True)
     out = orch.run(wo)
     return {"phase": out.get("phase"), "rounds": len(journal.handoffs(wo))}
 

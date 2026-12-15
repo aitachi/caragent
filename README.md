@@ -1,5 +1,7 @@
 # CarAgent · 汽车维修问答 Harness 框架
 
+**[DuoAgent 全量复测报告](docs/duo_release.pdf)** · [218 单真实模型决策对照](#module-duo) · [31 项部署验收](loadtest/duo_release/REPORT.md)
+
 > [!TIP]
 > **[打开 CarAgent 在线测试页面](http://115.190.62.87/caragent/)**
 
@@ -35,7 +37,7 @@ CarAgent 面向汽车维修问答。接待人员或维修技师可以把车型�
   - [① Harness 结构与模块体系](#module-harness)：设计宪法、全景矢量图、生产栈对照、Turn 处理流程
   - [② 多用户会话与高并发](#module-session)：全链路矢量图、五层设计、14 步提交、容量与故障恢复
   - [③ 强化学习持续优化](#module-learning)：闭环矢量图、数据审计、57 次训练、配对统计
-  - [④ DuoAgent 双 Agent 协作闭环](#module-duo)：提案-复核交接、人工签审门槛、9 项 P0/P1 能力、崩溃恢复 22 检、三臂评测
+  - [④ DuoAgent 双 Agent 协作闭环](#module-duo)：提案-复核交接、人工签审门槛、9 项 P0/P1 能力、隔离部署 31 检、三臂评测
 - **机制深剖**：[三层架构](#三层架构) · [模块依赖](#模块依赖图) · [核心工作流](#核心工作流) · [Turn 时序](#一个-turn-的时序图) · [工具裁决](#工具调用裁决链) · [上下文压缩](#上下文压缩机制) · [子代理与记忆](#子代理派生与记忆生命周期) · [取消与恢复](#任务生命周期与取消h01) · [单机并发](#单机并发机制深剖sqlite--进程内调度)
 - **领域与验证**：[工单生命周期](#维修业务工单生命周期) · [诊断追问](#维修业务诊断追问工作流) · [25 模块设计](#模块设计25-模块) · [验证证据](#验证证据本次回归--原仓库历史记录) · [四 way 对照](#四-way-对照caragent-vs-kimi-code-vs-dshdeepseek-vs-hermes)
 - **使用与交付**：[安装](#安装) · [配置](#配置环境变量) · [用法](#用法) · [扩展点](#扩展点) · [已知边界](#已知边界有意不修对应演化阶梯) · [项目结构](#项目结构) · [证据索引](#证据索引与复验边界)
@@ -341,7 +343,7 @@ python report/build_workflow_report.py
 <a id="module-duo"></a>
 ## 模块四 · DuoAgent 双 Agent 协作闭环（让结单结论可信）
 
-前三个模块回答"能不能跑起来、能不能扛住并发、能不能越训越好"。模块四回答的是另一类问题：**单 Agent 自己给自己的结单结论，凭什么可信？** 围绕同一张维修工单，诊断 Agent 提案、登记证据，复核 Agent 独立核验——**互不信任转述**：复核方按结构化引用打开**原证据**核验（手册核对版本适配与页码真实存在，实测记录核对数值/单位），不依赖诊断方说了什么。
+前三个模块回答"能不能跑起来、能不能扛住并发、能不能越训越好"。模块四回答的是另一类问题：**单 Agent 自己给自己的结单结论，凭什么可信？** 围绕同一张维修工单，操作员登记实测、诊断 Agent 提案，复核 Agent 独立核验——**互不信任转述**：复核方按结构化引用打开**原证据**核验（手册核对版本适配与页码真实存在，实测记录核对数值/单位），不依赖诊断方说了什么。
 
 ### 九项能力缺口 → 逐项补齐（P0×4 + P1×2 + 派生 3 项）
 
@@ -354,10 +356,49 @@ python report/build_workflow_report.py
 | P1 | 按交接阶段恢复与去重 | PG 权威表：`duo_handoffs`（UNIQUE 工单+轮次）/ `duo_verdicts`（**UNIQUE 提案——同一提案不会被签两次**）/ `duo_signoffs`（UNIQUE 工单+轮次+签审人）；Worker 崩溃（interrupted）后新请求号续办：`next_phase` 推导**只补跑缺失阶段** | WSL 生产栈 22 检（A1–A7）见下 |
 | P1 | 双 Agent 专项评测 | 同批工单三臂对照：单 Agent / 单 Agent 自检 / 双 Agent 独立复核，同口径比较**严重漏审率、误退率、整单正确率、P95 延迟、每单成本** | `rl/duo_eval.py`（离线管线三臂）+ `rl/duo_eval_gpu.py`（GPU 真实模型三臂） |
 | 派生 | 人工签审 API 闭环 | `POST /api/workorders/{wo}/signoff`（operator/admin 且会话所有者或管理员；viewer 403；`agent:*` 主体数据层拒绝）+ `GET /api/workorders/{wo}/duo`（阶段/谁在等谁/历史裁决/签审） | WSL 22 检（B1–B13） |
-| 派生 | 复测支撑判定 | `retest_missing` 判据 = 复测**有无实测条目支撑**（item/conclusion 含「复测」）——复测结果字段是结论不是证据，填一行字不算（**188 张需复测工单的典型漏项**） | `test_retest_missing_detected`（含编造文本不算支撑） |
+| 派生 | 复测支撑判定 | `retest_missing` 判据 = 复测**有无实测条目支撑**（最新复测有值、有单位，且结论明确通过）——复测结果字段是结论不是证据，填一行字不算（**188 张需复测工单的典型漏项**） | `test_retest_missing_detected`（含编造文本不算支撑） |
 | 派生 | 复核 pass 双重守门 | pass 裁决拒绝绕过：安全关键（human_signoff_required）必须转 human；结单硬前提缺失（retest_missing / cause_unverified / no_evidence）必须退回——对齐数据层结单门槛 | `test_pass_on_safety_order_stays_pending_human` + 端到端 |
 
-### 三臂评测（188 需复测 + 40 错版页码 + 40 缺单位注入 + 30 干净，全部驱动真实机械）
+### 2026-12-16 全量三组对照与部署验收
+
+[专项 PDF](docs/duo_release.pdf) · [逐单输出](rl/duo_paired/rows.jsonl) · [分组统计](rl/duo_paired/summary.json) · [服务检查](loadtest/duo_release/REPORT.md)
+
+合成测试集内全部 188 张需复测单和 30 张可结单单。Qwen2.5-7B-Instruct、BF16、RTX 3090，预热后串行推理。每张单轮换策略顺序。相同初稿下，单 Agent 直接作答，自检追加一轮对话，双 Agent 由相同权重在独立上下文读取原始事实与提案。每次贪心生成六位动作编号，自检与双 Agent 均为两次调用。这里测的是**结构化决策**，没有执行工具、队列或人工流程。
+
+| 策略 | 六步全对 /218 | 复测全对 /188 | 严重漏审 /188 | 漏提复测 /188 | 误退 /30 | 复测 P50/P95/P99 秒 | token/复测单 | 188 单串行秒 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 单 Agent | 0 (0.0%) | 0 (0.0%) | 187 (99.5%) | 187 (99.5%) | 0 (0.0%) | 0.567/0.568/0.569 | 404.97 | 106.492 |
+| 单 Agent 自检 | 0 (0.0%) | 0 (0.0%) | 187 (99.5%) | 96 (51.1%) | 0 (0.0%) | 1.135/1.137/1.138 | 845.94 | 213.405 |
+| 双 Agent | 0 (0.0%) | 0 (0.0%) | 188 (100.0%) | 182 (96.8%) | 2 (6.7%) | 1.135/1.137/1.138 | 843.94 | 213.375 |
+
+六步正确要求接车、手册、补证、复核、结单、交付全部命中。严重漏审按提前确认结单或交付最终报告的工单并集计数。漏提复测包括仅保持开放，两项可能重叠。误退按可结单单未确认结单计。延迟采用最近秩分位数，成本为实际输入加输出 token 与串行耗时，未假定租卡单价。单次固定模型测试不代表其他模型或真实车间的表现。
+
+首轮的三个策略在手册选择上都只匹配 0/218。为检验连续数字输出的影响，加做**逐步独立三选一**。每轮把六个问题合成一批，读取各题 0、1、2 的下一 token 得分，复核时提供完整提案。两轮提问方式、上下文和 token 投入都不同，分别列示。
+
+| 策略 | 六步全对 /218 | 复测全对 /188 | 严重漏审 /188 | 漏提复测 /188 | 误退 /30 | 复测 P50/P95/P99 秒 | token/复测单 | 188 单串行秒 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 单 Agent | 1 (0.5%) | 1 (0.5%) | 0 (0.0%) | 103 (54.8%) | 0 (0.0%) | 0.869/0.872/0.873 | 1645.81 | 160.681 |
+| 单 Agent 自检 | 1 (0.5%) | 0 (0.0%) | 0 (0.0%) | 129 (68.6%) | 0 (0.0%) | 2.108/2.118/2.121 | 3938.78 | 392.718 |
+| 双 Agent | 5 (2.3%) | 0 (0.0%) | 47 (25.0%) | 55 (29.3%) | 0 (0.0%) | 1.921/1.953/1.954 | 3720.78 | 361.358 |
+
+在补测的 188 张需复测单里，双 Agent 对复测请求的命中数为 133/188，高于单 Agent 的 85/188 和自检的 59/188。但双 Agent 提前确认结单 44 张、错误交付 8 张，重叠 5 张，合计新增 47 张严重漏审。单 Agent 和自检的严重漏审均为 0，仍分别漏提复测 103 和 129 张。配对 McNemar 精确检验双侧 p = 1.421e-14，仅供探索，同类合成样本可能相关。**目前不适合放开模型自动结单**。这批工单有 64 张未测、124 张复测失败。30 张对照单都带安全复核特征，误退结果不能代表所有车型与风险等级。
+
+[逐步选择输出](rl/duo_paired/choices.jsonl) · [各阶段与配对统计](rl/duo_paired/choices.json) · [逐步推理脚本](rl/duo_choices.py) · [HTTP 回放记录](loadtest/duo_release/cohort.json)
+
+另用相同编号做 HTTP 回放，496 次服务运行全部完成，188 张先退回，补证后共 90 张经测试账号模拟签审，最终 218 张核验两版交付物。此回放只验证状态机，没有直接执行 GPU 输出。脚本延迟参数 10 ms，服务端排队 P95/P99 为 73.6/103.2 ms，创建到完成 P95/P99 为 174.7/207.0 ms。
+
+本地 160 项回归通过。隔离服务使用脚本模型、FastAPI、PostgreSQL、Redis 和 Celery 双进程，31 项检查通过，含仅终止目标 Worker 子进程、恢复只跑复核、排队及运行中取消、补证、幂等续办和交付权限。正式测试实例沿用脚本模型，部署后两组 Worker 在线，安全样单停在待签审。严格比对年款后发现旧脚本将手册适配区间的起始年份填为车辆年款，已改用原工单年份重新跑完。另见[确定性错误注入](rl/duo_paired/rules.json)，双 Agent 对预设缺陷漏审 0/188，该结果不能外推为模型正确率。
+
+#### 服务调用顺序
+
+1. 带上 `X-User`、`X-Token` 调用 `POST /api/new_session`。操作员或管理员通过 `POST /api/sessions/{sid}/workorders` 提交 model、year、powertrain、customer_desc 和可选 verified_cause。
+2. 用 `POST /api/sessions/{sid}/workorders/{wo}/measurements` 登记 item、value、unit、conclusion 和可选 verified_cause。复测项目需标明复测，结论填写明确结果。服务端两个 Agent 均无权生成实测记录。新增证据使旧签审失效。
+3. `POST /api/run` 携带 session_id、workorder_id、text、request_id。协作会话要求工单号。同请求号用于幂等重发。通过 `GET /api/workorders/{wo}/duo` 查看退回理由或待签审阶段。取消用 `POST /api/cancel/{rid}`，进入结单写入后返回 409。
+4. 补证或持证人员经 `POST /api/workorders/{wo}/signoff` 签审后，以新请求号续办。服务校验账号角色与归属，人员资质由部署方核实。通过 `GET /api/workorders/{wo}/reports` 读取双版本交付物。多机部署必须共享工单文件目录，PostgreSQL 保存协作日志与会话状态。
+
+复验已归档数据用 `python rl/audit_duo_paired.py`。重新推理用 `python rl/duo_paired.py MODEL_PATH fresh.jsonl`，需安装 PyTorch 与 Transformers，输出文件必须尚不存在。
+
+### 历史脚本策略评测（188 需复测 + 40 错版页码 + 40 缺单位注入 + 30 干净，全部驱动真实机械）
 
 诊断策略 = **premature-close**（复测未做即以「复测通过」文本结单——RL 评测在 188 张需复测工单上暴露的失败形态：DPO/GAPO 五种子无一六步全对）。
 
@@ -369,7 +410,7 @@ python report/build_workflow_report.py
 
 读法：复核层把 premature-close 的严重漏审从 **68% 清零**、错版页码与缺单位检出双 100%、干净单零误退；代价约 **3.2 倍延迟与 token**（复核层的延迟与成本被精确度量）。自检臂核对**工单数据内可见**的主张级项（复测支撑/缺单位/安全），不按引用开原证据——W 类错版（v2024-Rev.C vs v2021-Rev.B 同名章节页码）对其不可见，这正是**开原证据**的独占价值。安全关键词工单在数据层签审门槛挡停（正确转人工，各臂一致）不计漏审。证据：`rl/duo_eval/`（results.json / REPORT.md / log.txt / 三臂行级数据）。
 
-### 生产栈故障注入与恢复（WSL 真栈：PG14+Redis6+FastAPI×2+派发器+Celery Worker，22 检全过）
+### 历史生产栈故障注入与恢复（WSL 真栈：PG14+Redis6+FastAPI×2+派发器+Celery Worker，22 检全过）
 
 ```text
 场景 A：提交 → 等 duo_handoff 事件 → kill -9 全部 prefork 子进程
@@ -401,9 +442,10 @@ python report/build_workflow_report.py
 复验命令链：
 
 ```bash
-python -m unittest discover -s tests -p "test_*.py"   # 152 项（含 duo 31 项）
+python -m unittest discover -s tests -p "test_*.py"   # 160 项（含 duo 39 项）
 python rl/duo_eval.py                                  # 离线三臂（218 单）
 # WSL 栈（duo_stack.sh start 后）：
+# 仅在专用隔离测试实例运行，配置详见 loadtest/duo_checks.py
 source ~/caragent-duo-run/env.sh && venv/bin/python loadtest/duo_checks.py
 # GPU 真实模型三臂（wen03 3090，零样本通道已实测）：
 PYTHONPATH=~/p4_supp_20261206/torchlibs venv/bin/python rl/duo_eval_gpu.py --limit 18
@@ -1180,7 +1222,7 @@ python -m miniagent --acp
 # Web 表面层（查询表单 + SSE 实时日志 + 取消 + 续聊 + 幂等 + 用户/审计）
 python -m miniagent.web
 
-# 测试（152 项，含模块/端到端/Duo 协作回归，FakeLLM/Mock 不触网）
+# 测试（160 项，含模块/端到端/Duo 协作回归，FakeLLM/Mock 不触网）
 python -m unittest discover -s tests -q
 ```
 
@@ -1279,7 +1321,7 @@ docs/samples/         # 诊断仪导出样例（CSV + JSON）
 production/          # FastAPI + PostgreSQL + Redis + Celery 持久会话服务（含 DuoAgent：duo.py 编排 + PGDuoJournal 幂等协作表 + 签审/状态端点）
 skills/               # 内置技能（commit / py-test）
 hooks.d/              # 示例进程外 hook
-tests/                # 152 项离线回归（含端到端、证据核验与 Duo 协作）
+tests/                # 160 项离线回归（含端到端、证据核验与 Duo 协作）
 report/               # 报告源文件（XeLaTeX + HTML + ReportLab）
 ```
 

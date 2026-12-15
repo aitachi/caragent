@@ -1,0 +1,4008 @@
+[
+ {
+  "id": 11,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 150.633,
+    "total_ms": 233.928
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 32.303,
+    "total_ms": 118.854
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 52.913,
+    "total_ms": 72.293
+   }
+  ]
+ },
+ {
+  "id": 16,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 52.697,
+    "total_ms": 152.758
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 32.76,
+    "total_ms": 115.787
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 33.728,
+    "total_ms": 51.192
+   }
+  ]
+ },
+ {
+  "id": 58,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 54.384,
+    "total_ms": 151.06
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 25.323,
+    "total_ms": 121.848
+   }
+  ]
+ },
+ {
+  "id": 69,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 13.777,
+    "total_ms": 105.722
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 19.167,
+    "total_ms": 128.183
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 20.793,
+    "total_ms": 31.722
+   }
+  ]
+ },
+ {
+  "id": 106,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 45.715,
+    "total_ms": 133.857
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 49.269,
+    "total_ms": 153.114
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 37.801,
+    "total_ms": 48.706
+   }
+  ]
+ },
+ {
+  "id": 143,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 60.253,
+    "total_ms": 167.726
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 15.114,
+    "total_ms": 110.053
+   }
+  ]
+ },
+ {
+  "id": 170,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 11.223,
+    "total_ms": 111.787
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 101.374,
+    "total_ms": 207.722
+   }
+  ]
+ },
+ {
+  "id": 176,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 44.684,
+    "total_ms": 135.321
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 57.707,
+    "total_ms": 154.606
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 46.036,
+    "total_ms": 62.844
+   }
+  ]
+ },
+ {
+  "id": 200,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 25.216,
+    "total_ms": 133.13
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 31.458,
+    "total_ms": 129.931
+   }
+  ]
+ },
+ {
+  "id": 205,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 42.018,
+    "total_ms": 146.74
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 48.93,
+    "total_ms": 155.112
+   }
+  ]
+ },
+ {
+  "id": 210,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 26.4,
+    "total_ms": 112.159
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 68.925,
+    "total_ms": 173.077
+   }
+  ]
+ },
+ {
+  "id": 249,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 35.814,
+    "total_ms": 128.99
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 18.258,
+    "total_ms": 28.876
+   }
+  ]
+ },
+ {
+  "id": 255,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 46.897,
+    "total_ms": 131.216
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 44.122,
+    "total_ms": 134.687
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 37.047,
+    "total_ms": 48.477
+   }
+  ]
+ },
+ {
+  "id": 311,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 56.308,
+    "total_ms": 149.229
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 59.746,
+    "total_ms": 70.47
+   }
+  ]
+ },
+ {
+  "id": 313,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 17.972,
+    "total_ms": 114.842
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 50.623,
+    "total_ms": 147.646
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 91.245,
+    "total_ms": 100.376
+   }
+  ]
+ },
+ {
+  "id": 317,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 54.567,
+    "total_ms": 136.169
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 97.172,
+    "total_ms": 106.894
+   }
+  ]
+ },
+ {
+  "id": 319,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 32.307,
+    "total_ms": 120.75
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 30.193,
+    "total_ms": 111.926
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 15.431,
+    "total_ms": 30.584
+   }
+  ]
+ },
+ {
+  "id": 328,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 33.506,
+    "total_ms": 100.426
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 12.979,
+    "total_ms": 112.788
+   }
+  ]
+ },
+ {
+  "id": 339,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 50.452,
+    "total_ms": 147.306
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 52.157,
+    "total_ms": 146.646
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 42.81,
+    "total_ms": 52.626
+   }
+  ]
+ },
+ {
+  "id": 407,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 21.868,
+    "total_ms": 99.871
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 31.187,
+    "total_ms": 126.058
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 22.867,
+    "total_ms": 37.138
+   }
+  ]
+ },
+ {
+  "id": 450,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 12.408,
+    "total_ms": 94.534
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 72.753,
+    "total_ms": 155.594
+   }
+  ]
+ },
+ {
+  "id": 493,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 14.495,
+    "total_ms": 100.485
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 16.234,
+    "total_ms": 107.864
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 19.513,
+    "total_ms": 43.839
+   }
+  ]
+ },
+ {
+  "id": 520,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 23.608,
+    "total_ms": 107.635
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 35.944,
+    "total_ms": 136.949
+   }
+  ]
+ },
+ {
+  "id": 539,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 49.159,
+    "total_ms": 131.89
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 20.06,
+    "total_ms": 30.762
+   }
+  ]
+ },
+ {
+  "id": 547,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 60.081,
+    "total_ms": 152.243
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 29.316,
+    "total_ms": 105.983
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 21.913,
+    "total_ms": 36.945
+   }
+  ]
+ },
+ {
+  "id": 549,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 24.733,
+    "total_ms": 106.076
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 33.73,
+    "total_ms": 121.468
+   }
+  ]
+ },
+ {
+  "id": 585,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 97.945,
+    "total_ms": 178.125
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 15.415,
+    "total_ms": 107.501
+   }
+  ]
+ },
+ {
+  "id": 628,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 32.966,
+    "total_ms": 121.891
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 43.048,
+    "total_ms": 137.127
+   }
+  ]
+ },
+ {
+  "id": 639,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 18.303,
+    "total_ms": 105.785
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 10.699,
+    "total_ms": 23.653
+   }
+  ]
+ },
+ {
+  "id": 674,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 53.773,
+    "total_ms": 140.26
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 20.804,
+    "total_ms": 103.663
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 13.927,
+    "total_ms": 24.437
+   }
+  ]
+ },
+ {
+  "id": 714,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 11.19,
+    "total_ms": 93.243
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 29.552,
+    "total_ms": 121.655
+   }
+  ]
+ },
+ {
+  "id": 776,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 29.523,
+    "total_ms": 105.311
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 31.554,
+    "total_ms": 40.984
+   }
+  ]
+ },
+ {
+  "id": 818,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 14.559,
+    "total_ms": 104.94
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 10.657,
+    "total_ms": 91.803
+   }
+  ]
+ },
+ {
+  "id": 824,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 16.564,
+    "total_ms": 96.0
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 29.884,
+    "total_ms": 122.401
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 36.785,
+    "total_ms": 48.475
+   }
+  ]
+ },
+ {
+  "id": 827,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 89.93,
+    "total_ms": 183.645
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 10.507,
+    "total_ms": 20.933
+   }
+  ]
+ },
+ {
+  "id": 828,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 31.019,
+    "total_ms": 120.702
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 59.56,
+    "total_ms": 75.063
+   }
+  ]
+ },
+ {
+  "id": 832,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 55.04,
+    "total_ms": 150.82
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 47.274,
+    "total_ms": 141.414
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 50.149,
+    "total_ms": 64.049
+   }
+  ]
+ },
+ {
+  "id": 844,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 26.881,
+    "total_ms": 122.695
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 70.6,
+    "total_ms": 150.207
+   }
+  ]
+ },
+ {
+  "id": 879,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 57.495,
+    "total_ms": 142.863
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 12.854,
+    "total_ms": 88.438
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 56.564,
+    "total_ms": 73.507
+   }
+  ]
+ },
+ {
+  "id": 915,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 28.995,
+    "total_ms": 120.937
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 35.495,
+    "total_ms": 119.752
+   }
+  ]
+ },
+ {
+  "id": 936,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 41.041,
+    "total_ms": 127.544
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 51.51,
+    "total_ms": 156.434
+   }
+  ]
+ },
+ {
+  "id": 943,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 57.037,
+    "total_ms": 151.58
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 48.222,
+    "total_ms": 57.516
+   }
+  ]
+ },
+ {
+  "id": 953,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 25.001,
+    "total_ms": 119.387
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 32.677,
+    "total_ms": 114.821
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 31.131,
+    "total_ms": 52.837
+   }
+  ]
+ },
+ {
+  "id": 975,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 53.385,
+    "total_ms": 136.564
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 12.622,
+    "total_ms": 99.021
+   }
+  ]
+ },
+ {
+  "id": 1039,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 58.319,
+    "total_ms": 150.657
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 56.216,
+    "total_ms": 155.276
+   }
+  ]
+ },
+ {
+  "id": 1058,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 55.378,
+    "total_ms": 144.527
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 25.528,
+    "total_ms": 35.422
+   }
+  ]
+ },
+ {
+  "id": 1116,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 25.317,
+    "total_ms": 123.2
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 22.359,
+    "total_ms": 110.418
+   }
+  ]
+ },
+ {
+  "id": 1119,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 54.089,
+    "total_ms": 141.629
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 37.627,
+    "total_ms": 125.868
+   }
+  ]
+ },
+ {
+  "id": 1127,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 18.294,
+    "total_ms": 115.674
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 55.171,
+    "total_ms": 69.062
+   }
+  ]
+ },
+ {
+  "id": 1128,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 58.825,
+    "total_ms": 154.126
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 29.292,
+    "total_ms": 124.46
+   }
+  ]
+ },
+ {
+  "id": 1147,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 16.554,
+    "total_ms": 133.515
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 13.039,
+    "total_ms": 106.731
+   }
+  ]
+ },
+ {
+  "id": 1198,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 33.481,
+    "total_ms": 124.146
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 11.357,
+    "total_ms": 100.803
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 55.94,
+    "total_ms": 66.82
+   }
+  ]
+ },
+ {
+  "id": 1202,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 19.447,
+    "total_ms": 112.502
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 14.454,
+    "total_ms": 110.721
+   }
+  ]
+ },
+ {
+  "id": 1216,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 53.743,
+    "total_ms": 141.792
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 59.894,
+    "total_ms": 153.338
+   }
+  ]
+ },
+ {
+  "id": 1234,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 44.228,
+    "total_ms": 124.351
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 43.042,
+    "total_ms": 144.978
+   }
+  ]
+ },
+ {
+  "id": 1246,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 73.566,
+    "total_ms": 160.225
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 65.277,
+    "total_ms": 165.959
+   }
+  ]
+ },
+ {
+  "id": 1247,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 44.012,
+    "total_ms": 137.051
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 42.157,
+    "total_ms": 139.919
+   }
+  ]
+ },
+ {
+  "id": 1256,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 47.797,
+    "total_ms": 141.697
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 41.799,
+    "total_ms": 149.822
+   }
+  ]
+ },
+ {
+  "id": 1266,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 36.437,
+    "total_ms": 124.444
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 35.201,
+    "total_ms": 146.712
+   }
+  ]
+ },
+ {
+  "id": 1277,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 16.747,
+    "total_ms": 110.466
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 64.517,
+    "total_ms": 164.158
+   }
+  ]
+ },
+ {
+  "id": 1282,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 19.399,
+    "total_ms": 117.017
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 28.986,
+    "total_ms": 114.975
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 25.936,
+    "total_ms": 40.622
+   }
+  ]
+ },
+ {
+  "id": 1288,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 15.424,
+    "total_ms": 133.036
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 20.364,
+    "total_ms": 106.415
+   }
+  ]
+ },
+ {
+  "id": 1311,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 53.603,
+    "total_ms": 140.667
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 45.81,
+    "total_ms": 146.711
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 41.767,
+    "total_ms": 52.204
+   }
+  ]
+ },
+ {
+  "id": 1316,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 22.27,
+    "total_ms": 117.101
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 23.746,
+    "total_ms": 106.453
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 14.859,
+    "total_ms": 25.891
+   }
+  ]
+ },
+ {
+  "id": 1339,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 13.945,
+    "total_ms": 109.387
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 46.701,
+    "total_ms": 59.487
+   }
+  ]
+ },
+ {
+  "id": 1343,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 27.784,
+    "total_ms": 120.09
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 30.375,
+    "total_ms": 134.694
+   }
+  ]
+ },
+ {
+  "id": 1348,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 50.078,
+    "total_ms": 145.264
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 44.787,
+    "total_ms": 140.051
+   }
+  ]
+ },
+ {
+  "id": 1360,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 66.656,
+    "total_ms": 162.065
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 18.821,
+    "total_ms": 100.963
+   }
+  ]
+ },
+ {
+  "id": 1381,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 58.26,
+    "total_ms": 159.189
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 53.787,
+    "total_ms": 165.021
+   }
+  ]
+ },
+ {
+  "id": 1409,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 38.868,
+    "total_ms": 127.447
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 36.925,
+    "total_ms": 140.266
+   }
+  ]
+ },
+ {
+  "id": 1432,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 58.349,
+    "total_ms": 154.057
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 68.275,
+    "total_ms": 174.835
+   }
+  ]
+ },
+ {
+  "id": 1445,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 60.961,
+    "total_ms": 165.347
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 63.662,
+    "total_ms": 76.548
+   }
+  ]
+ },
+ {
+  "id": 1485,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 36.823,
+    "total_ms": 150.983
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 48.865,
+    "total_ms": 136.382
+   }
+  ]
+ },
+ {
+  "id": 1544,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 44.442,
+    "total_ms": 146.002
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 22.548,
+    "total_ms": 124.056
+   }
+  ]
+ },
+ {
+  "id": 1552,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 97.666,
+    "total_ms": 192.138
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 53.734,
+    "total_ms": 153.226
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 42.757,
+    "total_ms": 53.775
+   }
+  ]
+ },
+ {
+  "id": 1568,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 30.566,
+    "total_ms": 120.071
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 37.868,
+    "total_ms": 157.005
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 9.46,
+    "total_ms": 21.178
+   }
+  ]
+ },
+ {
+  "id": 1571,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 58.422,
+    "total_ms": 175.532
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 11.517,
+    "total_ms": 129.392
+   }
+  ]
+ },
+ {
+  "id": 1598,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 39.947,
+    "total_ms": 131.103
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 47.612,
+    "total_ms": 142.629
+   }
+  ]
+ },
+ {
+  "id": 1599,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 23.891,
+    "total_ms": 117.772
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 21.438,
+    "total_ms": 124.802
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 56.661,
+    "total_ms": 66.493
+   }
+  ]
+ },
+ {
+  "id": 1613,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 55.125,
+    "total_ms": 151.991
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 15.335,
+    "total_ms": 125.564
+   }
+  ]
+ },
+ {
+  "id": 1637,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 20.858,
+    "total_ms": 118.911
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 20.534,
+    "total_ms": 114.057
+   }
+  ]
+ },
+ {
+  "id": 1650,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 51.601,
+    "total_ms": 134.113
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 11.81,
+    "total_ms": 112.035
+   }
+  ]
+ },
+ {
+  "id": 1715,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 53.309,
+    "total_ms": 155.511
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 11.608,
+    "total_ms": 104.873
+   }
+  ]
+ },
+ {
+  "id": 1717,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 17.242,
+    "total_ms": 112.194
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 26.334,
+    "total_ms": 114.213
+   }
+  ]
+ },
+ {
+  "id": 1743,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 17.711,
+    "total_ms": 106.139
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 55.819,
+    "total_ms": 159.89
+   }
+  ]
+ },
+ {
+  "id": 1793,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 61.675,
+    "total_ms": 140.627
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 54.848,
+    "total_ms": 70.001
+   }
+  ]
+ },
+ {
+  "id": 1802,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 21.24,
+    "total_ms": 99.552
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 30.118,
+    "total_ms": 112.525
+   }
+  ]
+ },
+ {
+  "id": 1823,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 17.303,
+    "total_ms": 117.796
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 13.945,
+    "total_ms": 25.181
+   }
+  ]
+ },
+ {
+  "id": 1827,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 53.712,
+    "total_ms": 149.355
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 9.752,
+    "total_ms": 105.178
+   }
+  ]
+ },
+ {
+  "id": 1839,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 25.699,
+    "total_ms": 123.331
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 28.881,
+    "total_ms": 111.385
+   }
+  ]
+ },
+ {
+  "id": 1849,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 52.506,
+    "total_ms": 138.119
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 43.388,
+    "total_ms": 136.879
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 45.062,
+    "total_ms": 55.579
+   }
+  ]
+ },
+ {
+  "id": 1915,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 52.212,
+    "total_ms": 174.68
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 49.27,
+    "total_ms": 147.165
+   }
+  ]
+ },
+ {
+  "id": 1968,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 58.385,
+    "total_ms": 141.995
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 16.519,
+    "total_ms": 97.955
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 55.926,
+    "total_ms": 65.635
+   }
+  ]
+ },
+ {
+  "id": 1969,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 47.514,
+    "total_ms": 133.603
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 57.38,
+    "total_ms": 141.559
+   }
+  ]
+ },
+ {
+  "id": 1982,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 36.734,
+    "total_ms": 123.658
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 38.266,
+    "total_ms": 131.637
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 21.807,
+    "total_ms": 32.017
+   }
+  ]
+ },
+ {
+  "id": 2060,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 103.156,
+    "total_ms": 206.241
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 12.307,
+    "total_ms": 104.347
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 13.727,
+    "total_ms": 23.826
+   }
+  ]
+ },
+ {
+  "id": 2061,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 38.517,
+    "total_ms": 128.412
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 51.159,
+    "total_ms": 149.282
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 54.364,
+    "total_ms": 64.869
+   }
+  ]
+ },
+ {
+  "id": 2114,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 19.453,
+    "total_ms": 117.98
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 16.247,
+    "total_ms": 117.718
+   }
+  ]
+ },
+ {
+  "id": 2140,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 53.495,
+    "total_ms": 140.199
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 92.016,
+    "total_ms": 185.162
+   }
+  ]
+ },
+ {
+  "id": 2141,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 53.85,
+    "total_ms": 153.191
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 42.749,
+    "total_ms": 50.936
+   }
+  ]
+ },
+ {
+  "id": 2167,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 30.629,
+    "total_ms": 136.032
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 24.067,
+    "total_ms": 113.952
+   }
+  ]
+ },
+ {
+  "id": 2194,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 32.177,
+    "total_ms": 154.468
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 17.185,
+    "total_ms": 107.905
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 14.88,
+    "total_ms": 28.804
+   }
+  ]
+ },
+ {
+  "id": 2222,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 24.595,
+    "total_ms": 135.854
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 26.514,
+    "total_ms": 128.184
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 55.053,
+    "total_ms": 65.091
+   }
+  ]
+ },
+ {
+  "id": 2227,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 89.96,
+    "total_ms": 185.225
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 70.806,
+    "total_ms": 168.216
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 52.585,
+    "total_ms": 68.507
+   }
+  ]
+ },
+ {
+  "id": 2254,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 22.065,
+    "total_ms": 103.417
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 16.173,
+    "total_ms": 27.387
+   }
+  ]
+ },
+ {
+  "id": 2312,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 50.142,
+    "total_ms": 146.455
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 46.699,
+    "total_ms": 136.518
+   }
+  ]
+ },
+ {
+  "id": 2329,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 38.767,
+    "total_ms": 127.312
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 43.71,
+    "total_ms": 135.819
+   }
+  ]
+ },
+ {
+  "id": 2362,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 57.155,
+    "total_ms": 144.645
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 53.142,
+    "total_ms": 65.127
+   }
+  ]
+ },
+ {
+  "id": 2393,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 48.418,
+    "total_ms": 132.445
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 59.521,
+    "total_ms": 159.763
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 60.475,
+    "total_ms": 76.924
+   }
+  ]
+ },
+ {
+  "id": 2518,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 31.546,
+    "total_ms": 118.842
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 47.835,
+    "total_ms": 143.899
+   }
+  ]
+ },
+ {
+  "id": 2537,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 24.889,
+    "total_ms": 103.321
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 31.874,
+    "total_ms": 129.727
+   }
+  ]
+ },
+ {
+  "id": 2555,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 30.798,
+    "total_ms": 115.39
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 38.481,
+    "total_ms": 133.71
+   }
+  ]
+ },
+ {
+  "id": 2558,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 44.064,
+    "total_ms": 138.4
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 56.738,
+    "total_ms": 144.354
+   }
+  ]
+ },
+ {
+  "id": 2724,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 44.497,
+    "total_ms": 137.443
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 62.659,
+    "total_ms": 149.067
+   }
+  ]
+ },
+ {
+  "id": 2765,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 24.357,
+    "total_ms": 114.957
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 32.814,
+    "total_ms": 134.866
+   }
+  ]
+ },
+ {
+  "id": 2860,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 45.67,
+    "total_ms": 146.028
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 54.708,
+    "total_ms": 70.242
+   }
+  ]
+ },
+ {
+  "id": 2867,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 57.527,
+    "total_ms": 153.766
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 22.468,
+    "total_ms": 124.632
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 13.939,
+    "total_ms": 24.266
+   }
+  ]
+ },
+ {
+  "id": 2898,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 29.099,
+    "total_ms": 127.236
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 27.875,
+    "total_ms": 127.689
+   }
+  ]
+ },
+ {
+  "id": 2993,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 40.153,
+    "total_ms": 120.542
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 89.552,
+    "total_ms": 176.989
+   }
+  ]
+ },
+ {
+  "id": 3000,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 48.942,
+    "total_ms": 137.766
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 37.386,
+    "total_ms": 122.226
+   }
+  ]
+ },
+ {
+  "id": 3028,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 55.859,
+    "total_ms": 141.766
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 56.453,
+    "total_ms": 155.035
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 45.214,
+    "total_ms": 71.958
+   }
+  ]
+ },
+ {
+  "id": 3056,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 57.345,
+    "total_ms": 146.229
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 79.013,
+    "total_ms": 171.077
+   }
+  ]
+ },
+ {
+  "id": 3097,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 32.032,
+    "total_ms": 126.173
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 27.834,
+    "total_ms": 148.934
+   }
+  ]
+ },
+ {
+  "id": 3146,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 57.1,
+    "total_ms": 152.373
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 55.158,
+    "total_ms": 161.652
+   }
+  ]
+ },
+ {
+  "id": 3345,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 18.906,
+    "total_ms": 98.33
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 23.108,
+    "total_ms": 124.999
+   }
+  ]
+ },
+ {
+  "id": 3363,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 24.04,
+    "total_ms": 111.993
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 93.273,
+    "total_ms": 174.777
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 67.439,
+    "total_ms": 79.981
+   }
+  ]
+ },
+ {
+  "id": 3382,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 53.274,
+    "total_ms": 150.503
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 51.329,
+    "total_ms": 156.973
+   }
+  ]
+ },
+ {
+  "id": 3385,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 25.372,
+    "total_ms": 112.437
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 35.773,
+    "total_ms": 129.684
+   }
+  ]
+ },
+ {
+  "id": 3587,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 73.999,
+    "total_ms": 162.168
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 66.367,
+    "total_ms": 169.623
+   }
+  ]
+ },
+ {
+  "id": 3622,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 34.243,
+    "total_ms": 123.19
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 39.07,
+    "total_ms": 131.326
+   }
+  ]
+ },
+ {
+  "id": 3705,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 36.918,
+    "total_ms": 131.501
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 36.855,
+    "total_ms": 132.528
+   }
+  ]
+ },
+ {
+  "id": 3750,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 59.689,
+    "total_ms": 147.475
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 52.723,
+    "total_ms": 148.93
+   }
+  ]
+ },
+ {
+  "id": 3766,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 24.164,
+    "total_ms": 112.288
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 32.91,
+    "total_ms": 116.046
+   }
+  ]
+ },
+ {
+  "id": 3879,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 9.827,
+    "total_ms": 82.591
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 16.59,
+    "total_ms": 106.628
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 48.881,
+    "total_ms": 58.582
+   }
+  ]
+ },
+ {
+  "id": 3939,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 56.875,
+    "total_ms": 136.084
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 16.066,
+    "total_ms": 104.482
+   }
+  ]
+ },
+ {
+  "id": 3948,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 27.141,
+    "total_ms": 105.756
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 33.969,
+    "total_ms": 133.956
+   }
+  ]
+ },
+ {
+  "id": 3993,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 55.553,
+    "total_ms": 161.331
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 61.334,
+    "total_ms": 79.724
+   }
+  ]
+ },
+ {
+  "id": 4011,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 57.119,
+    "total_ms": 174.583
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 55.563,
+    "total_ms": 65.598
+   }
+  ]
+ },
+ {
+  "id": 4038,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 56.795,
+    "total_ms": 142.386
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 12.604,
+    "total_ms": 94.023
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 10.741,
+    "total_ms": 20.426
+   }
+  ]
+ },
+ {
+  "id": 4047,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 48.152,
+    "total_ms": 134.213
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 46.929,
+    "total_ms": 129.902
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 34.105,
+    "total_ms": 54.333
+   }
+  ]
+ },
+ {
+  "id": 4060,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 54.955,
+    "total_ms": 146.056
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 12.555,
+    "total_ms": 106.734
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 56.757,
+    "total_ms": 84.711
+   }
+  ]
+ },
+ {
+  "id": 4089,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 57.971,
+    "total_ms": 147.232
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 61.546,
+    "total_ms": 183.442
+   }
+  ]
+ },
+ {
+  "id": 4142,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 14.324,
+    "total_ms": 100.005
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 11.636,
+    "total_ms": 32.975
+   }
+  ]
+ },
+ {
+  "id": 4218,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 48.396,
+    "total_ms": 133.468
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 51.479,
+    "total_ms": 189.693
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 74.192,
+    "total_ms": 83.537
+   }
+  ]
+ },
+ {
+  "id": 4245,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 36.709,
+    "total_ms": 148.793
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 34.772,
+    "total_ms": 52.853
+   }
+  ]
+ },
+ {
+  "id": 4345,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 39.751,
+    "total_ms": 157.399
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 30.066,
+    "total_ms": 134.402
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 32.952,
+    "total_ms": 42.605
+   }
+  ]
+ },
+ {
+  "id": 4372,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 42.096,
+    "total_ms": 122.806
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 48.284,
+    "total_ms": 154.677
+   }
+  ]
+ },
+ {
+  "id": 4379,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 13.424,
+    "total_ms": 98.866
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 16.564,
+    "total_ms": 101.088
+   }
+  ]
+ },
+ {
+  "id": 4406,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 28.302,
+    "total_ms": 123.182
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 19.622,
+    "total_ms": 28.627
+   }
+  ]
+ },
+ {
+  "id": 4484,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 47.35,
+    "total_ms": 140.103
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 49.761,
+    "total_ms": 133.252
+   }
+  ]
+ },
+ {
+  "id": 4508,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 26.628,
+    "total_ms": 103.606
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 54.682,
+    "total_ms": 141.766
+   }
+  ]
+ },
+ {
+  "id": 4590,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 12.485,
+    "total_ms": 91.559
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 30.323,
+    "total_ms": 114.319
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 67.237,
+    "total_ms": 76.78
+   }
+  ]
+ },
+ {
+  "id": 4749,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 46.493,
+    "total_ms": 123.905
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 42.193,
+    "total_ms": 125.704
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 37.291,
+    "total_ms": 48.687
+   }
+  ]
+ },
+ {
+  "id": 4880,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 27.478,
+    "total_ms": 118.244
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 110.335,
+    "total_ms": 207.041
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 40.018,
+    "total_ms": 50.056
+   }
+  ]
+ },
+ {
+  "id": 4912,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 20.543,
+    "total_ms": 109.297
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 28.569,
+    "total_ms": 41.628
+   }
+  ]
+ },
+ {
+  "id": 5081,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 45.058,
+    "total_ms": 132.499
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 56.948,
+    "total_ms": 144.113
+   }
+  ]
+ },
+ {
+  "id": 5095,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 45.139,
+    "total_ms": 127.042
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 36.693,
+    "total_ms": 128.17
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 32.575,
+    "total_ms": 42.646
+   }
+  ]
+ },
+ {
+  "id": 5104,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 48.573,
+    "total_ms": 130.784
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 48.893,
+    "total_ms": 140.34
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 59.471,
+    "total_ms": 69.77
+   }
+  ]
+ },
+ {
+  "id": 5148,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 47.586,
+    "total_ms": 131.277
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 59.431,
+    "total_ms": 143.886
+   }
+  ]
+ },
+ {
+  "id": 5176,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 31.188,
+    "total_ms": 121.492
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 46.449,
+    "total_ms": 146.955
+   }
+  ]
+ },
+ {
+  "id": 5251,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 56.378,
+    "total_ms": 146.199
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 11.425,
+    "total_ms": 110.711
+   }
+  ]
+ },
+ {
+  "id": 5314,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 11.727,
+    "total_ms": 104.699
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 15.566,
+    "total_ms": 100.621
+   }
+  ]
+ },
+ {
+  "id": 5328,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 34.79,
+    "total_ms": 114.805
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 32.176,
+    "total_ms": 121.936
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 24.55,
+    "total_ms": 34.986
+   }
+  ]
+ },
+ {
+  "id": 5428,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 66.371,
+    "total_ms": 158.453
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 10.875,
+    "total_ms": 107.157
+   }
+  ]
+ },
+ {
+  "id": 5485,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 57.457,
+    "total_ms": 146.264
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 12.344,
+    "total_ms": 108.478
+   }
+  ]
+ },
+ {
+  "id": 5585,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 13.169,
+    "total_ms": 93.21
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 22.656,
+    "total_ms": 125.447
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 20.867,
+    "total_ms": 30.19
+   }
+  ]
+ },
+ {
+  "id": 5630,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 22.526,
+    "total_ms": 105.52
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 94.278,
+    "total_ms": 186.727
+   }
+  ]
+ },
+ {
+  "id": 5695,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 62.431,
+    "total_ms": 175.158
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 8.464,
+    "total_ms": 104.264
+   }
+  ]
+ },
+ {
+  "id": 5732,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 26.809,
+    "total_ms": 117.2
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 36.373,
+    "total_ms": 122.99
+   }
+  ]
+ },
+ {
+  "id": 5761,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 10.298,
+    "total_ms": 98.87
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 23.457,
+    "total_ms": 123.689
+   }
+  ]
+ },
+ {
+  "id": 5805,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 52.562,
+    "total_ms": 144.179
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 53.555,
+    "total_ms": 82.926
+   }
+  ]
+ },
+ {
+  "id": 5936,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 61.41,
+    "total_ms": 158.012
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 57.192,
+    "total_ms": 66.849
+   }
+  ]
+ },
+ {
+  "id": 6103,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 26.251,
+    "total_ms": 112.004
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 31.82,
+    "total_ms": 121.494
+   }
+  ]
+ },
+ {
+  "id": 6380,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 90.93,
+    "total_ms": 184.834
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 10.819,
+    "total_ms": 102.118
+   }
+  ]
+ },
+ {
+  "id": 6396,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 53.015,
+    "total_ms": 143.489
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 52.574,
+    "total_ms": 138.935
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 35.442,
+    "total_ms": 47.833
+   }
+  ]
+ },
+ {
+  "id": 6498,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 29.39,
+    "total_ms": 121.085
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 27.998,
+    "total_ms": 124.603
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 50.747,
+    "total_ms": 61.209
+   }
+  ]
+ },
+ {
+  "id": 6706,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 52.844,
+    "total_ms": 136.075
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 53.89,
+    "total_ms": 63.846
+   }
+  ]
+ },
+ {
+  "id": 6777,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 44.977,
+    "total_ms": 123.107
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 54.258,
+    "total_ms": 139.907
+   }
+  ]
+ },
+ {
+  "id": 6836,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 29.593,
+    "total_ms": 114.446
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 37.753,
+    "total_ms": 131.79
+   }
+  ]
+ },
+ {
+  "id": 7013,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 43.063,
+    "total_ms": 140.078
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 56.953,
+    "total_ms": 149.451
+   }
+  ]
+ },
+ {
+  "id": 7165,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 44.769,
+    "total_ms": 135.38
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 55.994,
+    "total_ms": 165.837
+   }
+  ]
+ },
+ {
+  "id": 7304,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 27.321,
+    "total_ms": 123.504
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 31.638,
+    "total_ms": 127.076
+   }
+  ]
+ },
+ {
+  "id": 7371,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 51.958,
+    "total_ms": 141.616
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 75.251,
+    "total_ms": 164.976
+   }
+  ]
+ },
+ {
+  "id": 7664,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 56.015,
+    "total_ms": 149.557
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 60.151,
+    "total_ms": 166.556
+   }
+  ]
+ },
+ {
+  "id": 7680,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 18.267,
+    "total_ms": 111.139
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 28.56,
+    "total_ms": 139.47
+   }
+  ]
+ },
+ {
+  "id": 7700,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 48.015,
+    "total_ms": 136.593
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 52.083,
+    "total_ms": 149.356
+   }
+  ]
+ },
+ {
+  "id": 7730,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 51.294,
+    "total_ms": 130.906
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 56.551,
+    "total_ms": 168.24
+   }
+  ]
+ },
+ {
+  "id": 7736,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 24.168,
+    "total_ms": 116.973
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 27.667,
+    "total_ms": 131.078
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 60.159,
+    "total_ms": 71.986
+   }
+  ]
+ },
+ {
+  "id": 7743,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 36.275,
+    "total_ms": 113.882
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 106.156,
+    "total_ms": 212.039
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 42.175,
+    "total_ms": 54.29
+   }
+  ]
+ },
+ {
+  "id": 7836,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 29.099,
+    "total_ms": 119.58
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 92.325,
+    "total_ms": 180.978
+   }
+  ]
+ },
+ {
+  "id": 7842,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 35.814,
+    "total_ms": 126.129
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 43.722,
+    "total_ms": 157.826
+   }
+  ]
+ },
+ {
+  "id": 7872,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 17.083,
+    "total_ms": 94.104
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 29.791,
+    "total_ms": 129.451
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 17.666,
+    "total_ms": 29.573
+   }
+  ]
+ },
+ {
+  "id": 8180,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 53.401,
+    "total_ms": 150.837
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 55.141,
+    "total_ms": 141.161
+   }
+  ]
+ },
+ {
+  "id": 8203,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 29.371,
+    "total_ms": 117.717
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 68.915,
+    "total_ms": 160.94
+   }
+  ]
+ },
+ {
+  "id": 8403,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 44.842,
+    "total_ms": 131.149
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 36.161,
+    "total_ms": 119.371
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 39.248,
+    "total_ms": 52.342
+   }
+  ]
+ },
+ {
+  "id": 8545,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 37.047,
+    "total_ms": 122.04
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 26.234,
+    "total_ms": 133.986
+   }
+  ]
+ },
+ {
+  "id": 8694,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 53.735,
+    "total_ms": 140.421
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 17.869,
+    "total_ms": 111.347
+   }
+  ]
+ },
+ {
+  "id": 8807,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 63.115,
+    "total_ms": 176.043
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 16.941,
+    "total_ms": 112.322
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 33.176,
+    "total_ms": 47.18
+   }
+  ]
+ },
+ {
+  "id": 8985,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 19.544,
+    "total_ms": 129.275
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 25.254,
+    "total_ms": 138.893
+   }
+  ]
+ },
+ {
+  "id": 9365,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 58.373,
+    "total_ms": 159.173
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 12.337,
+    "total_ms": 119.952
+   }
+  ]
+ },
+ {
+  "id": 9696,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 46.04,
+    "total_ms": 142.365
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 14.863,
+    "total_ms": 24.427
+   }
+  ]
+ },
+ {
+  "id": 10114,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 28.595,
+    "total_ms": 115.831
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 17.898,
+    "total_ms": 113.384
+   }
+  ]
+ },
+ {
+  "id": 10160,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 115.864,
+    "total_ms": 209.489
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 16.129,
+    "total_ms": 113.635
+   }
+  ]
+ },
+ {
+  "id": 10331,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 17.757,
+    "total_ms": 101.15
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 95.655,
+    "total_ms": 193.987
+   }
+  ]
+ },
+ {
+  "id": 10725,
+  "retest": 2,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_human",
+    "queue_ms": 38.157,
+    "total_ms": 133.417
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 18.001,
+    "total_ms": 30.94
+   }
+  ]
+ },
+ {
+  "id": 10846,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 33.502,
+    "total_ms": 118.416
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 23.844,
+    "total_ms": 106.51
+   }
+  ]
+ },
+ {
+  "id": 11596,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 30.246,
+    "total_ms": 122.719
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 30.927,
+    "total_ms": 131.979
+   }
+  ]
+ },
+ {
+  "id": 11687,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 58.128,
+    "total_ms": 135.009
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 12.72,
+    "total_ms": 97.273
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 53.81,
+    "total_ms": 67.129
+   }
+  ]
+ },
+ {
+  "id": 11722,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 69.96,
+    "total_ms": 155.525
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 62.608,
+    "total_ms": 147.59
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 21.128,
+    "total_ms": 31.45
+   }
+  ]
+ },
+ {
+  "id": 12326,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 22.76,
+    "total_ms": 112.137
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 57.328,
+    "total_ms": 146.979
+   }
+  ]
+ },
+ {
+  "id": 12807,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 37.132,
+    "total_ms": 119.441
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 42.432,
+    "total_ms": 124.914
+   }
+  ]
+ },
+ {
+  "id": 12890,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 75.418,
+    "total_ms": 171.905
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 48.118,
+    "total_ms": 130.752
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 45.405,
+    "total_ms": 57.249
+   }
+  ]
+ },
+ {
+  "id": 13281,
+  "retest": 1,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 42.161,
+    "total_ms": 128.636
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 52.768,
+    "total_ms": 145.118
+   }
+  ]
+ },
+ {
+  "id": 14197,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 29.041,
+    "total_ms": 116.902
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 40.945,
+    "total_ms": 149.981
+   }
+  ]
+ },
+ {
+  "id": 15394,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 51.24,
+    "total_ms": 151.806
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 36.626,
+    "total_ms": 148.925
+   }
+  ]
+ },
+ {
+  "id": 15799,
+  "retest": 1,
+  "safety": true,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 67.13,
+    "total_ms": 187.082
+   },
+   {
+    "phase": "pending_human",
+    "queue_ms": 47.058,
+    "total_ms": 137.783
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 43.47,
+    "total_ms": 53.054
+   }
+  ]
+ },
+ {
+  "id": 17539,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 49.118,
+    "total_ms": 169.48
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 42.662,
+    "total_ms": 152.73
+   }
+  ]
+ },
+ {
+  "id": 21212,
+  "retest": 0,
+  "safety": false,
+  "runs": [
+   {
+    "phase": "pending_evidence",
+    "queue_ms": 41.078,
+    "total_ms": 135.516
+   },
+   {
+    "phase": "delivered",
+    "queue_ms": 49.093,
+    "total_ms": 133.95
+   }
+  ]
+ }
+]

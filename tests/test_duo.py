@@ -687,7 +687,8 @@ class TestOrchestratorEndToEnd(TmpDirCase):
                 "workorder_id": wo, "decision": "pass", "reasons": "[]"}),
             FakeLLM.text("通过")])
         orch = duo.DuoOrchestrator(store, j, self.workdir, diag_llm=diag,
-                                   review_llm=rev, reviewer_mode="model")
+                                   review_llm=rev, reviewer_mode="model",
+                                   fixture_measurements=True)
         out = orch.run(wo)
         self.assertEqual(out["phase"], "delivered")
         # 全程留痕：两轮提案、一次退回（含原因）、一次通过
@@ -739,6 +740,102 @@ class TestDuoToolsInRegistry(TmpDirCase):
         self.assertTrue(known["submit_proposal"])
         self.assertFalse(known["record_test_result"])
         self.assertFalse(known["delegate_task"])
+
+
+class TestReleaseGates(TmpDirCase):
+    def test_latest_retest_and_neutral_claim(self):
+        store, order = self.seed_full_circle()
+        wo = order["id"]
+        for conclusion, unit in [("复测失败","kPa"), ("未复测","kPa"),
+                                 ("复测正常",""), ("复测不通过","kPa")]:
+            with self.subTest(conclusion=conclusion):
+                store.add_measurement(wo, "压力复测", "380", unit, conclusion)
+                j = self.make_journal()
+                if not j.handoffs(wo):
+                    j.record_handoff(wo, 1, "请检查", [dict(REF_OK)], order["updated"])
+                with self.assertRaisesRegex(duo.DuoError, "retest_missing"):
+                    duo.review_verdict(store, j, wo, "pass", [])
+
+    def test_matching_other_year_manual_is_blocked(self):
+        store, order = self.seed_full_circle()
+        wo = order["id"]
+        j = self.make_journal()
+        j.record_handoff(wo, 1, "请检查", [dict(REF_WRONG_YEAR, year=2021)], order["updated"])
+        with self.assertRaisesRegex(duo.DuoError, "manual_version_mismatch"):
+            duo.review_verdict(store, j, wo, "pass", [])
+
+    def test_new_evidence_requires_new_approval(self):
+        store, order = self.seed_full_circle(True)
+        wo = order["id"]
+        j = self.make_journal()
+        j.record_handoff(wo, 1, "结单", [dict(REF_OK)], duo.snapshot(store.get(wo)))
+        duo.review_verdict(store, j, wo, "human", [])
+        duo.human_signoff(store,j,wo,"技师")
+        self.assertEqual(duo.next_phase(j,store.get(wo))["phase"],duo.PHASE_DELIVERABLE)
+        store.add_measurement(wo,"压力复测","0","kPa","复测失败")
+        self.assertFalse(store.get(wo)["human_signed_by"])
+        self.assertEqual(duo.next_phase(j,store.get(wo))["round"],2)
+        with self.assertRaisesRegex(duo.DuoError,"变更"):
+            duo.review_verdict(store,j,wo,"pass",[])
+
+    def test_invalid_measurement_reference(self):
+        for index in (False, 0.4):
+            with self.assertRaises(duo.DuoError):
+                duo.make_evidence(dict(kind="measurement",index=index))
+
+    def test_stale_signature_and_machine_alias(self):
+        store, order = self.seed_full_circle(True)
+        j = self.make_journal()
+        wo = order["id"]
+        j.record_handoff(wo,1,"请签审",[dict(REF_OK)],duo.snapshot(store.get(wo)))
+        with self.assertRaises(duo.DuoError):
+            duo.human_signoff(store,j,wo," Agent:reviewer")
+        store.update(wo,dict(verified_cause="重新核实"))
+        with self.assertRaises(duo.DuoError):
+            duo.human_signoff(store,j,wo,"技师")
+        self.assertEqual(j.signoffs(wo),[])
+
+    def test_delegate_factory_failure_keeps_policy(self):
+        from miniagent import subagent
+        from unittest.mock import patch
+        def broken(wd,permission_mode=None,**kwargs):
+            if "tool_policy" in kwargs:
+                raise TypeError("factory failure")
+            self.fail("retried without tool policy")
+        with patch.object(subagent,"AGENT_FACTORY",broken):
+            with self.assertRaisesRegex(TypeError,"factory failure"):
+                subagent.run_subagent("read",self.workdir,tool_policy=object())
+            with self.assertRaisesRegex(TypeError,"factory failure"):
+                subagent.run_parallel_readonly(["read"],self.workdir)
+
+    def test_bound_tools(self):
+        store, order = self.seed_full_circle()
+        orch = duo.DuoOrchestrator(store, self.make_journal(), self.workdir, FakeLLM([]))
+        orch.bound_id = order["id"]
+        for role in ("diagnostic","reviewer"):
+            tools = orch._agent(role,FakeLLM([])).tools.registry
+            self.assertEqual(set(tools), {"query_workorder","search_manuals","duo_status","open_evidence",
+                "review_proposal" if role=="reviewer" else "submit_proposal"})
+            self.assertIn("error",tools["query_workorder"]["handler"](workorder_id="WO-00000000"))
+
+    def test_cancel_at_close_and_missing_case_recovery(self):
+        from unittest.mock import patch
+        store, order = self.seed_full_circle()
+        j = self.make_journal()
+        wo = order["id"]
+        j.record_handoff(wo,1,"结单",[dict(REF_OK)],duo.snapshot(store.get(wo)))
+        duo.review_verdict(store,j,wo,"pass",[])
+        orch = duo.DuoOrchestrator(store,j,self.workdir,None,before_close=lambda:False)
+        self.assertEqual(orch.run(wo)["reason"],"cancelled")
+        self.assertNotEqual(store.get(wo)["status"],"closed")
+        orch.before_close = None
+        with patch.object(store,"ensure_case",side_effect=OSError("interrupted")):
+            with self.assertRaises(OSError):
+                orch.run(wo)
+        self.assertEqual(store.search_cases(""),[])
+        for _ in range(2):
+            self.assertEqual(orch.run(wo)["phase"],"delivered")
+        self.assertEqual(len(store.search_cases("")),1)
 
 
 if __name__ == "__main__":

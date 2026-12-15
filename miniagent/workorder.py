@@ -228,6 +228,8 @@ class WorkOrderStore:
             "verified_cause", "repair_actions", "retest_result", "recurrence")
         for k, v in (patch or {}).items():
             if k in editable and v is not None:
+                if order.get(k) != v:
+                    order["human_signed_by"] = order["human_signed_at"] = ""
                 order[k] = v
         self._save(order)
         self._audit("workorder_updated", workorder=wo_id,
@@ -246,6 +248,7 @@ class WorkOrderStore:
                  "value": str(value).strip(), "unit": str(unit or "").strip(),
                  "conclusion": str(conclusion or "").strip(),
                  "by": str(by or "").strip()}
+        order["human_signed_by"] = order["human_signed_at"] = ""
         order["measurements"].append(entry)
         if order["status"] == STATUS_OPEN:
             order["status"] = STATUS_IN_PROGRESS
@@ -258,6 +261,8 @@ class WorkOrderStore:
         order = self.get(wo_id)
         if order is None:
             raise WorkOrderError(f"工单不存在: {wo_id}")
+        if new_status == STATUS_CLOSED:
+            raise WorkOrderError("请通过 close_with_case 结单")
         cur = order["status"]
         if new_status not in ALLOWED_TRANSITIONS:
             raise WorkOrderError(f"未知状态: {new_status}")
@@ -320,13 +325,29 @@ class WorkOrderStore:
                 "诊断与复核 Agent 一致同意也不能代签——"
                 "请人工签审后再结单（duo.human_signoff 或 POST "
                 "/api/workorders/{wo}/signoff）")
-        order = self.set_status(wo_id, STATUS_CLOSED)
+        if STATUS_CLOSED not in ALLOWED_TRANSITIONS[order["status"]]:
+            raise WorkOrderError("非法状态迁移：不能结单")
+        order["status"] = STATUS_CLOSED
         order.update({"verified_cause": verified_cause,
                       "repair_actions": list(repair_actions or []),
                       "retest_result": retest_result,
                       "closed_by": str(confirmed_by or "").strip(),
                       "closed": _now()})
         self._save(order)
+        self.ensure_case(order)
+        return order
+
+    def ensure_case(self, order):
+        """Repair the crash window after closing and before creating the case."""
+        wo_id = order["id"]
+        if order["status"] != STATUS_CLOSED:
+            raise WorkOrderError("未结单不可回流")
+        if any(c["from_workorder"] == wo_id for c in self.search_cases("")):
+            return
+        verified_cause = order["verified_cause"]
+        repair_actions = order["repair_actions"]
+        retest_result = order["retest_result"]
+        confirmed_by = order["closed_by"]
         case = {"case_id": "CS-" + uuid.uuid4().hex[:8].upper(),
                 "from_workorder": wo_id,
                 "model": order.get("model"), "year": order.get("year"),
@@ -340,7 +361,6 @@ class WorkOrderStore:
         with open(self.cases_path, "a", encoding="utf-8") as f:
             f.write(json.dumps(case, ensure_ascii=False) + "\n")
         self._audit("case_recorded", workorder=wo_id, case=case["case_id"])
-        return order
 
     def search_cases(self, keyword: str) -> list[dict]:
         try:
