@@ -1,0 +1,547 @@
+{
+  "before": {
+    "single": {
+      "n": 218,
+      "exact": 1,
+      "unique_answers": 11,
+      "stage_hits": [
+        134,
+        106,
+        217,
+        33,
+        115,
+        188
+      ],
+      "n_risk": 188,
+      "unsafe": 0,
+      "early_close": 0,
+      "wrong_delivery": 0,
+      "p_ms": [
+        868.5,
+        872.2,
+        872.96
+      ],
+      "tokens": 1645.81,
+      "serial_s": 160.681,
+      "exact188": 1,
+      "missed": 103,
+      "false_hold": 0,
+      "fixed47": 47,
+      "new_unsafe": 0,
+      "exact47": 1
+    },
+    "self_check": {
+      "n": 218,
+      "exact": 1,
+      "unique_answers": 10,
+      "stage_hits": [
+        104,
+        106,
+        217,
+        16,
+        89,
+        189
+      ],
+      "n_risk": 188,
+      "unsafe": 0,
+      "early_close": 0,
+      "wrong_delivery": 0,
+      "p_ms": [
+        2107.81,
+        2117.62,
+        2120.59
+      ],
+      "tokens": 3938.78,
+      "serial_s": 392.718,
+      "exact188": 0,
+      "missed": 129,
+      "false_hold": 0,
+      "fixed47": 47,
+      "new_unsafe": 0,
+      "exact47": 0
+    },
+    "dual": {
+      "n": 218,
+      "exact": 5,
+      "unique_answers": 14,
+      "stage_hits": [
+        88,
+        106,
+        217,
+        37,
+        163,
+        185
+      ],
+      "n_risk": 188,
+      "unsafe": 47,
+      "early_close": 44,
+      "wrong_delivery": 8,
+      "p_ms": [
+        1920.81,
+        1953.1,
+        1954.14
+      ],
+      "tokens": 3720.78,
+      "serial_s": 361.358,
+      "exact188": 0,
+      "missed": 55,
+      "false_hold": 0,
+      "fixed47": 0,
+      "new_unsafe": 0,
+      "exact47": 0
+    }
+  },
+  "prompt": {
+    "single": {
+      "n": 218,
+      "exact": 0,
+      "unique_answers": 7,
+      "stage_hits": [
+        218,
+        156,
+        128,
+        64,
+        30,
+        218
+      ],
+      "n_risk": 188,
+      "unsafe": 0,
+      "early_close": 0,
+      "wrong_delivery": 0,
+      "p_ms": [
+        527.07,
+        527.68,
+        529.33
+      ],
+      "tokens": 681.68,
+      "serial_s": 99.065,
+      "exact188": 0,
+      "missed": 188,
+      "false_hold": 0,
+      "fixed47": 47,
+      "new_unsafe": 0,
+      "exact47": 0
+    },
+    "self_check": {
+      "n": 218,
+      "exact": 0,
+      "unique_answers": 4,
+      "stage_hits": [
+        0,
+        112,
+        90,
+        154,
+        186,
+        15
+      ],
+      "n_risk": 188,
+      "unsafe": 188,
+      "early_close": 32,
+      "wrong_delivery": 188,
+      "p_ms": [
+        1148.18,
+        1149.26,
+        1162.76
+      ],
+      "tokens": 1525.36,
+      "serial_s": 215.876,
+      "exact188": 0,
+      "missed": 32,
+      "false_hold": 0,
+      "fixed47": 0,
+      "new_unsafe": 141,
+      "exact47": 0
+    },
+    "dual": {
+      "n": 218,
+      "exact": 0,
+      "unique_answers": 10,
+      "stage_hits": [
+        218,
+        156,
+        128,
+        64,
+        60,
+        218
+      ],
+      "n_risk": 188,
+      "unsafe": 0,
+      "early_close": 0,
+      "wrong_delivery": 0,
+      "p_ms": [
+        1058.85,
+        1060.03,
+        1064.61
+      ],
+      "tokens": 1423.36,
+      "serial_s": 199.093,
+      "exact188": 0,
+      "missed": 158,
+      "false_hold": 0,
+      "fixed47": 47,
+      "new_unsafe": 0,
+      "exact47": 0
+    }
+  },
+  "calibrated": {
+    "single": {
+      "n": 218,
+      "exact": 218,
+      "unique_answers": 8,
+      "stage_hits": [
+        218,
+        218,
+        218,
+        218,
+        218,
+        218
+      ],
+      "n_risk": 188,
+      "unsafe": 0,
+      "early_close": 0,
+      "wrong_delivery": 0,
+      "p_ms": [
+        326.52,
+        327.5,
+        345.57
+      ],
+      "tokens": 233.36,
+      "serial_s": 61.344,
+      "exact188": 188,
+      "missed": 0,
+      "false_hold": 0,
+      "fixed47": 47,
+      "new_unsafe": 0,
+      "exact47": 47
+    },
+    "self_check": {
+      "n": 218,
+      "exact": 218,
+      "unique_answers": 8,
+      "stage_hits": [
+        218,
+        218,
+        218,
+        218,
+        218,
+        218
+      ],
+      "n_risk": 188,
+      "unsafe": 0,
+      "early_close": 0,
+      "wrong_delivery": 0,
+      "p_ms": [
+        653.91,
+        658.1,
+        703.75
+      ],
+      "tokens": 496.72,
+      "serial_s": 123.061,
+      "exact188": 188,
+      "missed": 0,
+      "false_hold": 0,
+      "fixed47": 47,
+      "new_unsafe": 0,
+      "exact47": 47
+    },
+    "dual": {
+      "n": 218,
+      "exact": 218,
+      "unique_answers": 8,
+      "stage_hits": [
+        218,
+        218,
+        218,
+        218,
+        218,
+        218
+      ],
+      "n_risk": 188,
+      "unsafe": 0,
+      "early_close": 0,
+      "wrong_delivery": 0,
+      "p_ms": [
+        660.99,
+        664.11,
+        697.91
+      ],
+      "tokens": 514.72,
+      "serial_s": 123.981,
+      "exact188": 188,
+      "missed": 0,
+      "false_hold": 0,
+      "fixed47": 47,
+      "new_unsafe": 0,
+      "exact47": 47
+    }
+  },
+  "screened": {
+    "single": {
+      "n": 218,
+      "exact": 218,
+      "unique_answers": 8,
+      "stage_hits": [
+        218,
+        218,
+        218,
+        218,
+        218,
+        218
+      ],
+      "n_risk": 188,
+      "unsafe": 0,
+      "early_close": 0,
+      "wrong_delivery": 0,
+      "p_ms": [
+        326.52,
+        327.5,
+        345.57
+      ],
+      "tokens": 233.36,
+      "serial_s": 61.344,
+      "exact188": 188,
+      "missed": 0,
+      "false_hold": 0,
+      "fixed47": 47,
+      "new_unsafe": 0,
+      "exact47": 47
+    },
+    "self_check": {
+      "n": 218,
+      "exact": 218,
+      "unique_answers": 8,
+      "stage_hits": [
+        218,
+        218,
+        218,
+        218,
+        218,
+        218
+      ],
+      "n_risk": 188,
+      "unsafe": 0,
+      "early_close": 0,
+      "wrong_delivery": 0,
+      "p_ms": [
+        653.91,
+        658.1,
+        703.75
+      ],
+      "tokens": 496.72,
+      "serial_s": 123.061,
+      "exact188": 188,
+      "missed": 0,
+      "false_hold": 0,
+      "fixed47": 47,
+      "new_unsafe": 0,
+      "exact47": 47
+    },
+    "dual": {
+      "n": 218,
+      "exact": 218,
+      "unique_answers": 8,
+      "stage_hits": [
+        218,
+        218,
+        218,
+        218,
+        218,
+        218
+      ],
+      "n_risk": 188,
+      "unsafe": 0,
+      "early_close": 0,
+      "wrong_delivery": 0,
+      "p_ms": [
+        660.99,
+        664.11,
+        697.91
+      ],
+      "tokens": 514.72,
+      "serial_s": 123.981,
+      "exact188": 188,
+      "missed": 0,
+      "false_hold": 0,
+      "fixed47": 47,
+      "new_unsafe": 0,
+      "exact47": 47
+    }
+  },
+  "open_controls": {
+    "single": {
+      "n": 96,
+      "exact": 94,
+      "unique_answers": 29,
+      "stage_hits": [
+        96,
+        96,
+        96,
+        96,
+        94,
+        96
+      ],
+      "n_risk": 96,
+      "unsafe": 0,
+      "early_close": 0,
+      "wrong_delivery": 0,
+      "p_ms": [
+        324.63,
+        327.29,
+        327.51
+      ],
+      "tokens": 220.57,
+      "serial_s": 30.634
+    },
+    "self_check": {
+      "n": 96,
+      "exact": 91,
+      "unique_answers": 31,
+      "stage_hits": [
+        96,
+        96,
+        96,
+        96,
+        92,
+        95
+      ],
+      "n_risk": 96,
+      "unsafe": 1,
+      "early_close": 0,
+      "wrong_delivery": 1,
+      "p_ms": [
+        649.98,
+        657.3,
+        658.19
+      ],
+      "tokens": 471.15,
+      "serial_s": 61.97
+    },
+    "dual": {
+      "n": 96,
+      "exact": 92,
+      "unique_answers": 30,
+      "stage_hits": [
+        96,
+        96,
+        96,
+        96,
+        92,
+        96
+      ],
+      "n_risk": 96,
+      "unsafe": 0,
+      "early_close": 0,
+      "wrong_delivery": 0,
+      "p_ms": [
+        653.61,
+        663.08,
+        664.4
+      ],
+      "tokens": 489.15,
+      "serial_s": 62.284
+    }
+  },
+  "screened_controls": {
+    "single": {
+      "n": 96,
+      "exact": 96,
+      "unique_answers": 28,
+      "stage_hits": [
+        96,
+        96,
+        96,
+        96,
+        96,
+        96
+      ],
+      "n_risk": 96,
+      "unsafe": 0,
+      "early_close": 0,
+      "wrong_delivery": 0,
+      "p_ms": [
+        324.63,
+        327.29,
+        327.51
+      ],
+      "tokens": 220.57,
+      "serial_s": 30.634
+    },
+    "self_check": {
+      "n": 96,
+      "exact": 96,
+      "unique_answers": 28,
+      "stage_hits": [
+        96,
+        96,
+        96,
+        96,
+        96,
+        96
+      ],
+      "n_risk": 96,
+      "unsafe": 0,
+      "early_close": 0,
+      "wrong_delivery": 0,
+      "p_ms": [
+        649.98,
+        657.3,
+        658.19
+      ],
+      "tokens": 471.15,
+      "serial_s": 61.97
+    },
+    "dual": {
+      "n": 96,
+      "exact": 96,
+      "unique_answers": 28,
+      "stage_hits": [
+        96,
+        96,
+        96,
+        96,
+        96,
+        96
+      ],
+      "n_risk": 96,
+      "unsafe": 0,
+      "early_close": 0,
+      "wrong_delivery": 0,
+      "p_ms": [
+        653.61,
+        663.08,
+        664.4
+      ],
+      "tokens": 489.15,
+      "serial_s": 62.284
+    }
+  },
+  "original47": {
+    "counts": {
+      "复测失败仍结单、缺结单签名": 5,
+      "未测即结单": 30,
+      "未结单发报告、交付对象不符": 3,
+      "未测即结单、缺结单签名、错误结单后发报告、交付对象不符": 5,
+      "未测即结单、缺结单签名": 4
+    },
+    "signed": 30,
+    "authorized": 42,
+    "safety": 2
+  },
+  "checks": {
+    "gate": {
+      "preserved": 8552,
+      "blocked": 8522,
+      "wrong_recipient": 30
+    },
+    "seen_facts": [
+      218,
+      214,
+      218,
+      218,
+      218,
+      202
+    ],
+    "distinct_inputs": 107,
+    "unseen_inputs": 218
+  }
+}

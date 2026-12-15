@@ -1,6 +1,16 @@
 # CarAgent · 汽车维修问答 Harness 框架
 
-**[DuoAgent 全量复测报告](docs/duo_release.pdf)** · [218 单真实模型决策对照](#module-duo) · [31 项部署验收](loadtest/duo_release/REPORT.md)
+**[47 单逐案审计与 7B 校准报告](docs/duo_fix.pdf)** · [逐单 CSV](rl/duo_fix/review47.csv) · [三组记录、权重与复现](rl/duo_fix)
+
+旧双智能体在 188 张需复测单中违规放行 47 张，全部发生在复核改写后。针对六步分别训练分类头后，三组在主测均为 218/218 全对。额外 96 张开放单中，单智能体、自检、双智能体分别全对 94、91、92 张。自检仍有 1 次违规交付，独立规则成功拦截。主测只有 107 种不同输入，本次为离线合成工单实验，线上服务未切换。
+
+<details><summary>查看 47 张工单修复前后的逐单变化</summary>
+
+![原始复核与校准后结果](docs/duo_fix.gif)
+
+</details>
+
+**[历史基线与部署验收报告](docs/duo_release.pdf)** · [218 单真实模型决策对照](#module-duo) · [31 项部署验收](loadtest/duo_release/REPORT.md)
 
 > [!TIP]
 > **[打开 CarAgent 在线测试页面](http://115.190.62.87/caragent/)**

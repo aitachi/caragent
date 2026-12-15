@@ -182,7 +182,7 @@ text(
 c.save()
 base = root / "report/caragent_report_full.pdf"
 src = PdfReader(base)
-if len(src.pages) not in (13, 14, 15) or (
+if len(src.pages) not in (13, 14, 15, 17) or (
     len(src.pages) > 13 and src.metadata.get("/DuoRelease") != "20261216"
 ):
     raise ValueError("Unexpected report edition")
@@ -192,5 +192,12 @@ writer.append(str(target), outline_item="DuoAgent 复测与安全验收")
 writer.add_metadata(
     {"/Title": "CarAgent 技术报告", "/Author": "Aitachi", "/DuoRelease": "20261216"}
 )
+fix = root / "docs/duo_fix.pdf"
+if len(src.pages) == 17 and (not fix.exists() or src.metadata.get("/DuoFix") != "1"):
+    raise ValueError("Missing or unknown calibration supplement")
+if fix.exists():
+    assert len(PdfReader(fix).pages) == 2
+    writer.append(str(fix), outline_item="47 单逐案核验与 7B 校准")
+    writer.add_metadata({"/DuoFix": "1"})
 for output in (base, root / "docs" / base.name):
     writer.write(str(output))

@@ -1,3 +1,5 @@
 
 loadtest/duo_stack.sh text eol=lf
 rl/duo_paired/*.jsonl text eol=lf
+rl/duo_fix/*.jsonl text eol=lf
+rl/duo_fix/*.csv text eol=crlf
